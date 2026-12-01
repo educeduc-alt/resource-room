@@ -477,6 +477,32 @@ tr.grp .grpmeta{font-weight:400;letter-spacing:0;color:var(--ink-soft);margin-le
 .bgrip:hover{background:var(--primary-soft);color:var(--primary)}
 .bookcard .bgrip{vertical-align:-6px}
 .pcount{font-size:.8rem;font-weight:400;color:var(--ink-soft)}
+.peedit{font-size:.78rem;padding:3px 10px;margin:4px 6px 0 0}
+.pe .pe-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.pe .pe-loc{font-size:.88rem;color:var(--ink-soft);margin:4px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pe-h{font-size:1rem;margin:16px 0 8px;color:var(--ink)} .pe-h small{font-weight:400;color:var(--ink-soft);font-size:.78rem;margin-left:6px}
+.pe-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.pe-tile{position:relative;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#F4F6F5}
+.pe-tile.cover{border-color:var(--primary)}
+.pe-tile img{width:100%;aspect-ratio:1;object-fit:cover;display:block;cursor:zoom-in}
+.pe-badge{position:absolute;top:6px;left:6px;background:var(--primary);color:#fff;font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 8px}
+.pe-btns{display:flex;gap:2px;padding:4px;background:#fff}
+.pe-btns button{flex:1;border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 0;font-size:.8rem;cursor:pointer;font-family:inherit;color:var(--ink)}
+.pe-btns button:disabled{opacity:.3;cursor:default}
+.pe-btns .pe-x{flex:1.6;color:#B23B3B}
+.pe-add{margin:10px 0 4px;display:flex;flex-direction:column;gap:8px}
+.pe-pool summary{cursor:pointer;font-size:.88rem;color:var(--primary);padding:6px 0}
+.pe-poolgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+.pe-poolgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent}
+.pe-poolgrid img:hover{border-color:var(--primary)}
+.pe-crop{display:grid;grid-template-columns:1fr 150px;gap:14px;align-items:start}
+.pe-full{position:relative;display:inline-block;cursor:crosshair;border-radius:10px;overflow:hidden;line-height:0;max-width:100%}
+.pe-full img{display:block;max-width:100%;max-height:300px}
+.pe-dot{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px var(--primary),0 1px 4px rgba(0,0,0,.4);pointer-events:none}
+.pe-sq{width:150px;height:150px;border-radius:10px;overflow:hidden;border:2px solid var(--primary)}
+.pe-sq img{width:100%;height:100%;object-fit:cover;display:block}
+.pe .pe-wide{grid-column:1/-1}
+@media (max-width:560px){ .pe .pe-grid2{gap:0 8px} .pe-crop{grid-template-columns:1fr} .pe-sq{margin:0 auto} .pe-tiles{grid-template-columns:repeat(2,1fr)} }
 .bw-khead{grid-column:1/-1;font-weight:700;color:var(--primary);font-size:1rem;margin:10px 2px 0;padding-bottom:4px;border-bottom:2px solid #DCE7E3}
 .bw-krow td{font-weight:700;color:var(--primary);background:#EEF4F1;padding:6px 10px}
 .bw-spots{display:flex;flex-direction:column;gap:4px;margin:6px 0 4px}
@@ -1191,7 +1217,8 @@ function flush(){
 /* 宣導品照片：放在 photos/ 資料夾（photos/t/ 為縮圖），用到才載入 */
 const GALLERY = {44:["p00","p01"],26:["p03","p05","p15","p22"],56:["p04","p36","p47","p48","p49","p50","p51"],20:["p13","p12","p14","p06","p07","p25"],55:["p16","p17","p18","p19","p20","p21"],61:["p23","p24"],60:["p27","p29","p30","p32","p35","p38","p26","p28","p31","p33","p34","p37"],59:["p39","p40","p41","p42","p43","p44","p45","p46"],58:["p52","p54"],45:["p52","p54"],36:["p53"],19:["p55"],62:["p56"],42:["p66"],41:["p67"]};
 GALLERY[79] = ["p58","p59","p60","p61","p62","p63","p64"];   // 城市型走側背包
-const UNMATCHED_PHOTOS = ["p02","p08","p09","p10","p11","p57","p65"];
+GALLERY[10] = ["p57"];   // 輕便摺疊後背包：攤開的實拍照（原本在「尚未對應品項」裡）
+const UNMATCHED_PHOTOS = ["p02","p08","p09","p10","p11","p65"];
 const photoFull = k => `${k}.jpg`, photoThumb = k => `t/${k}.jpg`;   // 原尺寸大圖／480px 縮圖
 // 舊資料補的照片：小背包實拍（垮包零錢包）放第一張；摺書燈、各地文化零錢包的款式圖放在最後
 GALLERY[55] = ['g/b55', ...(GALLERY[55]||[])];
@@ -1216,15 +1243,23 @@ function origOf(u){
   if((m = u.match(/^[ghw]\/([\w]+)\.jpg$/))) return `o/${m[1]}.jpg`;
   return u;
 }
-function photoList(it){
-  const out = [];
-  if(it.imgId) out.push({src: driveImg(it.imgId, 2000), thumb: driveImg(it.imgId, 600), dl: driveDl(it.imgId)});
-  if(it.img && it.imgHi){ const u = toBlobUrl(it.img); out.push({src:u, thumb:u, dl:u}); }
-  itemPhotos(it).forEach(k=>out.push({src: photoFull(k), thumb: photoThumb(k), dl: origOf(photoFull(k)), key:k}));
-  if(HIRES.has(+it.id)){ const u = `i/i${it.id}.jpg`; out.push({src:u, thumb:u, dl:origOf(u)}); }
-  (EXTRA[it.id]||[]).forEach(k=>out.push({src: photoFull(k), thumb: photoThumb(k), dl: origOf(photoFull(k))}));
-  if(!out.length && it.img){ const u = toBlobUrl(it.img); out.push({src:u, thumb:u, dl:u}); }
+function rawPhotos(it){
+  const out = [], drive = id => ({key:'d:'+id, up:true, src: driveImg(id, 2000), thumb: driveImg(id, 600), dl: driveDl(id)});
+  if(it.imgId) out.push(drive(it.imgId));
+  (it.imgIds||[]).forEach(id=>out.push(drive(id)));
+  if(it.img && it.imgHi){ const u = toBlobUrl(it.img); out.push({key:'up', up:true, src:u, thumb:u, dl:u}); }
+  const asg = new Set(it.photos||[]);
+  itemPhotos(it).forEach(k=>out.push({src: photoFull(k), thumb: photoThumb(k), dl: origOf(photoFull(k)), key:k, assigned: asg.has(k) && !(GALLERY[it.id]||[]).includes(k)}));
+  if(HIRES.has(+it.id)){ const u = `i/i${it.id}.jpg`; out.push({key:'i:'+it.id, src:u, thumb:u, dl:origOf(u)}); }
+  (EXTRA[it.id]||[]).forEach(k=>out.push({src: photoFull(k), thumb: photoThumb(k), dl: origOf(photoFull(k)), key:k}));
+  if(!out.length && it.img){ const u = toBlobUrl(it.img); out.push({key:'old', up:true, src:u, thumb:u, dl:u}); }
   return out;
+}
+// 管理者在「編輯品項」調整過的順序（photoOrder）與隱藏（photoHide）在這裡套用
+function photoList(it){
+  const hide = new Set(it.photoHide||[]), ord = it.photoOrder||[];
+  const rank = k => { const i = ord.indexOf(k); return i < 0 ? 1e6 : i; };
+  return rawPhotos(it).map((p,i)=>({p,i})).filter(x=>!hide.has(x.p.key)).sort((a,b)=>rank(a.p.key)-rank(b.p.key) || a.i-b.i).map(x=>x.p);
 }
 function getImg(it){ const l = photoList(it); return l.length ? l[0].thumb : null; }
 const dlSources = it => photoList(it).map(x=>x.dl);
@@ -1253,7 +1288,7 @@ const dlBtn = it => getImg(it) ? `<span class="dlimg" role="button" tabindex="0"
 function thumbHtml(it, cls='thumb'){
   const src = getImg(it);
   const n = photoList(it).length > 1 ? photoList(it).length : 0;
-  if(src) return `<span class="thumbwrap"><img class="${cls}" src="${src}" alt="" loading="lazy" decoding="async" data-lb="${it.id}">${n?`<span class="phcount" data-lb="${it.id}">${n} 張</span>`:''}</span>`;
+  if(src) return `<span class="thumbwrap"><img class="${cls}" src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async" data-lb="${it.id}">${n?`<span class="phcount" data-lb="${it.id}">${n} 張</span>`:''}</span>`;
   return `<div class="${cls} ph ${editMode?'editable':''}" data-ph="${it.id}" title="${editMode?'點擊上傳照片':''}">${editMode?'＋':'無照片'}</div>`;
 }
 // 照片比顯示框小時，不放大（避免出現小格子），改成原尺寸置中
@@ -1264,6 +1299,7 @@ document.addEventListener('load', e=>{
 }, true);
 const overlay = document.getElementById('overlay');
 const sheet = document.getElementById('sheet');
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-itemedit]'); if(b){ e.stopPropagation(); openItemEditor(+b.dataset.itemedit); } });
 function openSheet(html){ sheet.innerHTML = `<button class="close">✕</button>` + html; overlay.classList.add('show'); }
 const closeSheet = () => overlay.classList.remove('show');
 /* ---------- 全螢幕看圖：保持原比例填滿畫面；可縮放（滾輪、雙擊、雙指）、拖曳、左右滑動切換 ---------- */
@@ -1420,11 +1456,11 @@ document.addEventListener('click', e=>{
   if(im){
     e.stopPropagation();
     const it = byId(im.dataset.lb); if(!it) return;
-    if(editMode && e.altKey){ pickPhoto(it); return; }
+    if(editMode){ openItemEditor(it.id); return; }
     openGallery(it, 0); return;
   }
   const ph = e.target.closest('[data-ph]');
-  if(ph){ e.stopPropagation(); if(editMode) pickPhoto(byId(ph.dataset.ph)); }
+  if(ph){ e.stopPropagation(); if(editMode) openItemEditor(+ph.dataset.ph); }
 }, true);
 function pickPhoto(it){
   const inp = document.createElement('input');
@@ -1456,6 +1492,136 @@ function pickPhoto(it){
     img.src=URL.createObjectURL(f);
   };
   inp.click();
+}
+
+/* ================= 編輯品項（名稱、類別、價格、備註、數量、照片） =================
+   照片可以：調整順序、設為封面、隱藏內建照片、刪除自己上傳的、一次上傳多張、從照片庫加入、設定封面裁切位置 */
+const posAttr = it => it && it.coverPos ? ` style="object-position:${esc(it.coverPos)}"` : '';
+async function uploadPhotoFile(f, name){
+  const img = await new Promise((ok, no)=>{ const im = new Image(); im.onload = ()=>ok(im); im.onerror = no; im.src = URL.createObjectURL(f); });
+  const shrink = max => { const c = document.createElement('canvas'), k = Math.min(1, max/Math.max(img.width, img.height));
+    c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg', max > 1500 ? .92 : .85); };
+  URL.revokeObjectURL(img.src);
+  if(adminCloud()){
+    try{
+      const data = f.type === 'image/jpeg' && f.size < 25e6
+        ? await new Promise((ok,no)=>{ const r = new FileReader(); r.onload = ()=>ok(r.result); r.onerror = no; r.readAsDataURL(f); })
+        : shrink(8000);
+      const j = await api('upload', {data, name});
+      return {imgId: j.id};
+    }catch(err){ toast('⚠ 上傳雲端硬碟失敗：' + err.message + '，先存在網站資料裡'); }
+  }
+  return {img: shrink(1200)};
+}
+function openItemEditor(id){
+  const orig = byId(id); if(!orig) return;
+  const it = JSON.parse(JSON.stringify(orig));          // 先改草稿，按「儲存」才寫回
+  const cats = [...new Set(items.map(x=>x.cat).filter(Boolean))];
+  const draw = ()=>{
+    const all = rawPhotos(it), hide = new Set(it.photoHide||[]);
+    const shown = photoList(it), hidden = all.filter(p=>hide.has(p.key));
+    const used = assignedKeys(); (orig.photos||[]).forEach(k=>used.delete(k));
+    const pool = UNMATCHED_PHOTOS.filter(k=>!used.has(k) && !(it.photos||[]).includes(k));
+    const cover = shown[0];
+    const tile = (p, i) => `<div class="pe-tile${i===0?' cover':''}">
+        <img src="${esc(p.thumb)}" alt="" data-pev="${i}">${i===0 ? '<span class="pe-badge">封面</span>' : ''}
+        <div class="pe-btns">
+          <button data-pe="left" data-k="${esc(p.key)}" ${i===0?'disabled':''} title="往前">◀</button>
+          ${i===0 ? '' : `<button data-pe="cover" data-k="${esc(p.key)}" title="設為封面">★</button>`}
+          <button data-pe="right" data-k="${esc(p.key)}" ${i===shown.length-1?'disabled':''} title="往後">▶</button>
+          <button data-pe="${p.up ? 'del' : p.assigned ? 'unassign' : 'hide'}" data-k="${esc(p.key)}" class="pe-x" title="${p.up ? '刪除這張' : p.assigned ? '移回照片庫' : '隱藏（之後可恢復）'}">${p.up ? '刪除' : p.assigned ? '移除' : '隱藏'}</button>
+        </div></div>`;
+    openSheet(`<div class="pe"><h2>編輯品項</h2>
+      <h3 class="pe-h">照片 <small>${shown.length} 張・第一張是封面（卡片上看到的那張）</small></h3>
+      <div class="pe-tiles">${shown.length ? shown.map(tile).join('') : '<div class="hint">還沒有照片</div>'}</div>
+      <div class="pe-add">
+        <button class="btn primary" id="peUp">＋ 上傳照片（可一次選多張）</button>
+        ${pool.length ? `<details class="pe-pool"><summary>＋ 從照片庫加入（${pool.length} 張還沒對應品項）</summary><div class="pe-poolgrid">${pool.map(k=>`<img src="${esc(photoThumb(k))}" alt="" data-pepool="${esc(k)}" title="點一下加入">`).join('')}</div></details>` : ''}
+      </div>
+      ${hidden.length ? `<details class="pe-pool"><summary>已隱藏的照片（${hidden.length} 張）</summary><div class="pe-poolgrid">${hidden.map(p=>`<img src="${esc(p.thumb)}" alt="" data-peshow="${esc(p.key)}" title="點一下恢復">`).join('')}</div></details>` : ''}
+
+      ${cover ? `<h3 class="pe-h">封面裁切 <small>卡片是正方形，點下面照片上「最想被看到的地方」</small></h3>
+      <div class="pe-crop"><div class="pe-full" id="peFull"><img src="${esc(cover.thumb)}" alt=""><span class="pe-dot" style="left:${(it.coverPos||'50% 50%').split(' ')[0]};top:${(it.coverPos||'50% 50%').split(' ')[1]}"></span></div>
+        <div><div class="pe-sq"><img src="${esc(cover.thumb)}" alt=""${posAttr(it)}></div><div class="hint" style="text-align:center;margin:4px 0">卡片上的樣子</div>
+        ${it.coverPos ? '<button class="btn" id="peReset" style="width:100%">置中</button>' : ''}</div></div>` : ''}
+
+      <h3 class="pe-h">品項資料</h3>
+      <div class="pe-grid2">
+        <div class="field pe-wide"><label>品名</label><input data-ef="name" value="${esc(it.name||'')}"></div>
+        <div class="field"><label>類別</label><select data-ef="cat">${cats.map(c=>`<option${c===it.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></div>
+        <div class="field"><label>單價（元）</label><input data-ef="price" inputmode="numeric" value="${it.price ?? ''}"></div>
+        <div class="field"><label>給誰看</label><select data-ef="aud"><option value="out"${audOf(it)==='out'?' selected':''}>給外部看（對外宣導品）</option><option value="in"${audOf(it)==='in'?' selected':''}>內部看（內部用品）</option></select></div>
+        ${it.sizes ? '' : `<div class="field"><label>悅讀書房數量</label><input data-ef="room" type="number" min="0" value="${+it.room||0}"></div>
+        <div class="field"><label>Q棟倉庫數量</label><input data-ef="wh" type="number" min="0" value="${+it.wh||0}"></div>`}
+      </div>
+      <div class="field"><label>備註</label><input data-ef="note" value="${esc(it.note||'')}" placeholder="例如：粉:21、橘:28"></div>
+      <div class="pe-loc">放置位置：${(it.loc||[]).length ? it.loc.map(zoneName).map(esc).join('、') : '未指定'} <button class="btn" id="peLoc">改位置</button></div>
+
+      <div class="actions"><button class="btn" id="peCancel">取消</button><button class="btn primary" id="peOk">儲存</button></div></div>`);
+    const collect = ()=>sheet.querySelectorAll('[data-ef]').forEach(i=>{ const k = i.dataset.ef, v = i.value.trim();
+      if(k === 'price') it.price = v === '' ? null : Math.max(0, +v||0);
+      else if(k === 'room' || k === 'wh') it[k] = Math.max(0, Math.floor(+v||0));
+      else if(k === 'note'){ if(v) it.note = v; else delete it.note; }
+      else it[k] = v; });
+    const redraw = ()=>{ collect(); draw(); };
+    const order = ()=>photoList(it).map(p=>p.key);
+    sheet.querySelector('.pe-tiles').onclick = e=>{
+      const v = e.target.closest('[data-pev]'); if(v){ openViewer(photoList(it), +v.dataset.pev, {cap: it.name}); return; }
+      const b = e.target.closest('[data-pe]'); if(!b) return;
+      const k = b.dataset.k, o = order(), i = o.indexOf(k);
+      if(b.dataset.pe === 'left' && i > 0){ [o[i-1], o[i]] = [o[i], o[i-1]]; it.photoOrder = o; }
+      else if(b.dataset.pe === 'right' && i < o.length-1){ [o[i+1], o[i]] = [o[i], o[i+1]]; it.photoOrder = o; }
+      else if(b.dataset.pe === 'cover'){ o.splice(i,1); o.unshift(k); it.photoOrder = o; delete it.coverPos; }
+      else if(b.dataset.pe === 'hide'){ it.photoHide = [...new Set([...(it.photoHide||[]), k])]; if(i === 0) delete it.coverPos; }
+      else if(b.dataset.pe === 'unassign'){ it.photos = (it.photos||[]).filter(x=>x !== k); }
+      else if(b.dataset.pe === 'del'){
+        if(!confirm('刪除這張自己上傳的照片？')) return;
+        if(k === 'd:' + it.imgId) delete it.imgId;
+        else if(k.startsWith('d:')) it.imgIds = (it.imgIds||[]).filter(x=>'d:'+x !== k);
+        else { delete it.img; delete it.imgHi; }
+        if(i === 0) delete it.coverPos;
+      }
+      redraw();
+    };
+    sheet.querySelectorAll('[data-pepool]').forEach(im=>im.onclick = ()=>{ it.photos = [...(it.photos||[]), im.dataset.pepool]; redraw(); });
+    sheet.querySelectorAll('[data-peshow]').forEach(im=>im.onclick = ()=>{ it.photoHide = (it.photoHide||[]).filter(x=>x !== im.dataset.peshow); redraw(); });
+    sheet.querySelector('#peUp').onclick = ()=>{
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+      inp.style.display = 'none'; document.body.appendChild(inp);
+      inp.onchange = async ()=>{
+        const fs = [...inp.files]; inp.remove(); if(!fs.length) return;
+        collect(); toast(`上傳 ${fs.length} 張照片中…`);
+        const added = [];
+        for(const f of fs){
+          const r = await uploadPhotoFile(f, it.name);
+          if(r.imgId){ it.imgIds = [...(it.imgIds||[]), r.imgId]; added.push('d:' + r.imgId); }
+          else { it.img = r.img; it.imgHi = true; added.push('up'); }
+        }
+        if(added.length && !photoList(orig).length) it.photoOrder = [...added, ...order().filter(k=>!added.includes(k))];
+        toast(`已加入 ${added.length} 張，按「儲存」才會生效`); draw();
+      };
+      inp.click();
+    };
+    const full = sheet.querySelector('#peFull');
+    if(full) full.onclick = e=>{
+      const r = full.querySelector('img').getBoundingClientRect();
+      const x = Math.round(Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)));
+      const y = Math.round(Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100)));
+      it.coverPos = `${x}% ${y}%`; redraw();
+    };
+    const rs = sheet.querySelector('#peReset'); if(rs) rs.onclick = ()=>{ delete it.coverPos; redraw(); };
+    sheet.querySelector('#peLoc').onclick = ()=>{ collect(); Object.assign(orig, it); scheduleSave(); invalidate('table','maps'); openLocEditor(orig.id); };
+    sheet.querySelector('#peCancel').onclick = closeSheet;
+    sheet.querySelector('#peOk').onclick = ()=>{
+      collect();
+      if(!it.name){ toast('請填品名'); return; }
+      ['photoOrder','photoHide','imgIds','photos'].forEach(k=>{ if(Array.isArray(it[k]) && !it[k].length) delete it[k]; });
+      Object.keys(orig).forEach(k=>delete orig[k]); Object.assign(orig, it);
+      scheduleSave(); invalidate('all'); flush(); closeSheet(); toast('已儲存');
+    };
+  };
+  draw();
 }
 
 /* ============ 統計 ============ */
@@ -1528,7 +1694,7 @@ function rowHtml(it, cols){
     ? `<input class="qedit" type="number" min="0" value="${w}" data-id="${it.id}" data-f="wh">` : `<span class="${qtyCls(w)}">${w}</span>`;
   let h = `<tr>
     <td><div class="itemcell">${thumbHtml(it)}<div>
-      <span class="itemname">${esc(it.name)}</span>${editMode ? `<button class="audbtn ${audOf(it)}" data-aud="${it.id}" title="切換對外／內部">${audOf(it)==='out'?'對外':'內部'}</button>` : (audOf(it)==='in' && groupByEl.value!=='aud' ? '<span class="audtag">內部</span>' : '')}
+      <span class="itemname">${esc(it.name)}</span>${editMode ? `<button class="btn peedit" data-itemedit="${it.id}">✎ 編輯品項／照片</button>` : ''}${editMode ? `<button class="audbtn ${audOf(it)}" data-aud="${it.id}" title="切換對外／內部">${audOf(it)==='out'?'對外':'內部'}</button>` : (audOf(it)==='in' && groupByEl.value!=='aud' ? '<span class="audtag">內部</span>' : '')}
       ${it.note?`<div class="itemnote">${esc(it.note)}</div>`:''}
       ${it.sizes?`<button class="sizebtn" data-sz="${it.id}">${expanded.has(it.id)?'▴ 收合尺寸':'▾ 各尺寸明細'}</button>`:''}
     </div></div></td>
@@ -1603,7 +1769,7 @@ function renderInvCards(){
       return `<div class="ic-grp ${closed?'closed':''}" data-grp="${esc(key)}"><span class="caret">▾</span>${esc(g.label)}<span class="grpmeta">${g.items.length} 項・共 ${total.toLocaleString()} 件</span></div>` +
         (closed ? '' : `<div class="ic-grid">${g.items.map(it=>{ const src = getImg(it), r = roomQty(it), w = whQty(it);
           return `<button class="bw-card" data-icard="${it.id}">
-            <div class="bw-img">${src ? `<img src="${src}" alt="" loading="lazy" decoding="async">` : '<span class="noimg">無照片</span>'}${totQty(it) <= 10 ? '<span class="bw-tag low">數量少</span>' : ''}</div>
+            <div class="bw-img">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async">` : '<span class="noimg">無照片</span>'}${totQty(it) <= 10 ? '<span class="bw-tag low">數量少</span>' : ''}</div>
             <div class="bw-body"><div class="bw-name">${esc(it.name)}${audOf(it)==='in' && groupByEl.value!=='aud' ? ' <span class="audtag">內部</span>' : ''}</div>
               <div class="bw-meta">${it.price ? `$${it.price}` : ''}${it.note ? `${it.price ? '・' : ''}${esc(it.note)}` : ''}</div>
               <div class="bw-badges"><span class="bw-b room ${r?'':'zero'}">書房 ${r}</span><span class="bw-b wh ${w?'':'zero'}">倉庫 ${w}</span></div>
@@ -2006,7 +2172,7 @@ function renderHist(){
   const zero = items.filter(it=>!it.pending && totQty(it) <= 0);
   document.getElementById('zeroCount').textContent = `（${zero.length} 項）`;
   document.getElementById('zeroGrid').innerHTML = zero.length ? zero.map(it=>{ const src = getImg(it);
-    return `<div class="zcard">${src ? `<img src="${src}" alt="" loading="lazy" decoding="async" data-zlb="${it.id}">` : '<div class="zimg">無照片</div>'}
+    return `<div class="zcard">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async" data-zlb="${it.id}">` : '<div class="zimg">無照片</div>'}
       <b>${esc(it.name)}</b><small>${esc(it.cat||'')}${it.price ? `・$${it.price}` : ''}</small>
       <button class="btn" data-zfill="${it.id}">補數量</button></div>`; }).join('')
     : '<div class="hint">目前每個品項都有庫存。</div>';
@@ -3553,7 +3719,7 @@ function kStepHtml(it, size){
 }
 function kCardHtml(it){
   const src = getImg(it);
-  const img = src ? `<img src="${src}" alt="" loading="lazy" decoding="async" data-kimg="${it.id}">` : '<span class="noimg">無照片</span>';
+  const img = src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async" data-kimg="${it.id}">` : '<span class="noimg">無照片</span>';
   const lbl = kMode < 0 ? '剩' : (kMode ? '現有' : '系統');
   let inner, empty;
   if(it.sizes){
@@ -3865,7 +4031,7 @@ function drawBrowse(host){
     let lastK = '';
     out.innerHTML = `<table class="bw-tbl"><thead><tr><th></th><th>品名</th>${BW.loc !== 'wh' ? '<th>悅讀書房</th>' : ''}${BW.loc !== 'room' ? '<th>Q棟倉庫</th>' : ''}</tr></thead><tbody>
       ${shown.map(it=>{ const src = getImg(it), k = bwKind(it), head = !BW.sort && k !== lastK ? `<tr class="bw-krow"><td colspan="4">${esc(k)}</td></tr>` : ''; lastK = k; return head + `<tr data-bwit="${it.id}">
-        <td class="bw-th">${src ? `<img src="${src}" alt="" loading="lazy">` : ''}</td>
+        <td class="bw-th">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy">` : ''}</td>
         <td><b>${esc(it.name)}</b> ${status(it)}<div class="bw-meta">${esc(it.cat||'')}${it.price ? `・$${it.price}` : ''}${it.sizes ? `・${it.sizes.map(z=>esc(z.s)).join('/')}` : ''}</div></td>
         ${BW.loc !== 'wh' ? `<td class="n">${roomQty(it) || '—'}<div class="bw-spot">${esc(bwSpots(it,'yd'))}</div></td>` : ''}${BW.loc !== 'room' ? `<td class="n">${whQty(it) || '—'}<div class="bw-spot">${esc(bwSpots(it,'q'))}</div></td>` : ''}</tr>`; }).join('')}
       </tbody></table>`;
@@ -3875,7 +4041,7 @@ function drawBrowse(host){
   out.innerHTML = shown.map(it=>{ const src = getImg(it), t = bwTot(it, BW.loc), k = bwKind(it), head = !BW.sort && k !== lastK ? `<div class="bw-khead">${esc(k)}</div>` : ''; lastK = k;
     const spot = (n, cls, lbl, map) => `<div class="bw-spotb ${cls} ${n ? '' : 'zero'}"><b>${lbl}</b> ${n}${bwSpots(it,map) ? `<span>${esc(bwSpots(it,map))}</span>` : ''}</div>`;
     return head + `<button class="bw-card ${t ? '' : 'none'}" data-bwit="${it.id}">
-      <div class="bw-img">${src ? `<img src="${src}" alt="" loading="lazy" decoding="async">` : '<span class="noimg">無照片</span>'}${status(it)}</div>
+      <div class="bw-img">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async">` : '<span class="noimg">無照片</span>'}${status(it)}</div>
       <div class="bw-body">
         <div class="bw-name">${esc(it.name)}</div>
         <div class="bw-meta">${esc(it.cat||'')}${it.price ? `・$${it.price}` : ''}</div>
