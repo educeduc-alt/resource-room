@@ -477,6 +477,8 @@ tr.grp .grpmeta{font-weight:400;letter-spacing:0;color:var(--ink-soft);margin-le
 .bgrip:hover{background:var(--primary-soft);color:var(--primary)}
 .bookcard .bgrip{vertical-align:-6px}
 .pcount{font-size:.8rem;font-weight:400;color:var(--ink-soft)}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#sheet.nudge{animation:nudge .25s ease 2}
 .peedit{font-size:.78rem;padding:3px 10px;margin:4px 6px 0 0}
 .pe .pe-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .pe .pe-loc{font-size:.88rem;color:var(--ink-soft);margin:4px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1901,8 +1903,18 @@ function gotoZone(zid){
 }
 
 /* ============ Modal ============ */
+// 點視窗外面關閉：只有「按下和放開都在外面」才算（避免在輸入框裡拖曳選字、滑出去就整個關掉）；
+// 有填寫欄位的視窗（新增／編輯）點外面不關，要按 ✕ 或「取消」，以免填到一半的資料不見
+let ovDown = null;
+overlay.addEventListener('pointerdown', e=>{ ovDown = e.target; });
 overlay.addEventListener('click', e=>{
-  if(e.target===overlay || e.target.closest('.close')) closeSheet();
+  if(e.target.closest('.close')){ closeSheet(); return; }
+  if(e.target !== overlay || ovDown !== overlay) return;
+  if(sheet.querySelector('input:not([type=checkbox]):not([type=radio]):not([type=search]), textarea, select')){
+    sheet.classList.remove('nudge'); void sheet.offsetWidth; sheet.classList.add('nudge');
+    toast('要關閉請按右上角 ✕ 或「取消」'); return;
+  }
+  closeSheet();
 });
 function openZone(zid){
   const list = zoneItems(zid);
