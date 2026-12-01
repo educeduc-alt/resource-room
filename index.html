@@ -477,9 +477,25 @@ tr.grp .grpmeta{font-weight:400;letter-spacing:0;color:var(--ink-soft);margin-le
 .bgrip:hover{background:var(--primary-soft);color:var(--primary)}
 .bookcard .bgrip{vertical-align:-6px}
 .pcount{font-size:.8rem;font-weight:400;color:var(--ink-soft)}
+.car-btn{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.88);color:var(--ink);font-size:1.5rem;line-height:30px;text-align:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:3;opacity:0;transition:opacity .15s;user-select:none}
+.car-btn.prev{left:6px}.car-btn.next{right:6px}
+.bw-card:hover .car-btn,.bw-dimg .car-btn,.car-btn:focus{opacity:1}
+@media (hover:none){ .car-btn{opacity:.9;width:30px;height:30px;line-height:26px;font-size:1.3rem} }
+.car-n{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:.72rem;border-radius:999px;padding:2px 8px;z-index:2}
+.card-edit{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.92);color:var(--primary);font-size:.78rem;font-weight:700;border-radius:999px;padding:4px 10px;box-shadow:0 1px 4px rgba(0,0,0,.2);z-index:4;cursor:pointer;opacity:0;transition:opacity .15s}
+.bw-card:hover .card-edit,.card-edit:focus{opacity:1}
+@media (hover:none){ .card-edit{opacity:1} }
+.bw-zoom{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:.74rem;border-radius:999px;padding:3px 9px}
+.bw-dstrip{display:flex;gap:6px;overflow-x:auto;margin:-2px 0 10px;padding-bottom:2px}
+.bw-dstrip img{width:54px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;opacity:.55;border:2px solid transparent;flex:0 0 auto}
+.bw-dstrip img.on{opacity:1;border-color:var(--primary)}
+.bw-dhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.bw-dhead h2{margin-bottom:4px}
+.peedit{border:1px solid var(--line);background:#fff;color:var(--primary);border-radius:999px;font-size:.74rem;padding:2px 9px;margin:0 6px;cursor:pointer;font-family:inherit;vertical-align:middle}
+.peedit:hover{background:var(--primary);color:#fff}
+.sheet{overflow-x:hidden}
 @keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #sheet.nudge{animation:nudge .25s ease 2}
-.peedit{font-size:.78rem;padding:3px 10px;margin:4px 6px 0 0}
 .pe .pe-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .pe .pe-loc{font-size:.88rem;color:var(--ink-soft);margin:4px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pe-h{font-size:1rem;margin:16px 0 8px;color:var(--ink)} .pe-h small{font-weight:400;color:var(--ink-soft);font-size:.78rem;margin-left:6px}
@@ -651,10 +667,9 @@ body.kiosk-mode{padding-bottom:0;background:#F3F5F4}
 .bw-tbl tr[data-bwit]{cursor:pointer}.bw-tbl tr[data-bwit]:hover{background:var(--primary-soft)}
 .bw-tbl .n{text-align:right;white-space:nowrap}.bw-tbl th:nth-child(n+3){text-align:right}
 .bw-th{width:52px}.bw-th img{width:44px;height:44px;object-fit:cover;border-radius:8px;display:block}
-.bw-dimg{position:relative;margin:-4px -4px 12px;border-radius:12px;overflow:hidden;background:#EEF1F0;cursor:zoom-in}
+.bw-dimg{position:relative;margin:0 0 10px;border-radius:12px;overflow:hidden;background:#EEF1F0;cursor:zoom-in}
 .bw-dimg img{width:100%;max-height:46vh;object-fit:contain;display:block}
-.bw-dimg span{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:.74rem;border-radius:999px;padding:3px 9px}
-.bw-qt{width:100%;border-collapse:collapse;font-size:.9rem;table-layout:fixed}
+.bw-qt{width:100%;min-width:0;border-collapse:collapse;font-size:.9rem;table-layout:fixed}
 .bw-qt th{font-size:.78rem;color:var(--ink-soft);font-weight:400;padding:6px;border-bottom:1px solid var(--line);text-align:right}
 .bw-qt td{padding:6px;border-bottom:1px solid var(--line);text-align:right}
 .bw-qt td:first-child,.bw-qt th:first-child{text-align:left}
@@ -1291,7 +1306,7 @@ function thumbHtml(it, cls='thumb'){
   const src = getImg(it);
   const n = photoList(it).length > 1 ? photoList(it).length : 0;
   if(src) return `<span class="thumbwrap"><img class="${cls}" src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async" data-lb="${it.id}">${n?`<span class="phcount" data-lb="${it.id}">${n} 張</span>`:''}</span>`;
-  return `<div class="${cls} ph ${editMode?'editable':''}" data-ph="${it.id}" title="${editMode?'點擊上傳照片':''}">${editMode?'＋':'無照片'}</div>`;
+  return `<div class="${cls} ph editable" data-ph="${it.id}" title="加照片">＋<br>照片</div>`;
 }
 // 照片比顯示框小時，不放大（避免出現小格子），改成原尺寸置中
 document.addEventListener('load', e=>{
@@ -1301,7 +1316,7 @@ document.addEventListener('load', e=>{
 }, true);
 const overlay = document.getElementById('overlay');
 const sheet = document.getElementById('sheet');
-document.addEventListener('click', e=>{ const b = e.target.closest('[data-itemedit]'); if(b){ e.stopPropagation(); openItemEditor(+b.dataset.itemedit); } });
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-itemedit]'); if(b){ e.preventDefault(); e.stopPropagation(); openItemEditor(+b.dataset.itemedit); } }, true);
 function openSheet(html){ sheet.innerHTML = `<button class="close">✕</button>` + html; overlay.classList.add('show'); }
 const closeSheet = () => overlay.classList.remove('show');
 /* ---------- 全螢幕看圖：保持原比例填滿畫面；可縮放（滾輪、雙擊、雙指）、拖曳、左右滑動切換 ---------- */
@@ -1462,7 +1477,7 @@ document.addEventListener('click', e=>{
     openGallery(it, 0); return;
   }
   const ph = e.target.closest('[data-ph]');
-  if(ph){ e.stopPropagation(); if(editMode) openItemEditor(+ph.dataset.ph); }
+  if(ph){ e.stopPropagation(); openItemEditor(+ph.dataset.ph); }
 }, true);
 function pickPhoto(it){
   const inp = document.createElement('input');
@@ -1495,6 +1510,25 @@ function pickPhoto(it){
   };
   inp.click();
 }
+
+/* ---- 卡片上直接切換上一張／下一張照片（不用打開大圖） ---- */
+const findItem = id => byId(id) || (typeof kList === 'function' ? kList().find(x=>String(x.id) === String(id)) : null);
+function carHtml(it){
+  const n = photoList(it).length; if(n < 2) return '';
+  return `<span class="car-btn prev" role="button" data-car="-1" data-carid="${it.id}" title="上一張">‹</span><span class="car-btn next" role="button" data-car="1" data-carid="${it.id}" title="下一張">›</span><span class="car-n">1 / ${n}</span>`;
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-car]'); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const it = findItem(b.dataset.carid); if(!it) return;
+  const box = b.closest('.bw-img, .bw-dimg'), img = box && box.querySelector('img'); if(!img) return;
+  const pl = photoList(it), i = ((+box.dataset.ci||0) + +b.dataset.car + pl.length) % pl.length;
+  box.dataset.ci = i; img.src = box.classList.contains('bw-dimg') ? pl[i].src : pl[i].thumb;
+  img.style.objectPosition = i === 0 && it.coverPos ? it.coverPos : '';
+  const n = box.querySelector('.car-n'); if(n) n.textContent = `${i+1} / ${pl.length}`;
+  const strip = box.parentElement && box.parentElement.querySelector('.bw-dstrip');
+  if(strip) strip.querySelectorAll('img').forEach((x,k)=>x.classList.toggle('on', k === i));
+}, true);
 
 /* ================= 編輯品項（名稱、類別、價格、備註、數量、照片） =================
    照片可以：調整順序、設為封面、隱藏內建照片、刪除自己上傳的、一次上傳多張、從照片庫加入、設定封面裁切位置 */
@@ -1696,7 +1730,7 @@ function rowHtml(it, cols){
     ? `<input class="qedit" type="number" min="0" value="${w}" data-id="${it.id}" data-f="wh">` : `<span class="${qtyCls(w)}">${w}</span>`;
   let h = `<tr>
     <td><div class="itemcell">${thumbHtml(it)}<div>
-      <span class="itemname">${esc(it.name)}</span>${editMode ? `<button class="btn peedit" data-itemedit="${it.id}">✎ 編輯品項／照片</button>` : ''}${editMode ? `<button class="audbtn ${audOf(it)}" data-aud="${it.id}" title="切換對外／內部">${audOf(it)==='out'?'對外':'內部'}</button>` : (audOf(it)==='in' && groupByEl.value!=='aud' ? '<span class="audtag">內部</span>' : '')}
+      <span class="itemname">${esc(it.name)}</span><button class="peedit" data-itemedit="${it.id}" title="編輯品項／照片">✎ 編輯</button>${editMode ? `<button class="audbtn ${audOf(it)}" data-aud="${it.id}" title="切換對外／內部">${audOf(it)==='out'?'對外':'內部'}</button>` : (audOf(it)==='in' && groupByEl.value!=='aud' ? '<span class="audtag">內部</span>' : '')}
       ${it.note?`<div class="itemnote">${esc(it.note)}</div>`:''}
       ${it.sizes?`<button class="sizebtn" data-sz="${it.id}">${expanded.has(it.id)?'▴ 收合尺寸':'▾ 各尺寸明細'}</button>`:''}
     </div></div></td>
@@ -1771,13 +1805,12 @@ function renderInvCards(){
       return `<div class="ic-grp ${closed?'closed':''}" data-grp="${esc(key)}"><span class="caret">▾</span>${esc(g.label)}<span class="grpmeta">${g.items.length} 項・共 ${total.toLocaleString()} 件</span></div>` +
         (closed ? '' : `<div class="ic-grid">${g.items.map(it=>{ const src = getImg(it), r = roomQty(it), w = whQty(it);
           return `<button class="bw-card" data-icard="${it.id}">
-            <div class="bw-img">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async">` : '<span class="noimg">無照片</span>'}${totQty(it) <= 10 ? '<span class="bw-tag low">數量少</span>' : ''}</div>
+            <div class="bw-img">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async">` : '<span class="noimg">無照片</span>'}${totQty(it) <= 10 ? '<span class="bw-tag low">數量少</span>' : ''}${carHtml(it)}<span class="card-edit" role="button" tabindex="0" data-itemedit="${it.id}" title="編輯品項／照片">✎ 編輯</span></div>
             <div class="bw-body"><div class="bw-name">${esc(it.name)}${audOf(it)==='in' && groupByEl.value!=='aud' ? ' <span class="audtag">內部</span>' : ''}</div>
               <div class="bw-meta">${it.price ? `$${it.price}` : ''}${it.note ? `${it.price ? '・' : ''}${esc(it.note)}` : ''}</div>
               <div class="bw-badges"><span class="bw-b room ${r?'':'zero'}">書房 ${r}</span><span class="bw-b wh ${w?'':'zero'}">倉庫 ${w}</span></div>
               ${it.sizes ? `<div class="bw-sizes">${it.sizes.map(z=>`<span>${esc(z.s)} ${(+z.room||0)+(+z.wh||0)}</span>`).join('')}</div>` : ''}
               ${(it.loc||[]).length ? `<div class="bw-meta">${it.loc.map(zoneName).map(esc).join('、')}</div>` : ''}
-              ${dlBtn(it)}
             </div></button>`; }).join('')}</div>`);
     }).join('');
 }
@@ -4053,13 +4086,12 @@ function drawBrowse(host){
   out.innerHTML = shown.map(it=>{ const src = getImg(it), t = bwTot(it, BW.loc), k = bwKind(it), head = !BW.sort && k !== lastK ? `<div class="bw-khead">${esc(k)}</div>` : ''; lastK = k;
     const spot = (n, cls, lbl, map) => `<div class="bw-spotb ${cls} ${n ? '' : 'zero'}"><b>${lbl}</b> ${n}${bwSpots(it,map) ? `<span>${esc(bwSpots(it,map))}</span>` : ''}</div>`;
     return head + `<button class="bw-card ${t ? '' : 'none'}" data-bwit="${it.id}">
-      <div class="bw-img">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async">` : '<span class="noimg">無照片</span>'}${status(it)}</div>
+      <div class="bw-img">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async">` : '<span class="noimg">無照片</span>'}${status(it)}${carHtml(it)}</div>
       <div class="bw-body">
         <div class="bw-name">${esc(it.name)}</div>
         <div class="bw-meta">${esc(it.cat||'')}${it.price ? `・$${it.price}` : ''}</div>
         <div class="bw-spots">${BW.loc !== 'wh' ? spot(roomQty(it),'room','悅讀書房','yd') : ''}${BW.loc !== 'room' ? spot(whQty(it),'wh','Q棟倉庫','q') : ''}</div>
         ${it.sizes ? `<div class="bw-sizes">${it.sizes.map(z=>`<span>${esc(z.s)} ${(+z.room||0)+(+z.wh||0)}</span>`).join('')}</div>` : ''}
-        ${dlBtn(it)}
       </div></button>`; }).join('');
 }
 function openBrowseItem(it){
@@ -4068,19 +4100,22 @@ function openBrowseItem(it){
     : `<tr><td>數量</td><td>${roomQty(it)}</td><td>${whQty(it)}</td></tr>`) +
     `<tr class="bw-spotrow"><td>放在</td><td>${esc(bwSpots(it,'yd')) || '—'}</td><td>${esc(bwSpots(it,'q')) || '—'}</td></tr>`;
   openSheet(`<div class="bw-detail">
-    ${src ? `<div class="bw-dimg" data-bwphoto><img src="${src}" alt="">${pl.length > 1 ? `<span>共 ${pl.length} 張，點一下看大圖</span>` : '<span>點一下看大圖</span>'}</div>` : ''}
-    <h2>${esc(it.name)}</h2>
+    ${src ? `<div class="bw-dimg" data-bwphoto data-ci="0"><img src="${src}" alt="">${pl.length > 1 ? `<span class="car-btn prev" role="button" data-car="-1" data-carid="${it.id}">‹</span><span class="car-btn next" role="button" data-car="1" data-carid="${it.id}">›</span><span class="car-n">1 / ${pl.length}</span>` : ''}<span class="bw-zoom">🔍 看大圖</span></div>
+      ${pl.length > 1 ? `<div class="bw-dstrip">${pl.map((p,k)=>`<img src="${esc(p.thumb)}" alt="" data-dk="${k}" class="${k===0?'on':''}">`).join('')}</div>` : ''}` : ''}
+    <div class="bw-dhead"><h2>${esc(it.name)}</h2>${isAdmin() && byId(it.id) ? `<button class="btn" data-itemedit="${it.id}">✎ 編輯品項／照片</button>` : ''}</div>
     <div class="bw-meta" style="margin-bottom:8px">${esc(it.cat||'')}${it.price ? `・單價 $${it.price}` : ''}</div>
     ${it.note ? `<div class="hint" style="margin-bottom:8px">備註：${esc(it.note)}</div>` : ''}
     <table class="bw-qt"><thead><tr><th></th><th>悅讀書房</th><th>Q棟倉庫</th></tr></thead><tbody>${rows}</tbody></table>
     ${(()=>{ const h = HIST_SEM.rows[semKey(it.name)]; if(!h || !h.some(Boolean)) return '';
       return `<div class="bw-hist"><b>歷年庫存</b>${h.map((x,k)=>x ? `<span>${HIST_SEM.labels[k].replace(' 學期','')}：${esc(x)}</span>` : '').join('')}</div>`; })()}
-    ${(()=>{ const dl = dlSources(it); return dl.length ? `<div class="bw-dl"><b>下載圖片</b>${dl.map((u,k)=>`<button class="btn" data-dlsrc="${k}">${dl.length > 1 ? `第 ${k+1} 張` : '下載原圖'}</button>`).join('')}</div>` : ''; })()}
+    ${pl.length ? `<div class="bw-dl"><button class="btn" data-dlcur>⬇ 下載這張原圖</button><span class="hint" style="margin:0">做海報用，畫質最清楚</span></div>` : ''}
     </div>`);
-  const dls = dlSources(it);
-  sheet.querySelectorAll('[data-dlsrc]').forEach(b=>b.onclick = ()=>downloadImg(dls[+b.dataset.dlsrc], dls.length > 1 ? `${it.name}_${+b.dataset.dlsrc+1}` : it.name));
   const ph = sheet.querySelector('[data-bwphoto]');
-  if(ph) ph.onclick = ()=>openViewer(pl, 0, {cap: it.name});
+  const cur = ()=> ph ? +ph.dataset.ci || 0 : 0;
+  if(ph) ph.onclick = ()=>openViewer(pl, cur(), {cap: it.name});
+  sheet.querySelectorAll('[data-dk]').forEach(im=>im.onclick = ()=>{ const k = +im.dataset.dk; ph.dataset.ci = k; ph.querySelector('img').src = pl[k].src;
+    const n = ph.querySelector('.car-n'); if(n) n.textContent = `${k+1} / ${pl.length}`; sheet.querySelectorAll('[data-dk]').forEach((x,j)=>x.classList.toggle('on', j === k)); });
+  const dc = sheet.querySelector('[data-dlcur]'); if(dc) dc.onclick = ()=>{ const k = cur(); downloadImg(pl[k].dl, pl.length > 1 ? `${it.name}_${k+1}` : it.name); };
 }
 // 管理者也能開瀏覽頁
 const bwOv = document.getElementById('browseOv');
