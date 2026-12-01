@@ -496,7 +496,12 @@ tr.grp .grpmeta{font-weight:400;letter-spacing:0;color:var(--ink-soft);margin-le
 @media (hover:none){ .car-btn{opacity:.9;width:30px;height:30px;line-height:26px;font-size:1.3rem} }
 .car-n{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:.72rem;border-radius:999px;padding:2px 8px;z-index:2}
 .card-edit{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.92);color:var(--primary);font-size:.78rem;font-weight:700;border-radius:999px;padding:4px 10px;box-shadow:0 1px 4px rgba(0,0,0,.2);z-index:4;cursor:pointer;opacity:0;transition:opacity .15s}
-.bw-card:hover .card-edit,.card-edit:focus{opacity:1}
+.bw-card:hover .card-edit,.card-edit:focus,.card-edit.on{opacity:1}
+.sheet .field .locpick{display:inline-flex;margin:0;color:var(--ink)}
+.sheet .field .locpick input{width:auto;margin:0;padding:0}
+.locpick{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:.84rem;cursor:pointer;background:#fff}
+.locpick:has(input:checked){background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:700}
+.card-del{position:absolute;top:8px;left:8px;background:#fff;color:#B23B3B;font-size:.78rem;font-weight:700;border-radius:999px;padding:4px 10px;box-shadow:0 1px 4px rgba(0,0,0,.2);z-index:4;cursor:pointer}
 @media (hover:none){ .card-edit{opacity:1} }
 .bw-zoom{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:.74rem;border-radius:999px;padding:3px 9px}
 .bw-dstrip{display:flex;gap:6px;overflow-x:auto;margin:-2px 0 10px;padding-bottom:2px}
@@ -837,7 +842,7 @@ body.kiosk-mode{padding-bottom:0;background:#F3F5F4}
     <button id="addItem" hidden></button>
     <button id="expandAll" hidden></button><button id="collapseAll" hidden></button>
   </div>
-  <div class="toolbar inv-actions"><button class="btn primary" id="editToggle" title="修改數量、刪除或新增品項">編輯／新增品項</button></div>
+  <div class="toolbar inv-actions"><button class="btn primary" id="editToggle" title="直接修改數量、刪除品項">✎ 編輯模式</button><button class="btn primary" data-additem>＋ 新增品項</button><span class="hint" id="editHint" hidden style="margin:0">編輯模式中：表格可直接改數字、按 ✕ 刪除；圖卡可按「✎ 編輯」或「✕ 刪除」。</span></div>
   <div class="chipbar" id="catChips"></div>
   <div class="tablewrap">
     <table id="invTable">
@@ -865,6 +870,10 @@ body.kiosk-mode{padding-bottom:0;background:#F3F5F4}
 
 <!-- ================= 位置圖 ================= -->
 <section class="panel" id="panel-maps">
+  <details class="mapcard" id="map-rc" open><summary>資源教室</summary>
+    <div class="hint">放在資源教室（不分櫃位）的品項。點名稱看全部品項。</div>
+    <div class="simplezones" id="rcFloor"></div>
+  </details>
   <details class="mapcard maps" id="map-yd" open><summary>悅讀書房位置圖 <span class="k-seg mapseg"><button data-mapview="simple">簡易</button><button data-mapview="plan">平面圖</button></span></summary>
         <div class="hint">點區域名稱看該區全部品項，點品名看詳細；在庫存總覽點位置標籤也會跳到對應區域。數字為書房的數量。</div>
     <div class="floor yd-floor" id="ydFloor"></div>
@@ -1051,7 +1060,8 @@ const ZONES = [
   {id:'yd-rb',    map:'yd', name:'右下 櫃區'},
   {id:'yd-shelf', map:'yd', name:'大門旁層架'},
   // Q棟
-  {id:'q-all',    map:'q', name:'Q棟倉庫'},   // Q棟不再分左右貨架／櫃子，一律記「Q棟倉庫」
+  {id:'q-all',    map:'q', name:'Q棟倉庫'},
+  {id:'rc-all',   map:'rc', name:'資源教室'},   // 資源教室：不分櫃位   // Q棟不再分左右貨架／櫃子，一律記「Q棟倉庫」
 ];
 const zoneName = id => String(id).startsWith('q-') ? 'Q棟倉庫' : (ZONES.find(z=>z.id===id)||{}).name || id;
 // 舊資料的 q-left／q-right／q-cab 一律併成 q-all
@@ -1789,10 +1799,10 @@ function currentGroups(){
 }
 let invView = (()=>{ try{ return localStorage.getItem('rc-inv-view') || 'card'; }catch(_){ return 'card'; } })();
 function renderTable(){
-  const useCards = invView === 'card' && !editMode;
+  const useCards = invView === 'card';
   document.querySelector('#panel-inv .tablewrap').hidden = useCards;
   document.getElementById('invCards').hidden = !useCards;
-  document.querySelectorAll('[data-invview]').forEach(b=>{ b.classList.toggle('on', b.dataset.invview === (editMode ? 'table' : invView)); b.disabled = editMode; });
+  document.querySelectorAll('[data-invview]').forEach(b=>{ b.classList.toggle('on', b.dataset.invview === invView); b.disabled = false; });
   if(useCards){ renderInvCards(); return; }
   document.getElementById('delHead').style.display = editMode?'':'none';
   const cols = editMode?7:6;
@@ -1808,7 +1818,7 @@ function renderTable(){
   zn.hidden = !nz; zn.innerHTML = nz ? `另有 <b>${nz}</b> 項目前沒有庫存，已移到「曾製作宣導品」。<button class="btn" data-gohist>查看</button>` : '';
   invBody.innerHTML = (out.length ? out.join('')
     : `<tr><td colspan="${cols}" style="text-align:center;color:var(--ink-soft);padding:24px">沒有符合條件的品項</td></tr>`)
-    + (editMode ? `<tr class="addrow"><td colspan="${cols}"><button class="btn primary" data-additem>＋ 新增品項</button><span class="hint" style="margin:0 0 0 10px">直接修改數字即可儲存；按 ✕ 刪除品項；點位置欄的 ✎ 指定存放位置。</span></td></tr>` : '');
+    + '';
 }
 groupByEl.addEventListener('change', ()=>{ saveCollapse(); renderTable(); dirty.table=false; });
 // 圖卡檢視：依分區顯示照片卡片，點卡片看詳細
@@ -1823,7 +1833,7 @@ function renderInvCards(){
       return `<div class="ic-grp ${closed?'closed':''}" data-grp="${esc(key)}"><span class="caret">▾</span>${esc(g.label)}<span class="grpmeta">${g.items.length} 項・共 ${total.toLocaleString()} 件</span></div>` +
         (closed ? '' : `<div class="ic-grid">${g.items.map(it=>{ const src = getImg(it), r = roomQty(it), w = whQty(it);
           return `<button class="bw-card" data-icard="${it.id}">
-            <div class="bw-img">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async">` : '<span class="noimg">無照片</span>'}${totQty(it) <= 10 ? '<span class="bw-tag low">數量少</span>' : ''}${carHtml(it)}<span class="card-edit" role="button" tabindex="0" data-itemedit="${it.id}" title="編輯品項／照片">✎ 編輯</span></div>
+            <div class="bw-img">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async">` : '<span class="noimg">無照片</span>'}${totQty(it) <= 10 ? '<span class="bw-tag low">數量少</span>' : ''}${carHtml(it)}<span class="card-edit${editMode?' on':''}" role="button" tabindex="0" data-itemedit="${it.id}" title="編輯品項／照片">✎ 編輯</span>${editMode ? `<span class="card-del" role="button" tabindex="0" data-cdel="${it.id}" title="刪除品項">✕ 刪除</span>` : ''}</div>
             <div class="bw-body"><div class="bw-name">${esc(it.name)}${audOf(it)==='in' && groupByEl.value!=='aud' ? ' <span class="audtag">內部</span>' : ''}</div>
               <div class="bw-meta">${it.price ? `$${it.price}` : ''}${it.note ? `${it.price ? '・' : ''}${esc(it.note)}` : ''}</div>
               <div class="bw-badges"><span class="bw-b room ${r?'':'zero'}">書房 ${r}</span><span class="bw-b wh ${w?'':'zero'}">倉庫 ${w}</span></div>
@@ -1835,11 +1845,13 @@ function renderInvCards(){
 document.getElementById('invCards').addEventListener('click', e=>{
   const g = e.target.closest('.ic-grp');
   if(g){ const k = g.dataset.grp; collapsedGroups.has(k) ? collapsedGroups.delete(k) : collapsedGroups.add(k); saveCollapse(); renderTable(); return; }
+  const cd = e.target.closest('[data-cdel]');
+  if(cd){ e.stopPropagation(); const it = byId(cd.dataset.cdel); if(it && confirm(`確定刪除「${it.name}」？`)){ items = items.filter(x=>x!==it); scheduleSave(); invalidate('all'); flush(); } return; }
   const c = e.target.closest('[data-icard]'); if(c){ const it = byId(c.dataset.icard); if(it) openBrowseItem(it); }
 });
 document.getElementById('panel-inv').addEventListener('click', e=>{
   const v = e.target.closest('[data-invview]');
-  if(v && !editMode){ invView = v.dataset.invview; try{ localStorage.setItem('rc-inv-view', invView); }catch(_){} renderTable(); dirty.table = false; return; }
+  if(v){ invView = v.dataset.invview; try{ localStorage.setItem('rc-inv-view', invView); }catch(_){} renderTable(); dirty.table = false; return; }
   const x = e.target.closest('[data-allexp]');
   if(x){ e.stopPropagation(); document.getElementById(x.dataset.allexp === '1' ? 'expandAll' : 'collapseAll').click(); return; }
   if(e.target.closest('[data-additem]')) document.getElementById('addItem').click();
@@ -1902,7 +1914,7 @@ let mapView = (()=>{ try{ return localStorage.getItem('rc-map-view') || 'simple'
 function simpleZones(map){
   return ZONES.filter(z=>z.map===map).map(z=>{
     const list = zoneItems(z.id).filter(i=>totQty(i) > 0);
-    const q = i => map==='q' ? whQty(i) : roomQty(i);
+    const q = i => map==='q' ? whQty(i) : map==='rc' ? totQty(i) : roomQty(i);
     const tot = list.reduce((a,i)=>a+q(i),0);
     return `<div class="sz" id="zone-${z.id}">
       <div class="sz-h" data-z="${z.id}"><b>${esc(z.name)}</b><span>${list.length} 項・${tot.toLocaleString()} 件</span></div>
@@ -1911,6 +1923,7 @@ function simpleZones(map){
   }).join('');
 }
 function renderMaps(){
+  const rc = document.getElementById('rcFloor'); if(rc) rc.innerHTML = simpleZones('rc');
   document.querySelectorAll('[data-mapview]').forEach(b=>b.classList.toggle('on', b.dataset.mapview === mapView));
   if(mapView === 'simple'){
     document.getElementById('ydFloor').className = 'simplezones'; document.getElementById('qFloor').className = 'simplezones';
@@ -1934,7 +1947,7 @@ document.getElementById('whStrip').addEventListener('click', e=>{
   const im = e.target.closest('[data-wh]'); if(!im) return;
   openViewer(Array.from({length:10},(_,k)=>({src:`w/w${String(k+1).padStart(2,'0')}.jpg`, thumb:`t/w/w${String(k+1).padStart(2,'0')}.jpg`})), +im.dataset.wh, {cap:'Q棟倉庫實景（115.09.10 整理後）'});
 });
-['ydFloor','qFloor'].forEach(id=>document.getElementById(id).addEventListener('click', e=>{
+['ydFloor','qFloor','rcFloor'].forEach(id=>document.getElementById(id).addEventListener('click', e=>{
   const it = e.target.closest('[data-icard]'); if(it){ const x = byId(it.dataset.icard); if(x) openBrowseItem(x); return; }
   const el = e.target.closest('.zone,.sz-h'); if(el) openZone(el.dataset.z);
 }));
@@ -1945,7 +1958,7 @@ document.querySelectorAll('details.maps').forEach(d=>d.addEventListener('click',
 function gotoZone(zid){
   const z = ZMAP[zid];
   switchTab('maps');
-  const box = document.getElementById(z.map==='q' ? 'map-q' : 'map-yd'); if(box) box.open = true;
+  const box = document.getElementById(z.map==='q' ? 'map-q' : z.map==='rc' ? 'map-rc' : 'map-yd'); if(box) box.open = true;
   requestAnimationFrame(()=>{
     const el = document.getElementById('zone-'+zid);
     if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); el.classList.add('hl'); setTimeout(()=>el.classList.remove('hl'),2200); }
@@ -1979,7 +1992,7 @@ function openLocEditor(id){
   openSheet(`<h2>指定存放位置：${esc(it.name)}</h2>` +
     ZONES.map(z=>`<label class="row">
       <input type="checkbox" value="${z.id}" ${(it.loc||[]).includes(z.id)?'checked':''}>
-      ${esc(z.name)}<span class="g">${z.map==='q'?'Q棟倉庫':'悅讀書房'}</span></label>`).join('') +
+      ${esc(z.name)}<span class="g">${z.map==='q'?'Q棟倉庫':z.map==='rc'?'':'悅讀書房'}</span></label>`).join('') +
     `<div class="actions"><button class="btn primary" id="saveLoc">儲存</button></div>`);
   sheet.querySelector('#saveLoc').onclick=()=>{
     it.loc = [...sheet.querySelectorAll('input:checked')].map(c=>c.value);
@@ -1996,8 +2009,10 @@ document.getElementById('addItem').onclick=()=>{
     <div class="field"><label>單價（元，可留空）</label><input id="f-price" type="number" min="0"></div>
     <div class="field"><label>悅讀書房數量</label><input id="f-room" type="number" min="0" value="0"></div>
     <div class="field"><label>Q棟倉庫數量</label><input id="f-wh" type="number" min="0" value="0"></div>
+    <div class="field"><label>存放位置（可複選）</label><div class="as-tags" id="f-loc">${ZONES.map(z=>`<label class="locpick"><input type="checkbox" value="${z.id}"${z.id==='rc-all'?' checked':''}> ${esc(z.map==='yd' ? '悅讀書房・' + z.name : z.name)}</label>`).join('')}</div></div>
     <div class="field"><label>備註（可留空）</label><input id="f-note"></div>
-    <div class="actions"><button class="btn primary" id="f-save">新增</button></div>`);
+    <div class="actions"><button class="btn" id="f-cancel">取消</button><button class="btn primary" id="f-save">新增</button></div>`);
+  sheet.querySelector('#f-cancel').onclick = closeSheet;
   sheet.querySelector('#f-save').onclick=()=>{
     const name = sheet.querySelector('#f-name').value.trim();
     if(!name){ toast('請輸入品名'); return; }
@@ -2007,7 +2022,7 @@ document.getElementById('addItem').onclick=()=>{
       cat, name, note: sheet.querySelector('#f-note').value.trim()||undefined,
       price: +sheet.querySelector('#f-price').value||null,
       room: +sheet.querySelector('#f-room').value||0,
-      wh: +sheet.querySelector('#f-wh').value||0, loc:[]
+      wh: +sheet.querySelector('#f-wh').value||0, loc:[...sheet.querySelectorAll('#f-loc input:checked')].map(c=>c.value)
     };
     // 插在同類別最後，維持分組順序
     let pos = -1; items.forEach((x,i)=>{ if(x.cat===cat) pos=i; });
@@ -2270,7 +2285,7 @@ document.getElementById('histGrid').addEventListener('click', e=>{
 document.getElementById('editToggle').onclick=function(){
   editMode=!editMode;
   this.classList.toggle('on',editMode);
-  this.textContent = editMode?'完成編輯':'編輯／新增品項';
+  this.textContent = editMode?'✓ 完成編輯':'✎ 編輯模式'; document.getElementById('editHint').hidden = !editMode;
   renderTable(); dirty.table=false;
 };
 function switchTab(t){
