@@ -4184,8 +4184,46 @@ document.getElementById('lockBtn').onclick = ()=>{ cloud.admin = false; saveClou
 document.getElementById('cloudBtn').onclick = openCloudSettings;
 
 
+/* ---- 115.12.01 一次性更新：新增製冷風扇、記事本補 100 本、冰霸杯套與冰霸杯同數量、補登紙本領取登記表 ---- */
+const P1201 = 'p1201';
+const P1201_PAPER = [   // 紙本「資源教室學生教材耗材領取登記表」，只記日期與數量，不記姓名
+  ['2025-06-18', 17, 17], ['2025-06-19', 1, 1], ['2025-09-05', 3, 4], ['2025-10-02', 0, 1], ['2026-06-18', 4, 4],   // [日期, 冰霸杯, 製冷風扇]
+];
+function p1201Apply(){
+  if(log.some(e=>e.batch === P1201)) return 0;
+  const ts = new Date().toISOString(), out = [];
+  let fan = items.find(x=>x.name === '製冷風扇');
+  if(!fan){
+    fan = {id: items.reduce((m,i)=>Math.max(m,+i.id),0)+1, cat:'宣導品', name:'製冷風扇', price:null, note:'奶茶色／水泥灰／白色／紫色', room:100, wh:0, loc:[], aud:'in', photos:['p65']};
+    let pos = -1; items.forEach((x,i)=>{ if(x.cat === '宣導品') pos = i; }); items.splice(pos+1, 0, fan);
+    log.unshift({ts, itemId:fan.id, name:fan.name, size:null, from:'room', qty:100, dir:1, kind:'add', batch:P1201, person:'', purpose:'新增品項（悅讀書房現有 100 支）', by:'管理者', src:'admin', remain:100});
+    out.push('新增製冷風扇 100 支');
+  }
+  const nb = byId(20);
+  if(nb && nb.name === '記事本'){
+    nb.room = (+nb.room||0) + 100; nb.photos = [...new Set([...(nb.photos||[]), 'p08','p09','p10','p11'])];
+    log.unshift({ts, itemId:nb.id, name:nb.name, size:null, from:'room', qty:100, dir:1, batch:P1201, person:'', purpose:'補充 100 本', by:'管理者', src:'admin', remain:nb.room});
+    out.push('記事本補 100 本');
+  }
+  const cup = byId(43), sl = byId(38);
+  if(cup && sl){
+    const before = `悅 ${+sl.room||0}／倉 ${+sl.wh||0}`;
+    sl.room = +cup.room||0; sl.wh = +cup.wh||0;
+    log.unshift({ts, itemId:sl.id, name:sl.name, size:null, from:'room', qty:0, dir:1, kind:'count', batch:P1201, person:'', purpose:`改成與冰霸杯同數量（原 ${before}）`, by:'管理者', src:'admin', remain:sl.room});
+    out.push('冰霸杯套改成與冰霸杯同數量');
+  }
+  P1201_PAPER.forEach(([d, c, f], k)=>{
+    const t = new Date(d + 'T10:0' + k + ':00+08:00').toISOString();
+    if(c && cup) log.push({ts:t, itemId:cup.id, name:cup.name, size:null, from:'room', qty:c, dir:-1, kind:'paper', batch:P1201, person:'', purpose:`紙本領取登記表補登（${c} 人）`, by:'紙本登記表', src:'admin', remain:null});
+    if(f) log.push({ts:t, itemId:fan.id, name:fan.name, size:null, from:'room', qty:f, dir:-1, kind:'paper', batch:P1201, person:'', purpose:`紙本領取登記表補登（${f} 人）`, by:'紙本登記表', src:'admin', remain:null});
+  });
+  log.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
+  out.push(`補登紙本領取 ${P1201_PAPER.length} 天`);
+  return out.join('、');
+}
 async function autoPatch(){
   const msg = [];
+  { const r = p1201Apply(); if(r) msg.push(r); }
   // Q棟不分左右貨架：舊的 q-left／q-right／q-cab 併成「Q棟倉庫」
   let qn = 0; items.forEach(it=>{ if((it.loc||[]).some(z=>String(z).startsWith('q-') && z !== 'q-all')){ it.loc = qMergeLoc(it.loc); qn++; } });
   if(qn){ scheduleSave(); invalidate('table','maps'); }
