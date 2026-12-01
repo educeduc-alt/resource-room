@@ -49,6 +49,19 @@ main{max-width:1080px;margin:0 auto;padding:16px 14px}
 
 /* ===== toolbar ===== */
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.inv-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.inv-top .invview{flex:0 0 220px}
+.exwrap{position:relative;margin-left:auto}
+.exmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;min-width:250px;display:flex;flex-direction:column}
+.exmenu[hidden]{display:none}
+.exmenu button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:none;background:none;text-align:left;padding:9px 12px;border-radius:8px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.exmenu button:hover{background:var(--primary-soft)}
+.exmenu button b{font-size:.9rem}.exmenu button small{font-size:.74rem;color:var(--ink-soft)}
+.exmenu button.warn{border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px}
+.exmenu button.warn b{color:#B23B3B}
+.inv-search input[type=search]{flex:1 1 100%}
+.inv-actions{margin-top:-4px}
+.inv-bottom{margin:18px 0 4px;display:flex;justify-content:center}
 .toolbar input[type=search]{
   flex:1 1 200px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius);
   font-family:inherit;font-size:.95rem;background:var(--card);
@@ -795,7 +808,7 @@ body.kiosk-mode{padding-bottom:0;background:#F3F5F4}
 </header>
 
 <main>
-<nav class="subtabs" id="promoSub"><button data-tab="inv" class="active">庫存總覽</button><button data-tab="take">領用登記</button><button data-tab="hist">曾製作宣導品</button></nav>
+<nav class="subtabs" id="promoSub"><button data-tab="inv" class="active">庫存總覽</button><button data-tab="maps">位置圖</button><button data-tab="take">領用登記</button><button data-tab="hist">曾製作宣導品</button></nav>
 <div class="adm-tools"><button class="k-tbtn" id="cloudBtn" title="雲端同步設定">雲端：未設定</button><span class="k-sp"></span><button class="k-tbtn" id="lockBtn" title="登出管理者，回到目前庫存">登出管理</button></div>
 <!-- ================= 庫存總覽 ================= -->
 <section class="panel show" id="panel-inv">
@@ -803,27 +816,28 @@ body.kiosk-mode{padding-bottom:0;background:#F3F5F4}
     <div><b>已訂購、尚未到貨</b><span></span></div>
     <button class="btn" id="pendOpen">到貨入庫</button>
   </div>
-  <div class="stats" id="stats"></div>
-  <div class="toolbar">
-    <input type="search" id="q" placeholder="搜尋品名、備註、位置…">
-    <select id="locFilter">
-      <option value="">所有存放點</option>
-      <option value="room">悅讀書房有庫存</option>
-      <option value="wh">Q棟倉庫有庫存</option>
-      <option value="low">低庫存(≦10)</option>
-      <option value="noloc">尚未指定位置</option>
-    </select>
-    <select id="groupBy" title="分區方式">
-      <option value="aud">依對外／內部分區</option>
-      <option value="cat">依類別分區</option>
-      <option value="zone">依存放區塊分區</option>
-    </select>
+  <div class="inv-top">
     <div class="k-seg invview"><button data-invview="card">圖卡</button><button data-invview="table">表格</button></div>
-    <button class="btn" id="statForm" title="產生可列印的庫存數量統計表（列印／PDF／Word）">統計表</button>
-    <button class="btn primary" id="editToggle" title="修改數量、刪除或新增品項">編輯／新增品項</button>
+    <div class="exwrap">
+      <button class="btn" id="exMenuBtn" aria-haspopup="true">⬇ 匯出／備份 ▾</button>
+      <div class="exmenu" id="exMenu" hidden>
+        <button id="exportCsv"><b>匯出庫存報表</b><small>CSV，可用 Excel 開啟</small></button>
+        <button id="exportJson"><b>下載完整備份</b><small>JSON，含品項、照片設定、領用紀錄</small></button>
+        <button id="importJson"><b>從備份還原</b><small>選擇之前下載的備份檔</small></button>
+        <button id="resetData" class="warn"><b>還原為原始資料</b><small>清除所有修改，小心使用</small></button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none">
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="toolbar inv-search">
+    <input type="search" id="q" placeholder="搜尋品名、備註、位置…">
+    <select id="locFilter" hidden><option value="" selected></option></select>
+    <select id="groupBy" hidden><option value="cat" selected>cat</option></select>
     <button id="addItem" hidden></button>
     <button id="expandAll" hidden></button><button id="collapseAll" hidden></button>
   </div>
+  <div class="toolbar inv-actions"><button class="btn primary" id="editToggle" title="修改數量、刪除或新增品項">編輯／新增品項</button></div>
   <div class="chipbar" id="catChips"></div>
   <div class="tablewrap">
     <table id="invTable">
@@ -842,14 +856,15 @@ body.kiosk-mode{padding-bottom:0;background:#F3F5F4}
     </table>
   </div>
   <div class="invcards" id="invCards" hidden></div>
-  <div class="toolbar" style="margin-top:12px">
-    <button class="btn" id="exportJson">匯出備份 (JSON)</button>
-    <button class="btn" id="exportCsv">匯出報表 (CSV)</button>
-    <button class="btn" id="importJson">匯入備份</button>
-    <input type="file" id="importFile" accept=".json" style="display:none">
-    <button class="btn warn" id="resetData">還原為原始統計資料</button>
-  </div>
   <div class="zeronote" id="zeroNote" hidden></div>
+  <details class="mapcard" id="unmatched" style="margin-top:12px"><summary>尚未對應品項的照片</summary>
+    <div class="hint" style="margin-top:6px">這些照片無法確定是哪個品項，用下拉選單指定後，就會出現在該品項的照片裡。</div>
+    <div class="ugrid"></div></details>
+  <div class="inv-bottom"><button class="btn" id="statForm" title="產生可列印的庫存數量統計表（列印／PDF／Word）">📄 產生庫存統計表（列印／PDF／Word）</button></div>
+</section>
+
+<!-- ================= 位置圖 ================= -->
+<section class="panel" id="panel-maps">
   <details class="mapcard maps" id="map-yd" open><summary>悅讀書房位置圖 <span class="k-seg mapseg"><button data-mapview="simple">簡易</button><button data-mapview="plan">平面圖</button></span></summary>
         <div class="hint">點區域名稱看該區全部品項，點品名看詳細；在庫存總覽點位置標籤也會跳到對應區域。數字為書房的數量。</div>
     <div class="floor yd-floor" id="ydFloor"></div>
@@ -861,9 +876,6 @@ body.kiosk-mode{padding-bottom:0;background:#F3F5F4}
     <div style="margin-top:10px"><span class="door">門口</span></div>
     <div class="whphotos"><b>倉庫實景（115.09.10 整理後）</b><div class="whstrip" id="whStrip"><img src="t/w/w01.jpg" alt="" loading="lazy" data-wh="0"><img src="t/w/w02.jpg" alt="" loading="lazy" data-wh="1"><img src="t/w/w03.jpg" alt="" loading="lazy" data-wh="2"><img src="t/w/w04.jpg" alt="" loading="lazy" data-wh="3"><img src="t/w/w05.jpg" alt="" loading="lazy" data-wh="4"><img src="t/w/w06.jpg" alt="" loading="lazy" data-wh="5"><img src="t/w/w07.jpg" alt="" loading="lazy" data-wh="6"><img src="t/w/w08.jpg" alt="" loading="lazy" data-wh="7"><img src="t/w/w09.jpg" alt="" loading="lazy" data-wh="8"><img src="t/w/w10.jpg" alt="" loading="lazy" data-wh="9"></div></div>
   </details>
-  <details class="mapcard" id="unmatched" style="margin-top:12px"><summary>尚未對應品項的照片</summary>
-    <div class="hint" style="margin-top:6px">這些照片無法確定是哪個品項，用下拉選單指定後，就會出現在該品項的照片裡。</div>
-    <div class="ugrid"></div></details>
 </section>
 
 <!-- ================= 領用登記 ================= -->
@@ -1220,7 +1232,7 @@ function flush(){
   if(dirty.stats){ renderStats(); dirty.stats=false; }
   if(dirty.chips){ renderChips(); dirty.chips=false; }
   if(currentTab==='inv' && dirty.table){ renderTable(); dirty.table=false; renderUnmatched(); dirty.hist = true; }
-  if(currentTab==='inv' && dirty.maps){ renderMaps(); dirty.maps=false; }
+  if(currentTab==='maps' && dirty.maps){ renderMaps(); dirty.maps=false; }
   if(currentTab==='take'){
     if(dirty.take){ renderTakeForm(true); dirty.take=false; }
     if(dirty.log){ renderLog(); dirty.log=false; }
@@ -1316,6 +1328,12 @@ document.addEventListener('load', e=>{
 }, true);
 const overlay = document.getElementById('overlay');
 const sheet = document.getElementById('sheet');
+// 右上角「匯出／備份」選單
+(()=>{ const btn = document.getElementById('exMenuBtn'), menu = document.getElementById('exMenu');
+  btn.onclick = e=>{ e.stopPropagation(); menu.hidden = !menu.hidden; };
+  menu.addEventListener('click', ()=>{ menu.hidden = true; });
+  document.addEventListener('click', e=>{ if(!menu.hidden && !e.target.closest('.exwrap')) menu.hidden = true; });
+})();
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-itemedit]'); if(b){ e.preventDefault(); e.stopPropagation(); openItemEditor(+b.dataset.itemedit); } }, true);
 function openSheet(html){ sheet.innerHTML = `<button class="close">✕</button>` + html; overlay.classList.add('show'); }
 const closeSheet = () => overlay.classList.remove('show');
@@ -1718,7 +1736,7 @@ function passFilter(it, f, q){
 const groupByEl = document.getElementById('groupBy');
 let collapsedGroups = new Set();
 try{ collapsedGroups = new Set(JSON.parse(localStorage.getItem('rc-inv-collapsed')||'[]'));
-     groupByEl.value = localStorage.getItem('rc-aud-default') ? (localStorage.getItem('rc-inv-groupby') || 'aud') : 'aud';
+     groupByEl.value = 'cat';   // 固定依類別分區（分區選單已拿掉）
      localStorage.setItem('rc-aud-default', '1'); }catch(_){}
 const saveCollapse = () => { try{ localStorage.setItem('rc-inv-collapsed', JSON.stringify([...collapsedGroups]));
                                   localStorage.setItem('rc-inv-groupby', groupByEl.value); }catch(_){} };
@@ -1926,7 +1944,7 @@ document.querySelectorAll('details.maps').forEach(d=>d.addEventListener('click',
 }));
 function gotoZone(zid){
   const z = ZMAP[zid];
-  switchTab('inv');
+  switchTab('maps');
   const box = document.getElementById(z.map==='q' ? 'map-q' : 'map-yd'); if(box) box.open = true;
   requestAnimationFrame(()=>{
     const el = document.getElementById('zone-'+zid);
@@ -2257,7 +2275,7 @@ document.getElementById('editToggle').onclick=function(){
 };
 function switchTab(t){
   currentTab = t;
-  const promo = ['inv','take','hist'].includes(t);
+  const promo = ['inv','maps','take','hist'].includes(t);
   if(promo) document.querySelector('nav.tabs [data-group=promo]').dataset.tab = t;   // 回到「宣導品」時停在上次看的子分頁
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.group === 'promo' ? promo : b.dataset.tab===t));
   document.querySelectorAll('#promoSub button').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
