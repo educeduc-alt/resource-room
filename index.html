@@ -807,7 +807,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 <header>
   <div class="hdr-actions"><button id="browseBtn" title="回到目前庫存瀏覽頁">目前庫存</button><button id="staffBtn" title="到工讀生登記">工讀生</button></div>
   <h1>資源教室宣導品倉庫管理</h1>
-  <div class="sub">資＝悅讀書房、倉＝Q棟地下室倉庫</div>
+  <div class="sub">資＝資源教室、悅＝悅讀書房、倉＝Q棟地下室倉庫</div>
   <nav class="tabs">
     <button data-tab="inv" data-group="promo" class="active">宣導品</button>
     <button data-tab="lib">圖書</button>
@@ -854,7 +854,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
         <tr>
           <th style="width:38%">品名 <span class="thtools"><button type="button" data-allexp="1">全部展開</button><button type="button" data-allexp="0">全部收合</button></span></th>
           <th class="num">單價</th>
-          <th class="num">資(書房)</th>
+          <th class="num">悅(書房)</th>
           <th class="num">倉(Q棟)</th>
           <th class="num">合計</th>
           <th>存放位置</th>
@@ -905,7 +905,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
       </div>
       <div class="field"><label>從哪裡領取</label>
         <select id="t-from">
-          <option value="room">悅讀書房（資）</option>
+          <option value="room">悅讀書房（悅）</option>
           <option value="wh">Q棟倉庫（倉）</option>
         </select>
       </div>
@@ -1012,7 +1012,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
   </div>
   <div class="mapcard">
     <h2>歷年庫存數量（舊資料）</h2>
-    <div class="hint">整理自舊資料夾「教耗材宣導品衣服」裡各學期的「資源教室歷年宣導品庫存數量統計」Word 檔。資＝悅讀書房、倉＝Q棟倉庫；空白表示那學期的統計表沒有這項。</div>
+    <div class="hint">整理自舊資料夾「教耗材宣導品衣服」裡各學期的「資源教室歷年宣導品庫存數量統計」Word 檔。舊表中的「資」＝悅讀書房、倉＝Q棟倉庫；空白表示那學期的統計表沒有這項。</div>
     <input type="search" id="semQ" class="semq" placeholder="搜尋品名" autocomplete="off">
     <div class="semwrap"><table class="semtbl" id="semTbl"></table></div>
   </div>
@@ -1776,7 +1776,7 @@ function rowHtml(it, cols){
     h += `<tr class="sizes-row"><td colspan="${cols}"><div class="size-grid">` +
       it.sizes.map((sz,idx)=>`
         <div class="size-cell"><b>${esc(sz.s)}</b>
-          資 ${editMode?`<input class="qedit" style="width:48px" type="number" min="0" value="${sz.room}" data-id="${it.id}" data-szi="${idx}" data-f="room">`:sz.room}
+          悅 ${editMode?`<input class="qedit" style="width:48px" type="number" min="0" value="${sz.room}" data-id="${it.id}" data-szi="${idx}" data-f="room">`:sz.room}
           ／倉 ${editMode?`<input class="qedit" style="width:48px" type="number" min="0" value="${sz.wh}" data-id="${it.id}" data-szi="${idx}" data-f="wh">`:sz.wh}
         </div>`).join('') + `</div></td></tr>`;
   }
@@ -1986,7 +1986,7 @@ function openZone(zid){
   const list = zoneItems(zid);
   openSheet(`<h2>${esc(zoneName(zid))}</h2><ul class="zone-itemlist">` +
     (list.length? list.map(i=>`<li><span class="nm">${thumbHtml(i)}<span>${esc(i.name)}${i.note?`<span class="itemnote">（${esc(i.note)}）</span>`:''}</span></span>
-      <span class="q">資 ${roomQty(i)}｜倉 ${whQty(i)}</span></li>`).join('')
+      <span class="q">悅 ${roomQty(i)}｜倉 ${whQty(i)}</span></li>`).join('')
       : `<li style="color:var(--ink-soft)">此區尚未指定品項。可在庫存總覽開啟編輯模式，點品項位置欄的 ✎ 指定。</li>`) +
     `</ul>`);
 }
@@ -2048,7 +2048,7 @@ document.getElementById('exportJson').onclick=()=>{
     JSON.stringify({items, log, lib, exportedAt:new Date().toISOString()},null,2), 'application/json');
 };
 document.getElementById('exportCsv').onclick=()=>{
-  const rows=[['類別','品名','尺寸','單價','資(書房)','倉(Q棟)','合計','存放位置','備註']];
+  const rows=[['類別','品名','尺寸','單價','悅(書房)','倉(Q棟)','合計','存放位置','備註']];
   for(const it of items){
     const locs=(it.loc||[]).map(zoneName).join('、');
     if(it.sizes){
@@ -2240,7 +2240,7 @@ $t('t-logcsv').onclick = ()=>{
 /* ============ 歷史紀錄（切到該分頁才載入圖片） ============ */
 function renderSemTable(){
   const q = (document.getElementById('semQ').value||'').trim();
-  const cur = n => { const it = items.find(x=>semKey(x.name) === n); return it ? (it.pending ? '尚未到貨' : `資 ${roomQty(it)}${whQty(it) ? `、倉 ${whQty(it)}` : ''}`) : ''; };
+  const cur = n => { const it = items.find(x=>semKey(x.name) === n); return it ? (it.pending ? '尚未到貨' : `悅 ${roomQty(it)}${whQty(it) ? `、倉 ${whQty(it)}` : ''}`) : ''; };
   const rows = Object.entries(HIST_SEM.rows).filter(([n])=>!q || n.includes(q));
   document.getElementById('semTbl').innerHTML = `<thead><tr><th>品名</th>${HIST_SEM.labels.map(l=>`<th>${l}</th>`).join('')}<th>目前</th></tr></thead><tbody>` +
     rows.map(([n,v])=>`<tr><td>${esc(n)}</td>${v.map(x=>`<td>${esc(x)}</td>`).join('')}<td><b>${esc(cur(n))}</b></td></tr>`).join('') + '</tbody>';
@@ -4237,7 +4237,7 @@ function openStatForm(){
   const o = sfOpts(), cats = [...new Set(items.map(i=>i.cat))];
   const chosen = o.cats || cats;
   openSheet(`<h2>產生庫存數量統計表</h2>
-    <div class="hint">格式與原本的「資源教室宣導品庫存數量統計」相同：序、圖片、品名（單價）、數量（資／倉），右邊留兩欄空白給盤點時手寫。</div>
+    <div class="hint">格式與原本的「資源教室宣導品庫存數量統計」相同：序、圖片、品名（單價）、數量（悅／倉），右邊留兩欄空白給盤點時手寫。</div>
     <div class="sf-grid">
       <div class="field"><label>學期</label><input id="sf-term" value="${esc(o.term || rocTerm())}" placeholder="例：115.1"></div>
       <div class="field"><label>統計日期</label><input id="sf-date" value="${esc(rocToday())}"></div>
@@ -4283,7 +4283,7 @@ function printStatForm(v){
   if(!area){ area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
   const head = g => `<thead><tr><th colspan="7" class="pf-ttl">${esc(g.title)}</th></tr>
     <tr><th rowspan="2" class="c-no">序</th><th rowspan="2" class="c-img">圖片</th><th rowspan="2" class="c-nm">品名</th><th colspan="2">數量</th><th colspan="2">${esc(v.blank)}</th></tr>
-    <tr><th class="c-q">資</th><th class="c-q">倉</th><th class="c-q">資</th><th class="c-q">倉</th></tr></thead>`;
+    <tr><th class="c-q">悅</th><th class="c-q">倉</th><th class="c-q">悅</th><th class="c-q">倉</th></tr></thead>`;
   const img = it => { const s = v.photo ? getImg(it) : null; return s ? `<img src="${s}" alt="">` : ''; };
   const nm = it => sfNameLines(it, v).map((l,i)=>i ? `<div class="pf-sub">${esc(l)}</div>` : `<div>${esc(l)}</div>`).join('');
   area.innerHTML = groups.map(g=>`<table class="pf ${v.photo?'':'nophoto'}">${head(g)}
@@ -4351,7 +4351,7 @@ async function wordStatForm(v){
       new D.TableRow({tableHeader:true, children:[
         cell(P('序',{bold:true}),{w:W.no, rs:2}), cell(P('圖片',{bold:true}),{w:W.img, rs:2}), cell(P('品名',{bold:true}),{w:sz?W.nm+W.sz:nmW, rs:2, cs: sz?2:undefined}),
         cell(P('數量',{bold:true}),{w:W.q*2, cs:2}), cell(P(v.blank,{bold:true}),{w:W.q*2, cs:2})]}),
-      new D.TableRow({tableHeader:true, children:['資','倉','資','倉'].map(t=>cell(P(t,{bold:true}),{w:W.q}))}),
+      new D.TableRow({tableHeader:true, children:['悅','倉','悅','倉'].map(t=>cell(P(t,{bold:true}),{w:W.q}))}),
     ];
     for(let n=0; n<g.list.length; n++){
       const it = g.list[n], ir = await imgRun(it);
