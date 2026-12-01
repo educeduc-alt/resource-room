@@ -1039,11 +1039,11 @@ const ZONES = [
   {id:'yd-rb',    map:'yd', name:'右下 櫃區'},
   {id:'yd-shelf', map:'yd', name:'大門旁層架'},
   // Q棟
-  {id:'q-left',   map:'q', name:'左側貨架'},
-  {id:'q-right',  map:'q', name:'右側貨架'},
-  {id:'q-cab',    map:'q', name:'左側獨立櫃'},
+  {id:'q-all',    map:'q', name:'Q棟倉庫'},   // Q棟不再分左右貨架／櫃子，一律記「Q棟倉庫」
 ];
-const zoneName = id => (ZONES.find(z=>z.id===id)||{}).name || id;
+const zoneName = id => String(id).startsWith('q-') ? 'Q棟倉庫' : (ZONES.find(z=>z.id===id)||{}).name || id;
+// 舊資料的 q-left／q-right／q-cab 一律併成 q-all
+const qMergeLoc = loc => { if(!Array.isArray(loc)) return loc; const out = []; loc.forEach(z=>{ const v = String(z).startsWith('q-') ? 'q-all' : z; if(!out.includes(v)) out.push(v); }); return out; };
 // 對外（給外部看的宣導品）／內部（內部用品）：依 1142 盤點表資料夾分類；之後新增的宣導品預設對外
 const audOf = it => it.aud || (it.cat === '宣導品' && !(+it.id >= 36 && +it.id <= 62) ? 'out' : 'in');   // 36–62 為盤點表「內部看」
 const AUD_NAME = {out:'給外部看（對外宣導品）', in:'內部看（內部用品）'};
@@ -1052,7 +1052,7 @@ const AUD_NAME = {out:'給外部看（對外宣導品）', in:'內部看（內�
 const DEFAULT_ITEMS = [   // 雲端第 17 版（115.11.26）的庫存，連不上雲端時才會用到
 {"id": 2, "cat": "宣導品", "name": "資源教室B5手札", "price": 233, "room": 32, "wh": 235, "loc": ["yd-lb"], "aud": "out"},
 {"id": 3, "cat": "宣導品", "name": "資源教室L資料匣", "price": 11, "room": 350, "wh": 0, "loc": ["yd-rb"], "aud": "out"},
-{"id": 4, "cat": "宣導品", "name": "襪子", "price": 53, "room": 27, "wh": 120, "loc": ["yd-lt", "q-right"], "aud": "out"},
+{"id": 4, "cat": "宣導品", "name": "襪子", "price": 53, "room": 27, "wh": 120, "loc": ["yd-lt", "q-all"], "aud": "out"},
 {"id": 5, "cat": "宣導品", "name": "時尚皮紋林錢包", "price": 34, "note": "粉:21、橘:28", "room": 28, "wh": 0, "loc": [], "aud": "out"},
 {"id": 6, "cat": "宣導品", "name": "客製化LED閃字風扇", "price": 58, "room": 169, "wh": 200, "loc": ["yd-shelf"], "aud": "out"},
 {"id": 7, "cat": "宣導品", "name": "炫彩迷你旋轉隨身碟", "price": 178, "room": 4, "wh": 0, "loc": ["yd-rb"], "aud": "out"},
@@ -1069,7 +1069,7 @@ const DEFAULT_ITEMS = [   // 雲端第 17 版（115.11.26）的庫存，連不�
 {"id": 18, "cat": "宣導品", "name": "彩樣兩用按摩器", "price": 30, "room": 8, "wh": 0, "loc": ["yd-rb"], "aud": "out"},
 {"id": 19, "cat": "宣導品", "name": "行李吊牌", "price": null, "room": 61, "wh": 0, "loc": [], "aud": "out"},
 {"id": 20, "cat": "宣導品", "name": "記事本", "price": null, "room": 0, "wh": 0, "loc": ["yd-rt"], "aud": "out"},
-{"id": 21, "cat": "宣導品", "name": "旅行收納六件套", "price": 155, "room": 0, "wh": 27, "loc": ["q-right"], "aud": "out"},
+{"id": 21, "cat": "宣導品", "name": "旅行收納六件套", "price": 155, "room": 0, "wh": 27, "loc": ["q-all"], "aud": "out"},
 {"id": 22, "cat": "宣導品", "name": "環保隨身筆記本", "price": 37, "room": 0, "wh": 0, "loc": ["yd-rt"], "aud": "out"},
 {"id": 23, "cat": "宣導品", "name": "伸縮摺疊手機架", "price": 110, "room": 42, "wh": 0, "loc": ["yd-rt"], "aud": "out"},
 {"id": 24, "cat": "宣導品", "name": "防疫包", "price": 75, "room": 89, "wh": 0, "loc": [], "aud": "out"},
@@ -1082,18 +1082,18 @@ const DEFAULT_ITEMS = [   // 雲端第 17 版（115.11.26）的庫存，連不�
 {"id": 31, "cat": "宣導品", "name": "畢業碗", "price": null, "room": 5, "wh": 0, "loc": [], "aud": "out"},
 {"id": 32, "cat": "宣導品", "name": "A4拉鍊袋", "price": 43, "room": 145, "wh": 0, "loc": ["yd-lt"], "aud": "out"},
 {"id": 33, "cat": "宣導品", "name": "杯墊", "price": 47, "room": 10, "wh": 0, "loc": ["yd-rt"], "aud": "out"},
-{"id": 34, "cat": "宣導品", "name": "摺疊擴充行李袋", "price": 117, "room": 30, "wh": 33, "loc": ["yd-lt", "q-right"], "aud": "out"},
+{"id": 34, "cat": "宣導品", "name": "摺疊擴充行李袋", "price": 117, "room": 30, "wh": 33, "loc": ["yd-lt", "q-all"], "aud": "out"},
 {"id": 35, "cat": "宣導品", "name": "氣囊手機支架", "price": 37, "room": 61, "wh": 0, "loc": ["yd-rt"], "aud": "out"},
 {"id": 36, "cat": "宣導品", "name": "資源教室悠遊卡", "price": 150, "room": 87, "wh": 27, "loc": ["yd-rb"], "aud": "in"},
 {"id": 37, "cat": "宣導品", "name": "金屬翻轉隨身碟", "price": 163, "room": 66, "wh": 0, "loc": ["yd-rb"], "aud": "in"},
 {"id": 38, "cat": "宣導品", "name": "冰霸杯套", "price": 65, "room": 86, "wh": 0, "loc": ["yd-rt"], "aud": "in"},
 {"id": 39, "cat": "宣導品", "name": "環保飲料提袋", "price": 84, "room": 54, "wh": 0, "loc": ["yd-rt"], "aud": "in"},
-{"id": 40, "cat": "宣導品", "name": "積木", "price": null, "note": "40–200元", "room": 0, "wh": 98, "loc": ["q-left", "q-cab"], "aud": "in"},
+{"id": 40, "cat": "宣導品", "name": "積木", "price": null, "note": "40–200元", "room": 0, "wh": 98, "loc": ["q-all"], "aud": "in"},
 {"id": 41, "cat": "宣導品", "name": "零錢包", "price": 90, "room": 94, "wh": 0, "loc": ["yd-rt"], "aud": "in"},
 {"id": 42, "cat": "宣導品", "name": "摺紙燈", "price": 149, "room": 96, "wh": 0, "loc": ["yd-rt"], "aud": "in"},
 {"id": 43, "cat": "宣導品", "name": "冰霸杯", "price": 500, "note": "北極藍/白/粉/黑", "room": 15, "wh": 66, "loc": ["yd-shelf"], "aud": "in"},
 {"id": 44, "cat": "宣導品", "name": "警報器", "price": 176, "room": 24, "wh": 0, "loc": ["yd-rb"], "aud": "in"},
-{"id": 45, "cat": "宣導品", "name": "兩用式帆布袋", "price": 120, "note": "實習/畢業包｜24(有裝東西)、25(空)", "room": 5, "wh": 90, "loc": ["q-right"], "aud": "in"},
+{"id": 45, "cat": "宣導品", "name": "兩用式帆布袋", "price": 120, "note": "實習/畢業包｜24(有裝東西)、25(空)", "room": 5, "wh": 90, "loc": ["q-all"], "aud": "in"},
 {"id": 55, "cat": "宣導品", "name": "垮包零錢包", "price": null, "room": 93, "wh": 0, "loc": [], "aud": "in"},
 {"id": 56, "cat": "宣導品", "name": "識別證套", "price": null, "room": 13, "wh": 0, "loc": [], "aud": "in"},
 {"id": 57, "cat": "宣導品", "name": "運動背包", "price": null, "room": 29, "wh": 47, "loc": [], "aud": "in"},
@@ -1120,9 +1120,9 @@ const DEFAULT_ITEMS = [   // 雲端第 17 版（115.11.26）的庫存，連不�
 {"id": 52, "cat": "文具", "name": "原子筆－黑", "price": 9, "room": 69, "wh": 0, "loc": [], "aud": "in"},
 {"id": 53, "cat": "文具", "name": "原子筆－紅", "price": 9, "room": 69, "wh": 0, "loc": [], "aud": "in"},
 {"id": 54, "cat": "文具", "name": "螢光筆", "price": 11, "room": 69, "wh": 0, "loc": [], "aud": "in"},
-{"id": 70, "cat": "團體服", "name": "團體服－藍色薄外套", "price": 460, "loc": ["yd-wall", "q-left", "q-right"], "sizes": [{"s": "M", "room": 7, "wh": 2}, {"s": "L", "room": 7, "wh": 17}, {"s": "XL", "room": 5, "wh": 23}, {"s": "2XL", "room": 4, "wh": 16}, {"s": "3XL", "room": 5, "wh": 11}, {"s": "4XL", "room": 0, "wh": 2}], "aud": "in"},
-{"id": 71, "cat": "團體服", "name": "團體服－黑色厚外套", "price": 550, "loc": ["yd-wall", "q-left", "q-right"], "sizes": [{"s": "S", "room": 6, "wh": 8}, {"s": "M", "room": 5, "wh": 14}, {"s": "L", "room": 10, "wh": 6}, {"s": "XL", "room": 10, "wh": 9}, {"s": "2XL", "room": 3, "wh": 3}], "aud": "in"},
-{"id": 72, "cat": "團體服", "name": "團體服－紅色上衣", "price": 200, "loc": ["yd-wall", "q-left"], "sizes": [{"s": "S", "room": 8, "wh": 7}, {"s": "M", "room": 5, "wh": 7}, {"s": "L", "room": 15, "wh": 6}, {"s": "XL", "room": 8, "wh": 11}, {"s": "2XL", "room": 4, "wh": 4}, {"s": "3XL", "room": 2, "wh": 1}], "aud": "in"},
+{"id": 70, "cat": "團體服", "name": "團體服－藍色薄外套", "price": 460, "loc": ["yd-wall", "q-all"], "sizes": [{"s": "M", "room": 7, "wh": 2}, {"s": "L", "room": 7, "wh": 17}, {"s": "XL", "room": 5, "wh": 23}, {"s": "2XL", "room": 4, "wh": 16}, {"s": "3XL", "room": 5, "wh": 11}, {"s": "4XL", "room": 0, "wh": 2}], "aud": "in"},
+{"id": 71, "cat": "團體服", "name": "團體服－黑色厚外套", "price": 550, "loc": ["yd-wall", "q-all"], "sizes": [{"s": "S", "room": 6, "wh": 8}, {"s": "M", "room": 5, "wh": 14}, {"s": "L", "room": 10, "wh": 6}, {"s": "XL", "room": 10, "wh": 9}, {"s": "2XL", "room": 3, "wh": 3}], "aud": "in"},
+{"id": 72, "cat": "團體服", "name": "團體服－紅色上衣", "price": 200, "loc": ["yd-wall", "q-all"], "sizes": [{"s": "S", "room": 8, "wh": 7}, {"s": "M", "room": 5, "wh": 7}, {"s": "L", "room": 15, "wh": 6}, {"s": "XL", "room": 8, "wh": 11}, {"s": "2XL", "room": 4, "wh": 4}, {"s": "3XL", "room": 2, "wh": 1}], "aud": "in"},
 {"id": 73, "cat": "團體服", "name": "團體服－老師黑色上衣", "price": 200, "loc": ["yd-wall"], "sizes": [{"s": "S", "room": 2, "wh": 0}, {"s": "M", "room": 2, "wh": 0}, {"s": "L", "room": 5, "wh": 0}, {"s": "XL", "room": 3, "wh": 0}, {"s": "2XL", "room": 3, "wh": 0}, {"s": "3XL", "room": 1, "wh": 0}], "aud": "in"},
 {"id": 74, "cat": "團體服", "name": "團體服－老師灰色外套", "price": 460, "loc": ["yd-wall"], "sizes": [{"s": "L", "room": 2, "wh": 0}, {"s": "2XL", "room": 1, "wh": 0}, {"s": "3XL", "room": 1, "wh": 0}], "aud": "in"},
 ];
@@ -1697,7 +1697,7 @@ const invBody = document.getElementById('invBody');
 function qtyCls(n){ return n===0?'qty-zero':(n<=10?'qty-low':''); }
 function locTags(it){
   if(!it.loc || !it.loc.length) return `<span class="loctag none" data-edit="${it.id}">未指定 ✎</span>`;
-  return it.loc.map(z=>`<span class="loctag ${z.startsWith('q-')?'wh':''}" data-zone="${z}">${esc(zoneName(z))}</span>`).join('')
+  return qMergeLoc(it.loc).map(z=>`<span class="loctag ${z.startsWith('q-')?'wh':''}" data-zone="${z}">${esc(zoneName(z))}</span>`).join('')
     + (editMode?`<span class="loctag none" data-edit="${it.id}">✎</span>`:'');
 }
 function passFilter(it, f, q){
@@ -1865,7 +1865,7 @@ qInput.addEventListener('input', debounce(()=>{ renderTable(); dirty.table=false
 locFilterEl.addEventListener('change', ()=>{ renderTable(); dirty.table=false; });
 
 /* ============ 地圖 ============ */
-function zoneItems(zid){ return items.filter(i=>(i.loc||[]).includes(zid)); }
+function zoneItems(zid){ return items.filter(i=>qMergeLoc(i.loc||[]).includes(zid)); }
 function zoneHtml(z, extraCls=''){
   const list = zoneItems(z.id);
   const inner = list.slice(0,8).map(i=>{
@@ -1910,8 +1910,7 @@ function renderMaps(){
     `<div class="fixture yd-shelfrow">桌 子</div>` +
     zoneHtml(z('yd-shelf'),'yd-shelfrow');
   document.getElementById('qFloor').innerHTML =
-    zoneHtml(z('q-left')) + zoneHtml(z('q-right')) +
-    zoneHtml(z('q-cab'),'q-full');
+    zoneHtml(z('q-all'),'q-full');
 }
 document.getElementById('whStrip').addEventListener('click', e=>{
   const im = e.target.closest('[data-wh]'); if(!im) return;
@@ -4016,7 +4015,7 @@ const BW_KINDS = [
 const bwKind = it => { if(it.cat && it.cat !== '宣導品') return it.cat; for(const [k, re] of BW_KINDS) if(re.test(it.name||'')) return k; return '其他'; };
 const BW_KIND_ORDER = ['袋子／包包','杯瓶餐具','3C／手機周邊','文具／紙品','生活小物','其他','文具','團體服'];
 // 卡片上分開顯示各存放點：悅讀書房、Q棟倉庫各自的數量與櫃位
-const bwSpots = (it, map) => (it.loc||[]).filter(z=>z.startsWith(map === 'q' ? 'q-' : 'yd-')).map(zoneName).join('、');
+const bwSpots = (it, map) => [...new Set((it.loc||[]).filter(z=>z.startsWith(map === 'q' ? 'q-' : 'yd-')).map(zoneName))].join('、');
 const bwTot = (it, loc) => loc === 'room' ? roomQty(it) : loc === 'wh' ? whQty(it) : totQty(it);
 function renderBrowse(host, list){
   host._inner = !!(staff || isAdmin());   // 工讀生、管理者看得到內部用品
@@ -4152,6 +4151,9 @@ document.getElementById('cloudBtn').onclick = openCloudSettings;
 
 async function autoPatch(){
   const msg = [];
+  // Q棟不分左右貨架：舊的 q-left／q-right／q-cab 併成「Q棟倉庫」
+  let qn = 0; items.forEach(it=>{ if((it.loc||[]).some(z=>String(z).startsWith('q-') && z !== 'q-all')){ it.loc = qMergeLoc(it.loc); qn++; } });
+  if(qn){ scheduleSave(); invalidate('table','maps'); }
   // 已經有清楚照片的品項，拿掉舊的 160px 小縮圖，雲端資料和前台載入會變小
   const slim = items.filter(it=>it.img && !it.imgHi && !it.imgId && (HIRES.has(+it.id) || GALLERY[it.id] || EXTRA[it.id]));
   if(slim.length){ slim.forEach(it=>{ delete it.img; }); scheduleSave(); }
