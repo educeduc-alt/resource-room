@@ -659,7 +659,21 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 .bw-row .bw-view{flex:0 0 auto}
 .bw-row .bw-view button{padding:8px 14px;font-size:1.05rem}
 .bw-row .k-seg button.on{background:var(--primary);color:#fff;font-weight:700}
-.bw-sort{border:1px solid var(--line);border-radius:12px;padding:0 10px;font-family:inherit;font-size:.92rem;background:#fff;min-height:44px}
+.bw-bar2{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.bw-cats{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.bw-cats::-webkit-scrollbar{display:none}
+.bw-cats button{border:none;background:none;font-family:inherit;font-size:1rem;color:var(--ink-soft);padding:9px 12px 10px;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+.bw-cats button small{font-size:.74rem;margin-left:4px;color:#9AA5A2}
+.bw-cats button.on{color:var(--primary);font-weight:700;border-bottom-color:var(--primary)}
+.bw-cats button.on small{color:var(--primary)}
+.bw-opts{display:flex;align-items:center;gap:6px;padding-bottom:6px;margin-left:auto}
+.bw-opts select{border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-family:inherit;font-size:.84rem;background:#fff;color:var(--ink-soft);cursor:pointer}
+.bw-opts select.on{border-color:var(--primary);color:var(--primary);font-weight:700;background:var(--primary-soft)}
+.bw-opts select[hidden]{display:none}
+.bw-vt{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+.bw-vt button{border:none;background:none;padding:5px 11px;font-size:.95rem;color:var(--ink-soft);cursor:pointer}
+.bw-vt button.on{background:var(--primary);color:#fff}
+@media (max-width:560px){ .bw-bar2{flex-direction:column;align-items:stretch;gap:4px} .bw-opts{margin-left:0;padding:4px 0 8px} }
 .bw-sum{font-size:.85rem;color:var(--ink-soft);margin:4px 2px 10px}
 .bw-sum b{color:var(--ink)}
 .bw-out.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
@@ -4059,19 +4073,21 @@ function renderBrowse(host, list){
   if(!host.querySelector('.bw')){
     host.innerHTML = `<div class="bw">
       <div class="bw-tools">
-        <input type="search" class="bw-q" placeholder="搜尋品名、備註" autocomplete="off">
-        <div class="bw-row">
-          <div class="k-seg bw-loc"><button data-bwloc="all">資源教室</button><button data-bwloc="room">悅讀書房</button><button data-bwloc="wh">Q棟倉庫</button></div>
-          <select class="bw-sort"><option value="">依種類</option><option value="name">依品名</option><option value="desc">數量多→少</option><option value="asc">數量少→多</option></select>
-          <div class="k-seg bw-view"><button data-bwview="grid">圖卡</button><button data-bwview="list">清單</button></div>
+        <input type="search" class="bw-q" placeholder="🔍 搜尋品名、備註" autocomplete="off">
+        <div class="bw-bar2">
+          <div class="bw-cats"></div>
+          <div class="bw-opts">
+            <select class="bw-locsel" title="存放地點"><option value="all">📍 所有地點</option><option value="room">悅讀書房</option><option value="wh">Q棟倉庫</option></select>
+            <select class="bw-audsel" title="給誰看" hidden><option value="">全部對象</option><option value="out">給外部看</option><option value="in">內部看</option></select>
+            <div class="bw-vt"><button data-bwview="grid" title="圖卡">▦</button><button data-bwview="list" title="清單">☰</button></div>
+          </div>
         </div>
-        <div class="k-seg bw-aud" hidden><button data-bwaud="">全部</button><button data-bwaud="out">給外部看</button><button data-bwaud="in">內部看</button></div>
-        <div class="k-cats bw-cats"></div>
       </div>
       <div class="bw-sum"></div>
       <div class="bw-out"></div></div>`;
     host.querySelector('.bw-q').addEventListener('input', debounce(()=>{ BW.q = host.querySelector('.bw-q').value; drawBrowse(host); }, 150));
-    host.querySelector('.bw-sort').addEventListener('change', e=>{ BW.sort = e.target.value; drawBrowse(host); });
+    host.querySelector('.bw-locsel').addEventListener('change', e=>{ BW.loc = e.target.value; drawBrowse(host); });
+    host.querySelector('.bw-audsel').addEventListener('change', e=>{ BW.aud = e.target.value; drawBrowse(host); });
     host.addEventListener('click', e=>{
       const au = e.target.closest('[data-bwaud]'); if(au){ BW.aud = au.dataset.bwaud; drawBrowse(host); return; }
       const t = e.target, l = t.closest('[data-bwloc]'), v = t.closest('[data-bwview]'), c = t.closest('[data-bwcat]'), it = t.closest('[data-bwit]');
@@ -4081,19 +4097,20 @@ function renderBrowse(host, list){
       else if(it){ const x = host._list.find(i=>String(i.id) === it.dataset.bwit); if(x) openBrowseItem(x); }
     });
   }
-  host.querySelector('.bw-sort').value = BW.sort;
+  BW.sort = '';   // 固定依種類排序（排序選單已拿掉）
   drawBrowse(host);
 }
 function drawBrowse(host){
   try{ localStorage.setItem('rc-browse', JSON.stringify({cat:BW.cat, loc:BW.loc, sort:BW.sort, view:BW.view})); }catch(_){}
-  const audBar = host.querySelector('.bw-aud'); audBar.hidden = !host._inner;
+  const audSel = host.querySelector('.bw-audsel'); audSel.hidden = !host._inner;
   if(!host._inner) BW.aud = '';
-  audBar.querySelectorAll('[data-bwaud]').forEach(b=>b.classList.toggle('on', b.dataset.bwaud === (BW.aud||'')));
+  audSel.value = BW.aud || ''; audSel.classList.toggle('on', !!BW.aud);
+  const locSel = host.querySelector('.bw-locsel'); locSel.value = BW.loc || 'all'; locSel.classList.toggle('on', BW.loc && BW.loc !== 'all');
   const list = host._list.filter(it=>!BW.aud || audOf(it) === BW.aud), cats = [...new Set(list.map(i=>i.cat).filter(Boolean))];
   if(BW.cat && !cats.includes(BW.cat)) BW.cat = '';
   host.querySelectorAll('[data-bwloc]').forEach(b=>b.classList.toggle('on', b.dataset.bwloc === BW.loc));
   host.querySelectorAll('[data-bwview]').forEach(b=>b.classList.toggle('on', b.dataset.bwview === BW.view));
-  host.querySelector('.bw-cats').innerHTML = ['', ...cats].map(c=>`<button class="${c===BW.cat?'on':''}" data-bwcat="${esc(c)}">${c ? esc(c) : '全部類別'}（${list.filter(i=>!c || i.cat===c).length}）</button>`).join('');
+  host.querySelector('.bw-cats').innerHTML = ['', ...cats].map(c=>`<button class="${c===BW.cat?'on':''}" data-bwcat="${esc(c)}">${c ? esc(c) : '全部'}<small>${list.filter(i=>!c || i.cat===c).length}</small></button>`).join('');
   const q = BW.q.trim().toLowerCase();
   let shown = list.filter(it => (!BW.cat || it.cat === BW.cat) && (!q || (it.name + ' ' + (it.note||'')).toLowerCase().includes(q))
     && (BW.loc === 'all' || bwTot(it, BW.loc) > 0 || (it.loc||[]).some(l=>l.startsWith(BW.loc === 'wh' ? 'q-' : 'yd-'))));
