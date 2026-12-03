@@ -497,7 +497,9 @@ tr.grp .grpmeta{font-weight:400;letter-spacing:0;color:var(--ink-soft);margin-le
 .k-panelhost .panel{display:block}
 .k-locs2 .k-loc.lib{background:linear-gradient(135deg,#6B8F71,#4F7356)}
 .k-locs2 .k-loc.asset{background:linear-gradient(135deg,#8A7556,#6E5C42)}
-.k-editseg button.on{background:var(--accent)!important;color:#fff!important}
+.k-editbtn{margin-left:auto;border:1px solid var(--line);background:#fff;color:var(--primary);border-radius:999px;padding:9px 18px;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.k-editbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+body.lib-kiosk #panel-asset > .mapcard > h2, body.lib-kiosk #asHint{display:none}
 .k-editnote{background:var(--accent-soft);color:#8A4A1F;border-radius:10px;padding:8px 12px;font-size:.85rem;margin:-4px 0 12px}
 body.lib-ro #libAddBatch, body.lib-ro #libReset, body.lib-ro #libCsv, body.lib-ro #poolCard, body.lib-ro #libDetail .libform,
 body.lib-ro .bgrip, body.lib-ro [data-pgrip], body.lib-ro .rowedit, body.lib-ro .rowdel, body.lib-ro #libResults [data-bk], body.lib-ro #libDetail .booklist input[type=checkbox],
@@ -3843,7 +3845,7 @@ const libCloudChange = () => {
 function kSectHtml(name, staffMode){
   return `<div class="k-sectwrap">
     ${staffMode ? `<div class="k-bar"><button class="k-back" data-kback>← 換地點</button><div class="k-here"><b>${K_PANELS[name]}</b></div>
-      <div class="k-seg k-editseg"><button data-kedit="0" class="${kEdit?'':'on'}">瀏覽</button><button data-kedit="1" class="${kEdit?'on':''}">✎ 編輯</button></div></div>
+      <button class="k-editbtn${kEdit?' on':''}" data-kedit="${kEdit?'0':'1'}">${kEdit ? '✓ 完成編輯' : '✎ 編輯'}</button></div>
       ${kEdit ? '<div class="k-editnote">編輯中：修改會自動存到雲端，管理者那邊也會看到。</div>' : ''}` : ''}
     <div class="k-panelhost"></div></div>`;
 }
@@ -3874,7 +3876,7 @@ function renderKiosk(){
   }
   if(kFrom === 'lib' || kFrom === 'asset'){
     kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');
-    kioskEl.querySelector('.k-sub').textContent = K_PANELS[kFrom] + (kEdit ? '・編輯' : '・瀏覽');
+    kioskEl.querySelector('.k-sub').textContent = K_PANELS[kFrom] + (kEdit ? '・編輯中' : '');
     renderKSect(body, kFrom, true); return;
   }
   kUnmountPanels(); body.dataset.sect = '';
