@@ -37,7 +37,7 @@ function role_(p){
 function handle_(p){
   if(p.op === 'ping') return out_({ok:true});
   // 瀏覽頁：不用登入就能看品項與數量（看不到紀錄）
-  if(p.op === 'browse'){ const b = read_(); return out_({ok:true, ver:b.ver, state:{ver:b.ver, items:b.items}}); }
+  if(p.op === 'browse'){ const b = read_(); return out_({ok:true, ver:b.ver, state:{ver:b.ver, items:b.items, lib:b.lib || null}}); }
   const role = role_(p);
   if(!role) return out_({ok:false, err: p.key ? '管理密碼錯誤' : '工讀生代碼錯誤'});
   const lock = LockService.getScriptLock();
@@ -53,9 +53,10 @@ function handle_(p){
       case 'save':
         if(role !== 'admin') return out_({ok:false, err:'需要管理密碼'});
         return out_(save_(s, p));
-      case 'upload':
-        if(role !== 'admin') return out_({ok:false, err:'需要管理密碼'});
+      case 'upload':   // 工讀生也可以上傳（財產盤點照片）
         return out_(upload_(p));
+      case 'libsave':  // 工讀生／管理者在前台編輯圖書位置、財產盤點
+        return out_(libSave_(s, p));
     }
     return out_({ok:false, err:'未知的操作'});
   }catch(err){
@@ -77,10 +78,21 @@ function file_(){
 function read_(){ const s = JSON.parse(file_().getBlob().getDataAsString('UTF-8')); s.log = s.log || []; s.ver = s.ver || 0; return s; }
 function write_(s){ s.savedAt = new Date().toISOString(); if(s.log.length > MAX_LOG) s.log.length = MAX_LOG; file_().setContent(JSON.stringify(s)); }
 
-// 工讀生只拿得到品項與數量，看不到紀錄、圖書資料
+// 工讀生拿得到品項、數量、圖書位置與財產盤點（看不到領用紀錄）
 function view_(s, role){
   if(role === 'admin') return s;
-  return {ver:s.ver, items:s.items};
+  return {ver:s.ver, items:s.items, lib:s.lib || null};
+}
+// 圖書／財產資料用 rev 防止互相覆蓋：送來的 rev 要跟雲端一樣才存
+function libSave_(s, p){
+  const lib = p.lib;
+  if(!lib || !Array.isArray(lib.cabinets)) return {ok:false, err:'資料格式錯誤'};
+  const cur = (s.lib && s.lib.rev) || 0;
+  if((Number(lib.rev) || 0) !== cur) return {ok:false, err:'剛剛有人改過圖書／財產資料，已幫你重新載入，請再改一次', lib:s.lib};
+  lib.rev = cur + 1;
+  s.lib = lib; s.ver++;
+  write_(s);
+  return {ok:true, ver:s.ver, rev:lib.rev};
 }
 
 /* ---------- 領出／補進（工讀生與管理者都可） ---------- */
@@ -207,10 +219,17 @@ function save_(s, p){
   s.ver++;
   s.items = st.items;
   s.log = missed.concat(own);
-  if(st.lib) s.lib = st.lib;
+  // 圖書／財產：管理者手上的版本是最新的才寫入；不是的話保留雲端（工讀生剛改過），回傳給管理者更新
+  let libKept = false;
+  if(st.lib){
+    const cur = (s.lib && s.lib.rev) || 0;
+    if(!s.lib || (Number(st.lib.rev) || 0) === cur){
+      if(JSON.stringify(st.lib) !== JSON.stringify(s.lib)){ st.lib.rev = cur + 1; s.lib = st.lib; }
+    } else libKept = true;
+  }
   write_(s);
   sheetStock_(s);
-  return {ok:true, ver:s.ver, merged:missed.length, state:s};
+  return {ok:true, ver:s.ver, merged:missed.length, libKept:libKept, libRev:(s.lib && s.lib.rev) || 0, state:s};
 }
 
 /* ---------- 照片：存到雲端硬碟「資源教室宣導品照片」資料夾，任何人有連結可看 ---------- */

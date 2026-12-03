@@ -491,6 +491,21 @@ tr.grp .grpmeta{font-weight:400;letter-spacing:0;color:var(--ink-soft);margin-le
 .bgrip:hover{background:var(--primary-soft);color:var(--primary)}
 .bookcard .bgrip{vertical-align:-6px}
 .pcount{font-size:.8rem;font-weight:400;color:var(--ink-soft)}
+.k-sectbar{display:flex;gap:4px;background:#E4EBE8;border-radius:12px;padding:4px;margin:0 0 14px}
+.k-sectbar button{flex:1;border:none;background:transparent;color:var(--ink-soft);padding:10px 8px;border-radius:9px;font-family:inherit;font-size:.95rem;cursor:pointer;white-space:nowrap}
+.k-sectbar button.on{background:#fff;color:var(--primary);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.k-panelhost .panel{display:block}
+.k-locs2 .k-loc.lib{background:linear-gradient(135deg,#6B8F71,#4F7356)}
+.k-locs2 .k-loc.asset{background:linear-gradient(135deg,#8A7556,#6E5C42)}
+.k-editseg button.on{background:var(--accent)!important;color:#fff!important}
+.k-editnote{background:var(--accent-soft);color:#8A4A1F;border-radius:10px;padding:8px 12px;font-size:.85rem;margin:-4px 0 12px}
+body.lib-ro #libAddBatch, body.lib-ro #libReset, body.lib-ro #libCsv, body.lib-ro #poolCard, body.lib-ro #libDetail .libform,
+body.lib-ro .bgrip, body.lib-ro [data-pgrip], body.lib-ro .rowedit, body.lib-ro .rowdel, body.lib-ro #libResults [data-bk], body.lib-ro #libDetail .booklist input[type=checkbox],
+body.lib-ro .seg .grip, body.lib-ro [data-segdel], body.lib-ro .lib-edithint,
+body.lib-ro #asAdd, body.lib-ro #asImport, body.lib-ro #asCsv{display:none!important}
+body.lib-ro .as-ph:not(.has){font-size:0} body.lib-ro .as-ph:not(.has)::after{content:'無照片';font-size:.72rem}
+body.lib-kiosk #libReset, body.lib-kiosk #catImport, body.lib-kiosk #catRestore, body.lib-kiosk #asImport{display:none!important}
+body.lib-ro .shelfbar{cursor:default}
 .btn.accent{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .btn.accent:hover{filter:brightness(.95)}
 .car-btn{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.88);color:var(--ink);font-size:1.5rem;line-height:30px;text-align:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:3;opacity:0;transition:opacity .15s;user-select:none}
@@ -979,7 +994,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
   </div>
   <div class="mapcard">
     <h2>書櫃位置總覽</h2>
-    <div class="hint">每種顏色代表一份圖書（101–110）。<b>在層板空白處拖曳</b>可畫出新格子；拖格子的<b>左右邊緣</b>調整範圍、拖<b>格子本體</b>移動位置；輕點格子看書單。先點下方批次再畫，新格子會直接屬於那一份。</div>
+    <div class="hint lib-edithint">每種顏色代表一份圖書（101–110）。<b>在層板空白處拖曳</b>可畫出新格子；拖格子的<b>左右邊緣</b>調整範圍、拖<b>格子本體</b>移動位置；輕點格子看書單。先點下方批次再畫，新格子會直接屬於那一份。</div>
     <div class="toolbar">
       <button class="btn primary" id="libAddBatch">＋ 新增批次</button>
       <button class="btn" id="libCsv">匯出書單 (CSV)</button>
@@ -1035,7 +1050,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 <section class="panel" id="panel-asset">
   <div class="mapcard">
     <h2>財產盤點位置 <span class="pcount" id="asCount"></span></h2>
-    <div class="hint">學校財產（10 碼<b>財產編號</b>）與單位自管物品（L106 開頭的<b>物品編號</b>）。點一筆可以改位置、備註；左邊方框可以加照片，之後看照片就知道東西放在哪、長什麼樣子。照片會存到 Google 雲端硬碟。</div>
+    <div class="hint" id="asHint">學校財產（10 碼<b>財產編號</b>）與單位自管物品（L106 開頭的<b>物品編號</b>）。點一筆可以改位置、備註；左邊方框可以加照片，之後看照片就知道東西放在哪、長什麼樣子。照片會存到 Google 雲端硬碟。</div>
     <div class="as-tools">
       <input type="search" id="asQ" placeholder="搜尋名稱、編號、位置…" autocomplete="off">
       <button class="btn" id="asAdd">＋ 新增一筆</button>
@@ -2396,7 +2411,8 @@ async function loadLib(){
 function saveLib(){
   clearTimeout(libSaveTimer);
   libSaveTimer = setTimeout(async ()=>{
-    try{ await store.set(LIB_KEY, JSON.stringify(lib)); toast('圖書位置已儲存'); markCloudChange(); }
+    if(libRO()) return;
+    try{ await store.set(LIB_KEY, JSON.stringify(lib)); if(!kioskOn) toast('圖書位置已儲存'); libCloudChange(); }
     catch(_){ toast('⚠ 圖書資料儲存失敗'); }
   }, 600);
 }
@@ -2477,6 +2493,7 @@ let drag = null;
 const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
 const snap = v => Math.round(v*2)/2;
 libCabs.addEventListener('pointerdown', e=>{
+  if(libRO()){ const sg = e.target.closest('.seg'); if(sg) selectSeg(+sg.dataset.c, +sg.dataset.s, +sg.dataset.i); return; }
   const del = e.target.closest('[data-segdel]');
   if(del){ e.preventDefault(); e.stopPropagation(); const sg = del.closest('.seg'); deleteSeg(+sg.dataset.c, +sg.dataset.s, +sg.dataset.i); return; }
   const bar = e.target.closest('.shelfbar'); if(!bar) return;
@@ -3267,12 +3284,13 @@ function asTagOf(loc){
 function asMigrate(){
   let n = 0;
   asList().forEach(a=>{ if(a.tv === 2) return; const [t, d] = asTagOf(a.loc); a.loc = t; if(d && !a.locNote) a.locNote = d; a.tv = 2; n++; });
-  if(n) store.set(LIB_KEY, JSON.stringify(lib)).then(markCloudChange).catch(()=>{});
+  if(n && !libRO()) store.set(LIB_KEY, JSON.stringify(lib)).then(libCloudChange).catch(()=>{});
 }
 const asTags = () => { const c = {}; asList().forEach(a=>{ if(!a.scrap && a.loc) c[a.loc] = (c[a.loc]||0)+1; }); return Object.entries(c).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0],'zh-Hant')); };
 const asPill = a => a.loc ? `<span class="as-pill${a.loc==='待確認'?' chk':''}" data-asloc="${esc(a.loc)}">📍 ${esc(a.loc)}</span>` : '<span class="as-pill none">位置未填</span>';
 function asSave(msg){
-  store.set(LIB_KEY, JSON.stringify(lib)).then(()=>{ if(msg) toast(msg); markCloudChange(); }).catch(()=>toast('⚠ 儲存失敗'));
+  if(libRO()){ renderAssets(); return; }
+  store.set(LIB_KEY, JSON.stringify(lib)).then(()=>{ if(msg) toast(msg); libCloudChange(); }).catch(()=>toast('⚠ 儲存失敗'));
   renderAssets();
 }
 function asPhotoSrc(a, w){ return a.imgId ? driveImg(a.imgId, w) : (a.img || ''); }
@@ -3288,6 +3306,9 @@ function asMatch(a, q){
 function renderAssets(){
   const host = document.getElementById('asList'); if(!host) return;
   asMigrate();
+  const hint = document.getElementById('asHint');
+  if(hint){ if(!hint.dataset.full) hint.dataset.full = hint.innerHTML;
+    hint.innerHTML = libRO() ? '學校財產（10 碼<b>財產編號</b>）與單位自管物品（L106 開頭的<b>物品編號</b>）的放置位置。可以用名稱、編號或位置搜尋；有照片的點一下看大圖。' : hint.dataset.full; }
   const all = asList();
   const q = document.getElementById('asQ').value.trim().toLowerCase();
   const live = all.filter(a=>!a.scrap);
@@ -3301,7 +3322,7 @@ function renderAssets(){
     (noLoc ? `<option value="（未填）"${asLoc==='（未填）'?' selected':''}>位置未填（${noLoc}）</option>` : '') + `</select>` +
     (asLoc ? `<button class="chip on" data-asloc="${esc(asLoc)}">✕ 清除</button>` : '') : '';
   if(!all.length){
-    host.innerHTML = `<div class="k-empty" style="padding:30px 10px;text-align:center;color:var(--ink-soft)">還沒有財產資料。<br>請按上方「匯入清冊檔」，選擇「財產清冊.json」。</div>`; return;
+    host.innerHTML = `<div class="k-empty" style="padding:30px 10px;text-align:center;color:var(--ink-soft)">${kioskOn ? '財產資料還沒有開放到這裡。<br>需要管理者把雲端程式（Apps Script）更新成新版本。' : '還沒有財產資料。<br>請按上方「匯入清冊檔」，選擇「財產清冊.json」。'}</div>`; return;
   }
   const rows = all.filter(a=>asMatch(a,q));
   const show = rows.slice(0, asLimit);
@@ -3326,10 +3347,10 @@ function asPickPhoto(a, done){
         c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
         return c.toDataURL('image/jpeg', .88); };
       URL.revokeObjectURL(img.src);
-      if(adminCloud()){
+      if(adminCloud() || (kioskOn && staff && !kLocal())){
         toast('上傳照片到 Google 雲端硬碟中…');
         try{
-          const j = await api('upload', {data: shrink(2400), name: `財產_${a.no || a.code || ''}_${a.name}`});
+          const j = await (kioskOn ? kApi : api)('upload', {data: shrink(2400), name: `財產_${a.no || a.code || ''}_${a.name}`});
           a.imgId = j.id; delete a.img; asSave('照片已存到雲端硬碟'); done && done(); return;
         }catch(err){ toast('⚠ 上傳失敗：' + err.message + '，先存在網站資料裡'); }
       }
@@ -3386,6 +3407,12 @@ document.getElementById('panel-asset').addEventListener('click', e=>{
   const k = t.closest('[data-askind]'); if(k){ asKind = k.dataset.askind; asLimit = 120; renderAssets(); return; }
   const l = t.closest('[data-asloc]'); if(l){ asLoc = asLoc === l.dataset.asloc ? '' : l.dataset.asloc; asLimit = 120; renderAssets(); window.scrollTo({top: document.getElementById('panel-asset').offsetTop - 60, behavior:'smooth'}); return; }
   if(t.closest('[data-asmore]')){ asLimit += 120; renderAssets(); return; }
+  if(libRO()){
+    const r0 = t.closest('[data-as]'); if(!r0) return; const a = asList().find(x=>x.id === r0.dataset.as); if(!a) return;
+    if(a.imgId || a.img) openViewer([{src: asPhotoSrc(a,2000), thumb: asPhotoSrc(a,600), dl: a.imgId ? driveDl(a.imgId) : a.img}], 0, {cap: `${a.name}｜${a.loc || '位置未填'}`});
+    else toast(`${a.name}：${a.loc || '位置未填'}`);
+    return;
+  }
   const ph = t.closest('[data-asph]');
   if(ph){ const a = asList().find(x=>x.id === ph.dataset.asph); if(!a) return;
     if(a.imgId || a.img) openViewer([{src: asPhotoSrc(a,2000), thumb: asPhotoSrc(a,600), dl: a.imgId ? driveDl(a.imgId) : a.img}], 0, {cap: `${a.name}｜${a.loc || '位置未填'}`});
@@ -3481,6 +3508,8 @@ async function pushCloud(){
   try{
     const j = await api('save', {baseVer: cloudVer, state: {items, log, lib}});
     setCloudVer(j.ver);
+    if(lib && j.libRev != null) lib.rev = j.libRev;
+    if(j.libKept && j.state && j.state.lib){ lib = normalizeLib(j.state.lib); store.set(LIB_KEY, JSON.stringify(lib)).catch(()=>{}); dirty.lib = true; dirty.asset = true; flush(); toast('工讀生剛更新了圖書／財產資料，已載入最新版本'); }
     if(seq === changeSeq){ setCloudDirty(false); if(j.merged){ adoptState(j.state); toast(`已合併 ${j.merged} 筆工讀生登記`); } }
     setCloudStatus('已同步 ' + hhmm());
   }catch(err){ setCloudStatus('同步失敗', true); toast('⚠ 雲端同步失敗：' + err.message); }
@@ -3619,6 +3648,7 @@ function showKiosk(view, fromHistory){
   }
 }
 function showInner(){
+  kUnmountPanels(); kSect = 'promo'; kLibRev = null;
   kioskOn = false; document.body.classList.remove('kiosk-mode'); kioskEl.hidden = true;
   setStaff(null); kCart.clear();
   setCloudStatus(cloudUrl() ? (cloud.key ? '同步中…' : '未登入') : '未設定');
@@ -3633,7 +3663,8 @@ async function kRefresh(quiet){
       const j = await api('browse', {}, {key:'', code:''});
       kItems = j.state.items || []; kLoadedAt = new Date();
       try{ localStorage.setItem('rc-browse-cache', JSON.stringify(kItems)); }catch(_){}
-      renderKiosk();
+      kAdoptLib(j.state.lib);
+      if(kSect === 'promo') renderKiosk();
     }catch(err){
       const host = kioskEl.querySelector('.bw-host');
       if(host && !kItems) host.innerHTML = `<div class="k-empty">${/代碼錯誤/.test(err.message) ? '瀏覽頁需要管理者更新雲端程式後才能使用。<br>工讀生請按左上「工讀生」登入。' : '⚠ 無法載入庫存：' + esc(err.message)}</div>`;
@@ -3646,7 +3677,8 @@ async function kRefresh(quiet){
     kItems = j.state.items || [];
     kLoadedAt = new Date();
     try{ localStorage.setItem('rc-kiosk-cache', JSON.stringify(kItems)); }catch(_){}
-    kClampCart(); renderKiosk();
+    kAdoptLib(j.state.lib);
+    kClampCart(); if(kFrom !== 'lib' && kFrom !== 'asset') renderKiosk();
   }catch(err){
     if(/代碼錯誤/.test(err.message)){ kLogout('工讀生代碼已變更，請重新登入'); return; }
     if(!quiet) toast('⚠ ' + err.message);
@@ -3745,7 +3777,12 @@ function kLandingHtml(){
     <div class="k-locs">${LOCS.map(L=>{
       const n = list.filter(it=>kInStock(it, L.k)).length;
       return `<button class="k-loc ${L.k}" data-kfrom="${L.k}"><span class="k-ln">${L.name}</span>${(()=>{ try{ return sessionStorage.getItem('rc-last-loc') === L.k ? '<span class="k-lastloc">上次去過</span>' : ''; }catch(_){ return ''; } })()}
-        <span class="k-ls">${L.sub}・${(!kLocal() && !kItems) ? '載入中…' : n + ' 項有庫存'}</span><span class="k-lgo">進入 →</span></button>`; }).join('')}</div></div>`;
+        <span class="k-ls">${L.sub}・${(!kLocal() && !kItems) ? '載入中…' : n + ' 項有庫存'}</span><span class="k-lgo">進入 →</span></button>`; }).join('')}</div>
+    <h2 style="margin-top:22px">其他</h2>
+    <div class="k-locs k-locs2">
+      <button class="k-loc lib" data-kfrom="lib"><span class="k-ln">📚 圖書位置</span><span class="k-ls">查書在哪一櫃、哪一層；可編輯放置位置</span><span class="k-lgo">進入 →</span></button>
+      <button class="k-loc asset" data-kfrom="asset"><span class="k-ln">🏷 財產盤點</span><span class="k-ls">財產編號、物品編號、放置位置與照片</span><span class="k-lgo">進入 →</span></button>
+    </div></div>`;
 }
 const kBodyHtml = () => `
   <div class="k-bar">
@@ -3760,16 +3797,87 @@ const kBodyHtml = () => `
   <div class="k-note" id="k-note"></div>
   <div class="k-grid" id="k-grid"></div>`;
 
+
+/* ================= 前台／工讀生：圖書位置、財產盤點（借用管理頁的畫面） =================
+   前台：只能看。工讀生：可切換「瀏覽／編輯」。資料從雲端拿，工讀生修改用 libsave 存回雲端 */
+let kSect = 'promo', kEdit = false, kLibRev = null;
+const K_PANELS = {lib:'圖書位置', asset:'財產盤點'};
+const libRO = () => document.body.classList.contains('lib-ro');
+function kUnmountPanels(){
+  const main = document.querySelector('main');
+  ['lib','asset'].forEach(n=>{ const p = document.getElementById('panel-' + n); if(p && p.parentElement !== main){ p.classList.remove('show'); main.appendChild(p); } });
+  document.body.classList.remove('lib-ro', 'lib-kiosk');
+}
+function kMountPanel(host, name, ro){
+  const p = document.getElementById('panel-' + name); if(!p) return;
+  if(p.parentElement !== host){ host.innerHTML = ''; host.appendChild(p); }
+  p.classList.add('show');
+  document.body.classList.add('lib-kiosk'); document.body.classList.toggle('lib-ro', ro);
+  if(name === 'lib'){ libSel = null; renderLib(); } else renderAssets();
+}
+function kAdoptLib(l){
+  if(!l || !Array.isArray(l.cabinets)) return;
+  if(kLibSaving || (typeof libSaveTimer !== 'undefined' && libSaveTimer && kEdit)) return;   // 自己正在改，先不要被蓋掉
+  if(lib && (lib.rev||0) === (l.rev||0) && kLibRev !== null) return;
+  lib = normalizeLib(JSON.parse(JSON.stringify(l))); kLibRev = lib.rev || 0;
+  const mounted = document.querySelector('.k-panelhost #panel-lib, .k-panelhost #panel-asset');
+  if(mounted) (mounted.id === 'panel-lib' ? renderLib : renderAssets)();
+}
+// 工讀生編輯後存回雲端
+let kLibSaving = false;
+async function kSaveLib(){
+  if(kLibSaving){ setTimeout(kSaveLib, 800); return; }
+  kLibSaving = true;
+  try{
+    const j = await kApi('libsave', {lib});
+    lib.rev = j.rev; kLibRev = j.rev; toast('已存到雲端');
+  }catch(err){
+    toast('⚠ ' + err.message);
+    if(err.res && err.res.lib){ kLibSaving = false; kLibRev = null; kAdoptLib(err.res.lib); }
+  }finally{ kLibSaving = false; }
+}
+const libCloudChange = () => {
+  if(libRO()) return;
+  if(kioskOn && staff && !kLocal()) kSaveLib(); else markCloudChange();
+};
+function kSectHtml(name, staffMode){
+  return `<div class="k-sectwrap">
+    ${staffMode ? `<div class="k-bar"><button class="k-back" data-kback>← 換地點</button><div class="k-here"><b>${K_PANELS[name]}</b></div>
+      <div class="k-seg k-editseg"><button data-kedit="0" class="${kEdit?'':'on'}">瀏覽</button><button data-kedit="1" class="${kEdit?'on':''}">✎ 編輯</button></div></div>
+      ${kEdit ? '<div class="k-editnote">編輯中：修改會自動存到雲端，管理者那邊也會看到。</div>' : ''}` : ''}
+    <div class="k-panelhost"></div></div>`;
+}
+function renderKSect(body, name, staffMode){
+  const ro = !(staffMode && kEdit);
+  if(!body.querySelector('.k-panelhost') || body.dataset.sect !== name + (staffMode ? '-s' + (kEdit?1:0) : '')){
+    kUnmountPanels();
+    body.innerHTML = (staffMode ? '' : kSectBarHtml()) + kSectHtml(name, staffMode);
+    body.dataset.sect = name + (staffMode ? '-s' + (kEdit?1:0) : '');
+  }
+  if(!lib || (name === 'asset' && !Array.isArray(lib.assets) && kLibRev === null)){
+    body.querySelector('.k-panelhost').innerHTML = '<div class="k-empty">載入中…</div>';
+  }
+  kMountPanel(body.querySelector('.k-panelhost'), name, ro);
+}
+const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['lib','圖書位置'],['asset','財產盤點']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
+
 function renderKiosk(){
   const body = kioskEl.querySelector('.k-body');
   if(kView === 'browse'){
     kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');
+    if(kSect !== 'promo'){ kioskEl.querySelector('.k-sub').textContent = K_PANELS[kSect]; renderKSect(body, kSect, false); return; }
     kioskEl.querySelector('.k-sub').textContent = '宣導品・文具・團體服　瀏覽庫存';
-    if(!body.querySelector('.bw-host')) body.innerHTML = `<div class="bw-host"></div>`;
+    if(!body.querySelector('.bw-host')){ kUnmountPanels(); body.innerHTML = kSectBarHtml() + `<div class="bw-host"></div>`; body.dataset.sect = ''; }
     if(!kLocal() && !kItems) body.querySelector('.bw-host').innerHTML = '<div class="k-empty">載入中…</div>';
     else renderBrowse(body.querySelector('.bw-host'), kList());
     return;
   }
+  if(kFrom === 'lib' || kFrom === 'asset'){
+    kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');
+    kioskEl.querySelector('.k-sub').textContent = K_PANELS[kFrom] + (kEdit ? '・編輯' : '・瀏覽');
+    renderKSect(body, kFrom, true); return;
+  }
+  kUnmountPanels(); body.dataset.sect = '';
   if(!kFrom){
     body.innerHTML = kLandingHtml(); kioskEl.querySelector('.k-cart').hidden = true;
     kioskEl.classList.remove('restock','counting'); kioskEl.querySelector('.k-sub').textContent = '先選擇地點';
@@ -3893,7 +4001,12 @@ kioskEl.addEventListener('click', e=>{
   if(m){ const v = +m.dataset.kmode; if(v === kMode) return;
     if(kCart.size && !confirm('切換「領出／補進／盤點」會清空目前選的或改的數量，確定嗎？')) return;
     kMode = v; kCart.clear(); renderKiosk(); return; }
+  const ks = t.closest('[data-ksect]');
+  if(ks){ kSect = ks.dataset.ksect; renderKiosk(); window.scrollTo(0,0); return; }
+  const ke = t.closest('[data-kedit]');
+  if(ke){ kEdit = ke.dataset.kedit === '1'; renderKiosk(); return; }
   const f = t.closest('[data-kfrom]');
+  if(f && (f.dataset.kfrom === 'lib' || f.dataset.kfrom === 'asset')){ kFrom = f.dataset.kfrom; kEdit = false; kPush(); renderKiosk(); window.scrollTo(0,0); kRefresh(true); return; }
   if(f){ kFrom = f.dataset.kfrom; kCat = ''; kAll = false; try{ sessionStorage.setItem('rc-last-loc', kFrom); }catch(_){} kPush(); kioskEl.querySelector('.k-body').innerHTML = kBodyHtml(); renderKiosk(); window.scrollTo(0,0); return; }
   if(t.closest('[data-kback]')){ kBack(); return; }
   if(t.closest('[data-kall]')){ kAll = !kAll; renderKiosk(); return; }
