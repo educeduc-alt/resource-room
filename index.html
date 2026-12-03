@@ -4193,7 +4193,7 @@ const bwSpots = (it, map) => [...new Set((it.loc||[]).filter(z=>z.startsWith(map
 const bwTot = (it, loc) => loc === 'room' ? roomQty(it) : loc === 'wh' ? whQty(it) : totQty(it);
 function renderBrowse(host, list){
   host._inner = !!(staff || isAdmin());   // 工讀生、管理者看得到內部用品
-  host._list = list.filter(it=>!it.pending && totQty(it) > 0);   // 沒有庫存的不顯示；瀏覽頁一律顯示全部物品（對外／內部只在工讀生、管理頁區分）
+  host._list = list.filter(it=>!it.pending && totQty(it) > 0 && (host._inner || audOf(it) === 'out'));   // 沒有庫存的不顯示；沒登入只看給外部的，工讀生／管理者看全部（瀏覽頁不另外顯示對外／內部篩選）
   if(!host.querySelector('.bw')){
     host.innerHTML = `<div class="bw">
       <div class="bw-tools">
