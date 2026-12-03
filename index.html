@@ -1814,6 +1814,7 @@ function rowHtml(it, cols){
   }
   return h;
 }
+const hasPrice = it => (it.price != null && it.price !== '' && +it.price > 0) ? 1 : 0;
 function currentGroups(){
   const f = locFilterEl.value, q = qInput.value.trim().toLowerCase();
   const mode = groupByEl.value, groups = new Map();
@@ -1830,6 +1831,8 @@ function currentGroups(){
     else if(mode==='aud'){ const a = audOf(it); add('aud:'+a, AUD_NAME[a], it); }
     else add('cat:'+it.cat, it.cat, it);
   }
+  // 同一類裡，有寫單價的往後擺（類別不變）
+  groups.forEach(g=>{ g.items = g.items.map((it,i)=>({it,i})).sort((a,b)=>hasPrice(a.it)-hasPrice(b.it) || a.i-b.i).map(x=>x.it); });
   return [...groups].filter(([,g])=>g.items.length);
 }
 let invView = (()=>{ try{ return localStorage.getItem('rc-inv-view') || 'card'; }catch(_){ return 'card'; } })();
@@ -3861,12 +3864,13 @@ function renderKSect(body, name, staffMode){
   }
   kMountPanel(body.querySelector('.k-panelhost'), name, ro);
 }
-const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['lib','圖書位置'],['asset','財產盤點']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
+const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['lib','圖書位置']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
 
 function renderKiosk(){
   const body = kioskEl.querySelector('.k-body');
   if(kView === 'browse'){
     kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');
+    if(kSect === 'asset') kSect = 'promo';   // 財產盤點只放在工讀生頁，前台不顯示
     if(kSect !== 'promo'){ kioskEl.querySelector('.k-sub').textContent = K_PANELS[kSect]; renderKSect(body, kSect, false); return; }
     kioskEl.querySelector('.k-sub').textContent = '宣導品・文具・團體服　瀏覽庫存';
     if(!body.querySelector('.bw-host')){ kUnmountPanels(); body.innerHTML = kSectBarHtml() + `<div class="bw-host"></div>`; body.dataset.sect = ''; }
@@ -4234,7 +4238,7 @@ function drawBrowse(host){
   const q = BW.q.trim().toLowerCase();
   let shown = list.filter(it => (!BW.cat || it.cat === BW.cat) && (!q || (it.name + ' ' + (it.note||'')).toLowerCase().includes(q))
     && (BW.loc === 'all' || bwTot(it, BW.loc) > 0 || (it.loc||[]).some(l=>l.startsWith(BW.loc === 'wh' ? 'q-' : 'yd-'))));
-  if(!BW.sort) shown = shown.slice().sort((a,b)=>BW_KIND_ORDER.indexOf(bwKind(a)) - BW_KIND_ORDER.indexOf(bwKind(b)) || a.name.localeCompare(b.name,'zh-Hant'));
+  if(!BW.sort) shown = shown.slice().sort((a,b)=>BW_KIND_ORDER.indexOf(bwKind(a)) - BW_KIND_ORDER.indexOf(bwKind(b)) || hasPrice(a) - hasPrice(b) || a.name.localeCompare(b.name,'zh-Hant'));
   else if(BW.sort === 'name') shown = shown.slice().sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant'));
   else if(BW.sort === 'desc') shown = shown.slice().sort((a,b)=>bwTot(b,BW.loc) - bwTot(a,BW.loc));
   else if(BW.sort === 'asc') shown = shown.slice().sort((a,b)=>bwTot(a,BW.loc) - bwTot(b,BW.loc));
