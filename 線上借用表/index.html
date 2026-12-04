@@ -769,44 +769,40 @@ ${fixed||entry?'':`<div class="choices compact" id="rd-rep"><label class="choice
 }
 /* ===== 設備使用登記（取代紙本「資源教室設備借用登記簿」） ===== */
 const PCS=['01','02','03','04'];
-const devText=e=>[e.pc?`電腦 ${e.pc}`:'',e.print?'印表機（彩色）':'',e.copy?'影印機（黑白）':'',e.scan?'掃描資料':'',e.paper?`紙張 ${e.paper} 張`:''].filter(Boolean).join('、');
-const reasonText=e=>e.reason==='其他'?`其他：${e.reasonNote||''}`:e.reason;
+const devText=e=>[e.pc?`電腦 ${e.pc}`:'',e.print?'印表機（彩色）':'',e.copy?'影印作業':'',e.scan?'掃描資料':'',e.paper?`紙張 ${e.paper} 張`:''].filter(Boolean).join('、');
 V.usage={
   deps:['config'],
   shell(){const me={},dept='',name='';
-    return `<h1>現場設備使用登記</h1><p class="lede">使用資源教室的電腦、印表機、影印機或掃描機時，請在這裡登記。不需要老師審核，填完按「完成登記」即可。</p><div id="u-gate"></div>
+    return `<h1>現場設備使用登記</h1><p class="lede">使用資源教室的電腦、印表機、影印機或掃描機時，請在這裡登記。不需要老師審核，填完按「使用完成」即可。</p><div id="u-gate"></div>
 <form id="u-form" novalidate>
 <fieldset><legend>使用人</legend><div class="grid">
 <label class="f">學制<select id="u-shift"><option>日間部</option><option ${me.shift==='夜間部'?'selected':''}>夜間部</option></select></label>
 ${deptPicker('u',false)}
 <label class="f">姓名<input id="u-name" value="${h(name)}" autocomplete="name"></label></div></fieldset>
-<fieldset><legend>使用設備（可複選）</legend><div class="stack">
-<div class="choices">${PCS.map(n=>`<label class="choice"><input type="radio" name="u-pc" value="${n}"><span><b>電腦 ${n}</b></span></label>`).join('')}<label class="choice"><input type="radio" name="u-pc" value="" checked><span><b>沒有使用電腦</b></span></label></div>
-<div class="choices"><label class="choice"><input type="checkbox" id="u-print"><span><b>印表機（彩色）</b></span></label><label class="choice"><input type="checkbox" id="u-copy"><span><b>影印機（黑白）</b></span></label><label class="choice"><input type="checkbox" id="u-scan"><span><b>掃描資料</b></span></label></div>
-<label class="f" style="max-width:260px">紙張張數<input type="number" id="u-paper" min="0" max="999" inputmode="numeric" placeholder="沒有可留空"></label>
+<fieldset><legend>使用電腦</legend><div class="choices">${PCS.map(n=>`<label class="choice"><input type="radio" name="u-pc" value="${n}"><span><b>電腦 ${n}</b></span></label>`).join('')}<label class="choice"><input type="radio" name="u-pc" value="" checked><span><b>沒有使用電腦</b></span></label></div></fieldset>
+<fieldset><legend>影印／掃描／紙張（可複選）</legend><div class="stack">
+<div class="choices"><label class="choice"><input type="checkbox" id="u-copy"><span><b>影印作業</b></span></label><label class="choice"><input type="checkbox" id="u-scan"><span><b>掃描資料</b></span></label><label class="choice"><input type="checkbox" id="u-use-paper"><span><b>使用紙張</b></span></label></div>
+<label class="f" id="u-paper-wrap" style="max-width:260px" hidden>紙張張數<input type="number" id="u-paper" min="1" max="999" inputmode="numeric" placeholder="例如：5"></label>
 </div></fieldset>
-<fieldset><legend>使用原因</legend><div class="choices">${['課業學習','休閒娛樂','其他'].map((x,i)=>`<label class="choice"><input type="radio" name="u-reason" value="${x}" ${i===0?'checked':''}><span><b>${x}</b></span></label>`).join('')}</div>
-<label class="f" id="u-other-wrap" style="margin-top:10px" hidden>其他原因<input id="u-other"></label></fieldset>
-<p class="err" id="u-err" role="alert"></p><button class="primary" type="submit" id="u-ok">完成登記</button></form><div id="u-done" hidden></div>`},
+<p class="err" id="u-err" role="alert"></p><button class="primary" type="submit" id="u-ok">使用完成</button></form><div id="u-done" hidden></div>`},
   bind(){
-    $('#u-form').addEventListener('change',e=>{if(e.target.name==='u-reason')$('#u-other-wrap').hidden=e.target.value!=='其他'});
+    $('#u-form').addEventListener('change',e=>{if(e.target.id==='u-use-paper'){$('#u-paper-wrap').hidden=!e.target.checked;if(e.target.checked)$('#u-paper').focus()}});
     $('#u-form').addEventListener('submit',e=>{e.preventDefault();this.submit()});
   },
   paint(){$('#u-gate').innerHTML=gateNotice()},
   async submit(){
     const err=$('#u-err');err.textContent='';const v=id=>($('#'+id).value||'').trim();
     const e={id:newId(),at:nowStr(),date:today(),shift:v('u-shift'),dept:deptVal('u'),name:v('u-name'),pc:($('input[name=u-pc]:checked')||{}).value||'',
-      print:$('#u-print').checked,copy:$('#u-copy').checked,scan:$('#u-scan').checked,paper:Math.max(0,parseInt(v('u-paper'))||0),
-      reason:($('input[name=u-reason]:checked')||{}).value||'',reasonNote:v('u-other')};
+      print:false,copy:$('#u-copy').checked,scan:$('#u-scan').checked,paper:$('#u-use-paper').checked?Math.max(0,parseInt(v('u-paper'))||0):0,reason:'',reasonNote:''};
     if(!e.dept||!e.name){err.textContent='請填寫科系與姓名。';return}
-    if(!e.pc&&!e.print&&!e.copy&&!e.scan){err.textContent='請勾選至少一項使用的設備。';return}
-    if(e.reason==='其他'&&!e.reasonNote){err.textContent='請填寫其他原因。';return}
+    if($('#u-use-paper').checked&&!e.paper){err.textContent='請填寫使用的紙張張數。';return}
+    if(!e.pc&&!e.copy&&!e.scan&&!e.paper){err.textContent='請選擇使用的電腦，或勾選影印、掃描、使用紙張其中一項。';return}
     if(!S.uid)S.uid=anonUid();
     $('#u-ok').disabled=true;
     try{
       await S.db.doc('usage/'+S.uid).set({entries:[e],updatedAt:nowStr()});
       $('#u-form').hidden=true;$('#u-done').hidden=false;
-      $('#u-done').innerHTML=`<div class="note ok" style="padding:20px"><b>已完成登記</b><br><span class="mono">${h(e.at)}</span>　${h(e.name)}　${h(devText(e))}　${h(reasonText(e))}</div><p class="row"><button id="u-again">再登記一筆</button><a href="#apply">回到首頁</a></p>`;
+      $('#u-done').innerHTML=`<div class="note ok" style="padding:20px"><b>已登記使用完成</b><br><span class="mono">${h(e.at)}</span>　${h(e.name)}　${h(devText(e))}</div><p class="row"><button id="u-again">再登記一筆</button><a href="#apply">回到首頁</a></p>`;
       $('#u-again').onclick=()=>route();
     }catch(x){$('#u-ok').disabled=false;err.textContent=x&&x.code==='invalid_argument'?'你目前的權限無法登記，請向資源教室老師確認。':'登記失敗，請稍後再試。'}
   }
@@ -816,7 +812,7 @@ V.usagelog={
   shell(){return `${recSeg('usagelog')}<div class="spread"><h1>設備使用紀錄</h1><button id="ul-export">匯出 Excel</button></div><p class="lede">取代紙本「資源教室設備借用登記簿」。學生在「設備使用登記」填寫後會即時出現在這裡，Google 試算表的「設備使用登記簿」分頁也會同步更新。</p>
 <div class="row" style="margin-bottom:12px"><input id="ul-q" placeholder="搜尋姓名、科系" style="flex:2;min-width:200px" aria-label="搜尋"><input type="month" id="ul-m" value="${today().slice(0,7)}" style="flex:1;min-width:150px" aria-label="月份"></div><div id="ul-body"></div>`},
   bind(){['ul-q','ul-m'].forEach(id=>$('#'+id).addEventListener('input',()=>this.paint()));
-    $('#ul-export').onclick=()=>{const r=this.rows();saveFile(`資源教室設備使用登記簿_${$('#ul-m').value||today()}.xlsx`,xlsxBlob([['登記簿',[['序號','日期時間','學制','科系','姓名','使用設備','紙張張數','使用原因'],...r.map((e,i)=>[i+1,e.at,e.shift,e.dept,e.name,devText(e),e.paper||'',reasonText(e)])],[6,17,8,14,10,36,9,18]]]))}},
+    $('#ul-export').onclick=()=>{const r=this.rows();saveFile(`資源教室設備使用登記簿_${$('#ul-m').value||today()}.xlsx`,xlsxBlob([['登記簿',[['序號','日期時間','學制','科系','姓名','使用設備','紙張張數'],...r.map((e,i)=>[i+1,e.at,e.shift,e.dept,e.name,devText(e),e.paper||''])],[6,17,8,14,10,36,9]]]))}},
   rows(){const q=$('#ul-q').value.trim().toLowerCase(),m=$('#ul-m').value;
     return (S.usage||[]).filter(e=>(!m||(e.date||'').startsWith(m))&&(!q||[e.name,e.dept].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.at<b.at?-1:1)},
   paint(){
@@ -825,9 +821,9 @@ V.usagelog={
     if(!r.length){$('#ul-body').innerHTML=`<div class="empty">${(S.usage||[]).length?'這個月份或搜尋條件下沒有紀錄。':'還沒有設備使用紀錄。到「設定」下載「設備使用登記」QR code，貼在電腦與印表機旁。'}</div>`;return}
     const cnt=f=>r.filter(f).length,paper=r.reduce((a,e)=>a+(e.paper||0),0);
     $('#ul-body').innerHTML=`<div class="tally"><div><b>${r.length}</b><span>登記人次</span></div><div><b>${cnt(e=>e.pc)}</b><span>使用電腦</span></div><div><b>${cnt(e=>e.print)}</b><span>彩色列印</span></div><div><b>${cnt(e=>e.copy)}</b><span>黑白影印</span></div><div><b>${cnt(e=>e.scan)}</b><span>掃描</span></div><div><b>${paper}</b><span>紙張（張）</span></div></div>
-<div class="flags" style="margin-bottom:10px">${['課業學習','休閒娛樂','其他'].map(x=>`<span class="chip">${x} ${cnt(e=>e.reason===x)}</span>`).join('')}${PCS.map(n=>`<span class="chip info">電腦 ${n}：${cnt(e=>e.pc===n)}</span>`).join('')}</div>
-<div class="tablewrap" style="max-height:70vh"><table><thead><tr><th>序號</th><th>日期時間</th><th>學制</th><th>科系</th><th>姓名</th><th>使用設備</th><th>使用原因</th><th></th></tr></thead><tbody>
-${r.map((e,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${h(e.at)}</td><td>${h(e.shift)}</td><td>${h(e.dept)}</td><td>${h(e.name)}</td><td class="wrap">${h(devText(e))}</td><td>${h(reasonText(e))}</td><td><button class="small" data-del="${h(e.uid)}|${h(e.id)}">刪除</button></td></tr>`).join('')}</tbody></table></div>`;
+<div class="flags" style="margin-bottom:10px">${PCS.map(n=>`<span class="chip info">電腦 ${n}：${cnt(e=>e.pc===n)}</span>`).join('')}</div>
+<div class="tablewrap" style="max-height:70vh"><table><thead><tr><th>序號</th><th>日期時間</th><th>學制</th><th>科系</th><th>姓名</th><th>使用設備</th><th></th></tr></thead><tbody>
+${r.map((e,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${h(e.at)}</td><td>${h(e.shift)}</td><td>${h(e.dept)}</td><td>${h(e.name)}</td><td class="wrap">${h(devText(e))}</td><td><button class="small" data-del="${h(e.uid)}|${h(e.id)}">刪除</button></td></tr>`).join('')}</tbody></table></div>`;
     $('#ul-body').onclick=ev=>{const d=ev.target.dataset.del;if(!d)return;const [uid,id]=d.split('|');const e=(S.usage||[]).find(x=>x.id===id);
       confirmBox('刪除這筆使用紀錄？',`${e.at}・${e.name}・${devText(e)}`,'刪除',async()=>{try{await S.db.arr('usage/'+uid,'entries',{id,remove:true});toast('已刪除')}catch(x){toast('刪除失敗，請重試')}})};
   }
