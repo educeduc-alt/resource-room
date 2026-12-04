@@ -838,22 +838,29 @@ V.supplylog={
     ['sl-q','sl-m'].forEach(id=>$('#'+id).addEventListener('input',()=>this.paint()));
     $('#sl-add').onclick=()=>supplyWalkIn();
     $('#sl-export').onclick=()=>{const r=this.rows(true);saveFile(`教材耗材領用_${today()}.xlsx`,xlsxBlob([['領用紀錄',[['日期','學號','姓名','系級','領用項目','數量','狀態','經手老師','發放時間'],...r.flatMap(e=>(e.items||[]).map(x=>[e.date,e.no,e.name,e.dept,x.name,x.qty,SUP_ST[e.status]?.[0]||e.status,e.givenBy||'',e.givenAt||'']))],[11,12,10,14,18,6,10,12,17]]]))};
-    $('#sl-body').onclick=e=>{const d=e.target.dataset;if(d.give)supplyGive(d.give);if(d.del){const x=S.supplies.find(y=>y.id===d.del);if(x)confirmBox('刪除這筆領用？',`${x.name}・${supText(x)}`,'刪除',async()=>{await S.db.arr('supplies/'+x.uid,'entries',{id:x.id,remove:true});toast('已刪除')})}}},
+    $('#sl-body').onclick=e=>{const d=e.target.dataset;if(d.give)supplyGive(d.give);if(d.edit)supplyEdit(d.edit);if(d.del){const x=S.supplies.find(y=>y.id===d.del);if(x)confirmBox('刪除這筆領用？',`${x.name}・${supText(x)}`,'刪除',async()=>{await S.db.arr('supplies/'+x.uid,'entries',{id:x.id,remove:true});toast('已刪除')})}}},
   rows(all){const q=$('#sl-q').value.trim().toLowerCase(),m=$('#sl-m').value;
     return S.supplies.filter(e=>(all||S.slTab==='all'||e.status==='pending')&&(!m||(e.date||'').startsWith(m))&&(!q||[e.no,e.name,e.dept,supText(e)].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.at<b.at?-1:1)},
   paint(){$$('#sl-tab a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.t===S.slTab));
     if(!S.got.supplies){$('#sl-body').innerHTML='<p class="note">載入中…</p>';return}
     const r=this.rows(),pend=S.supplies.filter(e=>e.status==='pending').length;$('#sl-tab a[data-t=pending]').textContent=`待發放（${pend}）`;
     if(!r.length){$('#sl-body').innerHTML=`<div class="empty">${S.slTab==='pending'?'目前沒有待發放的申請。':'沒有符合的紀錄。'}</div>`;return}
-    const row=e=>(e.items||[]).map((x,i)=>`<tr>${i===0?`<td rowspan="${e.items.length}" class="mono">${h((e.date||'').slice(5).replace('-','/'))}</td>`:''}<td>${h(x.name)}</td><td class="mono">${x.qty}</td>${i===0?`<td rowspan="${e.items.length}">${h(e.name)}</td><td rowspan="${e.items.length}">${e.status==='given'?`<span class="stamp">${h(e.givenBy||'')}</span>`:e.status==='pending'?`<button class="small primary" data-give="${h(e.id)}">發放</button>`:h(SUP_ST[e.status]?.[0]||'')}</td><td rowspan="${e.items.length}"><button class="small" data-del="${h(e.id)}" aria-label="刪除">刪除</button></td>`:''}</tr>`).join('');
-    const by={};r.forEach(e=>{const k=(e.no||'')+'|'+e.name;(by[k]=by[k]||[]).push(e)});
-    $('#sl-body').innerHTML=Object.values(by).map(l=>{const e=l[l.length-1];return `<article class="card"><div class="spread"><h3><span class="mono">${h(e.no||'')}</span>　${h(e.name)}</h3><span class="meta">${h(e.dept||'')}${e.phone?`・${h(e.phone)}`:''}</span></div>
+    const row=e=>(e.items||[]).map((x,i)=>`<tr>${i===0?`<td rowspan="${e.items.length}" class="mono">${e.date?h(e.date.slice(0,4)+'/'+e.date.slice(5).replace('-','/')):'—'}${e.note?`<br><span class="meta" style="font-family:inherit">${h(e.note)}</span>`:''}</td>`:''}<td>${h(x.name)}</td><td class="mono">${x.qty}</td>${i===0?`<td rowspan="${e.items.length}">${h(e.name)}</td><td rowspan="${e.items.length}">${e.status==='given'?`<span class="stamp">${h(e.givenBy||'')}</span>`:e.status==='pending'?`<button class="small primary" data-give="${h(e.id)}">發放</button>`:h(SUP_ST[e.status]?.[0]||'')}</td><td rowspan="${e.items.length}"><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="small" data-edit="${h(e.id)}">修改</button><button class="small" data-del="${h(e.id)}" aria-label="刪除">刪除</button></span></td>`:''}</tr>`).join('');
+    const by={};r.forEach(e=>{const k=e.no==='資源教室'?e.no:(e.no||'')+'|'+e.name;(by[k]=by[k]||[]).push(e)});
+    $('#sl-body').innerHTML=Object.values(by).map(l=>{const e=l[l.length-1];return `<article class="card"><div class="spread"><h3>${e.no==='資源教室'?'資源教室（教職員領用）':`<span class="mono">${h(e.no||'')}</span>　${h(e.name)}`}</h3><span class="meta">${h(e.dept||'')}${e.phone?`・${h(e.phone)}`:''}</span></div>
 <div class="tablewrap"><table><thead><tr><th>日期</th><th>領用項目</th><th>數量</th><th>學生簽名</th><th>老師簽章</th><th></th></tr></thead><tbody>${l.map(row).join('')}</tbody></table></div></article>`}).join('')}
 };
 function supplyGive(id){const x=S.supplies.find(y=>y.id===id);if(!x)return;
   openModal(`<h2 style="margin:0">發放給 ${h(x.name)}</h2><p style="margin:0">${h(supText(x))}</p><label class="f">經手老師（簽章）<input id="sg-by" value="${h(sess.get('rr-staff')||'')}" placeholder="例：林雨欣"></label><p class="err" id="sg-err"></p><div class="row"><button class="primary" id="sg-ok">確認發放</button><button data-close>取消</button></div>`,m=>{
     m.querySelector('#sg-ok').onclick=async()=>{const by=$('#sg-by').value.trim();if(!by){$('#sg-err').textContent='請填寫經手老師。';return}sess.set('rr-staff',by);closeModal();
       await S.db.arr('supplies/'+x.uid,'entries',{id,patch:{status:'given',givenBy:by,givenAt:nowStr()}});toast('已發放')}})}
+function supplyEdit(id){const x=S.supplies.find(y=>y.id===id);if(!x)return;
+  openModal(`<h2 style="margin:0">修改領用紀錄</h2><div class="grid"><label class="f">日期<input type="date" id="se-date" value="${h(x.date||'')}"></label><label class="f">學號<input id="se-no" value="${h(x.no||'')}"></label><label class="f">姓名<input id="se-name" value="${h(x.name||'')}"></label><label class="f">經手老師<input id="se-by" value="${h(x.givenBy||'')}"></label></div>
+<label class="f">領用項目（項目*數量，用；分隔）<input id="se-items" value="${h((x.items||[]).map(i=>i.name+'*'+i.qty).join('；'))}"></label><label class="f">備註<input id="se-note" value="${h(x.note||'')}"></label>
+<p class="err" id="se-err"></p><div class="row"><button class="primary" id="se-ok">儲存</button><button data-close>取消</button></div>`,m=>{
+    m.querySelector('#se-ok').onclick=async()=>{const v=id=>$('#'+id).value.trim();const items=v('se-items').split(/[；;]/).map(t=>t.trim()).filter(Boolean).map(t=>{const [n,q]=t.split('*');return{name:n.trim(),qty:Math.max(1,parseInt(q)||1)}});
+      if(!v('se-name')||!items.length){$('#se-err').textContent='請填寫姓名與領用項目。';return}
+      const d=v('se-date');await S.db.arr('supplies/'+x.uid,'entries',{id,patch:{date:d,at:x.src==='paper'||!x.at?(d||'0000-00-00')+' 00:00':x.at,no:v('se-no').toUpperCase(),name:v('se-name'),givenBy:v('se-by')||x.givenBy||'',items,note:v('se-note')}});closeModal();toast('已修改')}})}
 function supplyWalkIn(){
   openModal(`<h2 style="margin:0">代為登記領用（現場或紙本補登）</h2><div class="grid"><label class="f">日期<input type="date" id="sw-date" value="${today()}"></label><label class="f">學號<input id="sw-no"></label><label class="f">姓名<input id="sw-name"></label><label class="f">系級<input id="sw-dept"></label></div>
 <div class="grid"><label class="f">領用項目<input id="sw-item" list="sw-items"><datalist id="sw-items">${supplyItems().map(n=>`<option value="${h(n)}">`).join('')}</datalist></label><label class="f">數量<input id="sw-qty" type="number" min="1" value="1"></label><label class="f">經手老師<input id="sw-by" value="${h(sess.get('rr-staff')||'')}"></label></div>
@@ -1452,6 +1459,77 @@ async function importPaper(){
   S.config={...cfg,eventDays:ev,examWeeks:ex,paperImport:'115-1'};await db.doc('config/site').set(S.config);
   toast(`已補登紙本借用表：${writes.length} 筆（含每週固定時段），並加入假日與考試週`);
 }
+/* 一次性：補登紙本「教材耗材申請單」。格式：日期|學號|姓名|項目*數量;…|經手老師|備註（Y＝紙本未寫年份，依最近日期推定；N＝姓名字跡待確認；D＝日期看不清楚） */
+const SUP_PAPER_1=`2026-10-07|H113P076|陳柏誌|立可帶*1|張家銘|YD
+2026-09-06|U113Y005|巫語涵|L型資料夾*1|劉曉臻|YN
+|U113H012|王詠蓁|立可帶*1;立可帶補充帶*1|林雨欣|DN
+|U113H012|王詠蓁|資料夾*1|廖梅青|DN
+2026-02-26|U1149211|李煥鈞|立可帶*1|陳微姍|Y
+|U113B002|郭宇恆|立可帶*1|林雨欣|DN
+2026-10-06|U1152109|廖唯辰|資料夾*1|陳微姍|Y
+2024-09-17|U112H226|許茜雅|立可帶*1;立可帶補充帶*1;筆記本*1;全彩標籤紙*1;捲線器*1;便條紙*1;考試用2B鉛筆*1;考試用透明筆袋*1|林雨欣|Y
+2025-09-12|U112H226|許茜雅|捲線器*1;便條紙*1;全彩標籤紙*1;立可帶*1;立可帶補充帶*1|張家銘|
+2025-09-12|U112H226|許茜雅|原子筆*2;橡皮擦*1;自動鉛筆*1;考試用透明筆袋*1;考試用2B鉛筆*1;線圈筆記本*1;L型資料夾*2|張家銘|
+2026-02-26|U112H226|魏品妍|捲線器*1;便條紙*1;全彩標籤紙*1;立可帶*1;立可帶補充帶*1;原子筆*2;橡皮擦*1;自動鉛筆*1;考試用透明筆袋*1;考試用2B鉛筆*1|林雨欣|
+2026-02-24|U112H226|魏品妍|線圈筆記本*1;L型資料夾*2|林雨欣|D
+2026-09-22|U112H226|魏品妍|捲線器*1|林雨欣|
+2026-09-22|U112H226|魏品妍|便條紙*1;全彩標籤紙*1;立可帶補充帶*1;原子筆*2;橡皮擦*1;自動鉛筆*1;考試用透明筆袋*1;考試用2B鉛筆*1;線圈筆記本*1;L型資料夾*2|張家銘|
+|H111P335|徐崇皓|L型資料夾*1|蓋佳瑩|D
+2026-09-06|H111P335|徐崇皓|資料夾*1||Y
+|S1121130|蘇家鋒|L型資料夾*1|劉曉臻|D
+2026-10-21|U1101208|盧楷昕|證明書*1|陳微姍|YN
+2026-09-11|U112Y110|古姿瑜|L型資料夾*1|劉曉臻|YN
+2026-10-28|U1119363|鍾佳陵|原子筆*1|陳微姍|Y
+2026-09-20|U1122206|陳俐羽|資料夾*1||Y
+|U1122206|陳俐羽|立可帶*1|陳微姍|D
+2026-09-15|U1142109|黃翊謙|原子筆*1;立可帶*1;資料夾*1|陳微姍|YN
+|H1119217|陳香蘂|立可帶*1|陳微姍|D
+2026-08-31|U1102103|傅曦|資料夾*1|陳微姍|Y
+2022-10-02|U1102103|傅曦|立可帶*1|陳微姍|
+2025-05-20|U110H101|周宏昌|立可帶*1|陳微姍|
+2026-03-13|H1119159|陳棋宏|資料夾*1||Y
+2026-09-12|U1132009|陳建勛|L型資料夾*1|陳微姍|YN
+2026-03-04|H1132018|吳其諺|立可帶*1|陳微姍|Y
+2026-02-20|U1082203|李孟儒|立可帶*1|陳微姍|YN
+2026-09-15|H1139026|賴宜萱|立可帶*1|陳微姍|YN
+2026-09-14|U110P150|林昱伶|小筆記本*1|廖梅青|YN
+2026-10-02|U1142112|賴禹承|資料夾*1|陳微姍|D
+2026-09-11|H111R112|甯泊言|資料夾*1|廖梅青|YN
+2026-09-14|U1143102|張永捷|資料夾*2||YN
+2026-09-11|U1090210|何東芳|立可帶*1;立可帶補充帶*1|林雨欣|Y
+2026-09-15|U1090210|何東芳|L型資料夾*1|林雨欣|Y
+2026-09-30|H1149137|鄭謙和|考試用透明筆袋*1|陳微姍|Y
+2026-08-15|T111T113|黃思穎|L型資料夾*1|廖梅青|Y
+2026-09-15|U1119362|郭南廷|立可帶*1|陳微姍|YN
+2026-04-03|U1112104|許書浩|原子筆*1|陳微姍|YDN
+2026-06-02|H112P121|王冠霖|立可帶補充帶*1|廖梅青|YN
+2026-07-08|H112P121|王冠霖|立可帶補充帶*1|張家銘|YN
+2026-02-27|U1122203|林晨光|修正帶補充包*1||YN
+2023-10-07|資源教室|林雨欣|立可帶*1|張家銘|YD
+2023-10-26|資源教室|張家銘|立可帶*1;立可帶補充帶*1|張家銘|Y
+2024-07-18|資源教室|廖梅青|筆袋*2|廖梅青|Y
+2024-09-12|資源教室|林雨欣|立可帶*1|張家銘|D
+2025-03-27|資源教室|林雨欣|橡皮擦*1|張家銘|
+2025-10-13|資源教室|林雨欣|立可帶*1|張家銘|
+2025-10-20|資源教室|賴心榆|標籤貼*1|賴心榆|
+2026-02-23|資源教室|施望謙|L型資料夾*8|施望謙|
+2026-03-23|資源教室|林雨欣|修正帶替換帶*1|林雨欣|
+2026-09-30|資源教室|張家銘|立可帶*1|張家銘|`;
+async function importSupplyPaper(){
+  const db=S.db,cfg=((await db.collection('config').get()).docs.find(d=>d.id==='site')||{data:()=>({})}).data();
+  if(cfg.supplyImport==='p1')return;
+  const cur={};(await db.collection('supplies').get()).docs.forEach(d=>cur[d.id]=d.data());
+  const NOTE={Y:'紙本未寫年份',N:'姓名字跡待確認',D:'日期看不清楚'},add={};
+  for(const [i,l] of SUP_PAPER_1.split('\n').entries()){const [date,no,name,its,by,fl]=l.split('|');
+    const uid='u'+await sha((no==='資源教室'?'資源教室':no)+'|'),id=`spp1-${i+1}`;
+    if((cur[uid]?.entries||[]).some(e=>e.id===id))continue;
+    (add[uid]=add[uid]||[]).push({id,at:(date||'0000-00-00')+' 00:00',date,no,name,dept:no==='資源教室'?'教職員':'',items:its.split(';').map(x=>{const [n,q]=x.split('*');return{name:n,qty:+q||1}}),
+      status:'given',givenBy:by||'（紙本未簽章）',givenAt:date,src:'paper',note:[...(fl||'')].map(c=>NOTE[c]).filter(Boolean).join('、')})}
+  const writes=Object.entries(add).map(([uid,list])=>['supplies/'+uid,{...(cur[uid]||{}),entries:[...((cur[uid]||{}).entries||[]),...list],updatedAt:nowStr()}]);
+  if(writes.length)await db.batch(writes);
+  S.config={...S.config,...cfg,supplyImport:'p1'};await db.doc('config/site').set(S.config);
+  toast(`已補登紙本教材耗材申請單 ${Object.values(add).flat().length} 筆`);
+}
 let adminStarted=false,adminUnsubs=[];
 function startAdmin(){
   if(adminStarted||!S.db)return;adminStarted=true;const db=S.db;
@@ -1461,7 +1539,7 @@ function startAdmin(){
   adminUnsubs.push(db.collection('usage').onSnapshot(s=>{S.usage=s.docs.flatMap(d=>(d.data().entries||[]).map(e=>({...e,uid:d.id})));done('usage')},fail('usage')));
   adminUnsubs.push(db.collection('supplies').onSnapshot(s=>{S.supplies=s.docs.flatMap(d=>(d.data().entries||[]).map(e=>({...e,uid:d.id})));done('supplies')},fail('supplies')));
   adminUnsubs.push(db.collection('surveys').onSnapshot(s=>{S.surveys=s.docs.flatMap(d=>d.data().responses||[]);done('surveys')},fail('surveys')));
-  const go=(n=0)=>{if(!S.admin)return;if(S.catalog.length)importPaper().catch(e=>console.warn('importPaper',e));else if(n<40)setTimeout(()=>go(n+1),500)};setTimeout(go,800);
+  const go=(n=0)=>{if(!S.admin)return;if(S.catalog.length)importPaper().then(importSupplyPaper).catch(e=>console.warn('importPaper',e));else if(n<40)setTimeout(()=>go(n+1),500)};setTimeout(go,800);
 }
 
 /* ---------- Google 試算表資料庫（GitHub Pages 正式版） ---------- */
