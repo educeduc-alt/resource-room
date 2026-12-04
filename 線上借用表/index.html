@@ -38,7 +38,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:0;scrollbar-width:thin}
 nav.tabs a{flex:none;padding:10px 14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;font-weight:700;white-space:nowrap;border-radius:8px 8px 0 0}
 nav.tabs a[aria-current="page"]{color:var(--accent);border-color:var(--accent)}
-nav.tabs a:nth-child(2){color:var(--action)}
+nav.tabs a:nth-child(2){color:#2E6F65}
 nav.tabs a:nth-child(3){color:var(--blue)}
 nav.tabs .sep{flex:none;align-self:center;width:1px;height:20px;background:var(--line);margin:0 6px}
 nav.tabs .grp{flex:none;align-self:center;font-size:.72rem;letter-spacing:.08em;color:var(--muted);padding:0 4px}
@@ -132,19 +132,23 @@ a.btn.primary{background:var(--action);border-color:var(--action);color:#fff;box
 .seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--surface);margin-bottom:14px}
 .seg a{padding:7px 16px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:500}
 .seg a[aria-current]{background:var(--accent);color:var(--accent-fg)}
-.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:10px}
-.pickcard{display:flex;flex-direction:column;gap:10px;padding:26px;border:1px solid var(--line);border-top:6px solid var(--action);border-radius:16px;background:var(--action-soft);color:var(--fg);text-decoration:none;min-width:0;box-shadow:0 8px 24px rgba(23,49,47,.08);transition:transform .18s ease,box-shadow .18s ease}
-.pickcard:nth-child(2){border-top-color:var(--blue);background:var(--blue-soft)}
-.pickcard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 12px 28px rgba(23,49,47,.12)}
-.pickcard b{font-size:1.3rem}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.pgroups{display:grid;grid-template-columns:5fr 2fr 2fr;gap:20px;margin-top:10px;align-items:stretch}
+@media (max-width:900px){.pgroups{grid-template-columns:1fr}}
+.pgroup{display:flex;flex-direction:column;gap:8px;--c:#2B6CB0;--cbg:var(--surface)}
+.pgroup.use{--c:#2E6F65}.pgroup.supply{--c:#D97706;--cbg:color-mix(in srgb,#D97706 7%,var(--surface))}
+.pgroup .glabel{margin:0;font-size:.95rem;font-weight:700;color:var(--c);display:flex;align-items:center;gap:8px}
+.pgroup .glabel::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.pgroup .pick{flex:1}
+.pgroup.borrow .pick{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.pickcard{display:flex;flex-direction:column;gap:14px;padding:24px;border:1px solid #E2E8F0;border-top:5px solid var(--c,#2E6F65);border-radius:14px;background:var(--cbg,var(--surface));color:var(--fg);text-decoration:none;min-width:0;box-shadow:0 6px 18px rgba(23,49,47,.06);transition:transform .18s ease,box-shadow .18s ease}
+.pickcard:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(23,49,47,.12)}
+.pickcard b{font-size:1.25rem}
 .pickcard span{color:var(--muted)}
-.pickcard .go{color:var(--action);font-weight:700;margin-top:auto;font-size:1.05rem}
-.pickcard:nth-child(2) .go{color:var(--blue)}
-.pickcard:nth-child(3){border-top-color:var(--accent);background:var(--accent-soft)}.pickcard:nth-child(3) .go{color:var(--accent)}
-.pickcard .eyebrow{color:var(--action)}
-.pickcard:nth-child(2) .eyebrow{color:var(--blue)}
-details.inv{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px 16px;margin:0 0 16px}
-details.inv summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.pickcard .go{white-space:nowrap;align-self:flex-start;margin-top:auto;background:var(--c,#2E6F65);color:#fff;font-weight:700;padding:9px 18px;border-radius:999px;font-size:1rem}
+.pickcard .eyebrow{color:var(--c,#2E6F65)}
+details.inv{border:1px solid color-mix(in srgb,#2E6F65 25%,var(--line));border-radius:var(--r);background:color-mix(in srgb,#10B981 8%,var(--surface));padding:12px 16px;margin:0 0 16px}
+details.inv summary{cursor:pointer;font-weight:700;color:#065F46}
 .survey-state{border-radius:8px;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
 .survey-state.done{background:var(--ok-soft);color:var(--ok);flex-direction:row;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 .survey-state.todo{background:var(--warn-soft);border:1px solid var(--warn)}
@@ -414,11 +418,14 @@ const examNote=mon=>{const e=[0,1,2,3,4].map(i=>examOn(addDays(mon,i))).find(Boo
 /* ===== 申請借用 ===== */
 V.apply={
   shell(){return `<div id="a-gate"></div>
-<div class="pick">
+<div class="pgroups">
+<section class="pgroup borrow"><h2 class="glabel">借用（需審核、需歸還）</h2><div class="pick">
 <a class="pickcard" href="#borrow"><b>申請借用資源教室設備</b><span class="go">我要借設備 →</span></a>
-<a class="pickcard" href="#space"><b>申請借用場地</b><span class="go">我要借悅讀書房・課輔二 →</span></a>
-<a class="pickcard" href="#usage"><b>現場設備使用登記</b><span class="go">我要登記使用 →</span></a>
-<a class="pickcard" href="#supply"><b>教材耗材領用</b><span class="go">我要領文具 →</span></a>
+<a class="pickcard" href="#space"><b>申請借用場地</b><span class="go">我要借悅讀書房・課輔二 →</span></a></div></section>
+<section class="pgroup use"><h2 class="glabel">現場使用</h2><div class="pick">
+<a class="pickcard" href="#usage"><b>現場設備使用登記</b><span class="go">我要登記使用 →</span></a></div></section>
+<section class="pgroup supply"><h2 class="glabel">領用（不需歸還）</h2><div class="pick">
+<a class="pickcard" href="#supply"><b>教材耗材領用</b><span class="go">我要領文具 →</span></a></div></section>
 </div>
 <details class="inv" id="b-inv-box" style="margin-top:18px" ${S.openInv?'open':''}><summary>查看器材一覽表（資源教室目前剩餘數量與借用期限）</summary><div id="b-inv"></div></details>`},
   deps:['config','myReq','catalog'],
