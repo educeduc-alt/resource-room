@@ -178,6 +178,7 @@ details.inv summary{cursor:pointer;font-weight:700;color:#065F46}
 .sgrid td.past{background:var(--sunk)}
 .sgrid td.on{background:var(--accent)}
 .sgrid td.busy.fix{background:var(--info-soft)}
+.sgrid td.busy .who{display:block;margin-top:2px;font-size:.82em;font-weight:700;color:var(--fg);word-break:break-all}
 .sgrid td.exam,.legend i.exam{background:repeating-linear-gradient(135deg,var(--sunk) 0 5px,transparent 5px 10px);color:var(--muted);font-size:.72rem}
 .sgrid .cell.adm{color:inherit;font-weight:inherit;font-size:.78rem;padding:0 2px;white-space:nowrap}
 .sgrid td.busy .cell.adm:hover,.sgrid td.pend .cell.adm:hover{background:transparent;text-decoration:underline}
@@ -234,7 +235,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;padd
   </div>
 </header>
 <main class="wrap" id="view" tabindex="-1"><p class="note">載入中…</p></main>
-<footer class="wrap">申請借用／歸還：星期一至星期五 08:00–20:00（寒暑假依學校辦公時間調整）。資源教室內電腦 4 台、印表機、影印機、掃描機可直接使用，不需申請，使用時請到<a href="#usage">現場設備使用登記</a>登記。<span id="office"></span></footer>
+<footer class="wrap">申請借用／歸還：星期一至星期五 08:00–21:00（寒暑假依學校辦公時間調整）。資源教室內電腦 4 台、印表機、影印機、掃描機可直接使用，不需申請，使用時請到<a href="#usage">現場設備使用登記</a>登記。<span id="office"></span></footer>
 <div id="modal" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -398,7 +399,7 @@ V.rules={
     return `<article class="rules-doc"><p class="eyebrow" style="margin:0"><a href="#apply">← 回上一層</a></p><h1>${isSp?'借用場地前，先看這 6 點':'借用前，先看這 6 點'}</h1>
 <ol class="quick">${quick||`
 <li><b>誰能借用</b><span>本校<b>領有鑑輔會證明的學生</b>優先；<b>教職員</b>因業務需要也可借用。</span></li>
-<li><b>時間</b><span><b>星期一至星期五 08:00–20:00</b> 申請、領取與歸還。</span></li>
+<li><b>時間</b><span><b>星期一至星期五 08:00–21:00</b> 申請、領取與歸還（寒暑假依學校辦公時間調整）。</span></li>
 <li><b>借多久</b><span>一般器材<b>當天歸還</b>；電子翻譯機、延長線、鍵盤、耳機等<b>3 天內歸還</b>；長期借用依<b>老師核准的期限</b>；空間<b>用完即歸還</b>。</span></li>
 <li><b>怎麼領取</b><span>老師<b>審核通過</b>後，帶<b>學生證或教職員證</b>到資源教室，<b>當場清點</b>後領取。</span></li>
 <li><b>損壞賠償</b><span><b>人為疏失</b>造成損壞或遺失，需負擔<b>維修費用 70%–100%</b>，或<b>買相同規格歸還</b>。</span></li>
@@ -414,14 +415,14 @@ ${sec('貳、借用項目',['一般性器材借用：除直接於資源教室使
 '悅讀書房與課輔室之借用：需至資源教室詢問老師，該空間無人使用才得以借用，借用當日請攜帶個人證件至資源教室找工讀生或老師協助開門，使用後須至資源教室告知使用完畢並領回個人證件、填寫悅讀書房滿意度調查表。',
 '一般書籍、影片借用：借用方式請依照弘光科技大學資源教室圖書分館圖書借閱要點辦理。',
 '置物櫃借用申請：每學年度上學期開放申請，使用期限為一學年，以行動不便及無法提重物之身障生為優先（需於寒、暑假清空）。'])}
-${sec('參、借用方式',['申請借用及相關處理<b>須於資源教室辦公時間辦理</b>（寒暑假依學校辦公時間調整）。','申請借用／歸還時間為<b>星期一至星期五 08:00 至 20:00</b>，未於規定時間內不予受理。','確認申請後若因故不借用，<b>須提前通知資源教室</b>。'])}
+${sec('參、借用方式',['申請借用及相關處理<b>須於資源教室辦公時間辦理</b>（寒暑假依學校辦公時間調整）。','申請借用／歸還時間為<b>星期一至星期五 08:00 至 21:00</b>（寒暑假依學校辦公時間調整），未於規定時間內不予受理。','確認申請後若因故不借用，<b>須提前通知資源教室</b>。'])}
 ${sec('肆、借用規定',['於資源教室內使用休閒性器材時，若遇有人來訪或老師接聽電話時，請注意音量。','設備領取與歸還時，請借用者與資源教室老師依「物品借用申請單」所填寫之項目作清點與狀況檢查，一旦完成借出後，器材問題將由借用者負責。',
 '請<b>準時領取與歸還</b>，並清點數量與檢查狀況。若因人為疏失造成損壞或遺失，借用人須負擔<b>維修費用 70% 至 100%</b>，或購買相同規格器材歸還。（非人為因素除外）',
 '使用器材須聽從協助者（資源教室老師）之督導。','各項器材上若有使用不明、疑問者，應詢問資源教室老師。','借用者一旦向資源教室提出借用，即表示願接受及遵守資源教室空間器材借用之相關規定。'])}
 ${sec('伍、借用審核標準',['申請日與資源教室活動日有衝突則不予以核准。','活動內容安全考量為優先。'])}
 <section class="rule"><h2>陸、器材明細及借用辦法</h2>
 <div class="tablewrap"><table class="rtable"><thead><tr><th>項目</th><th>器材明細</th><th>可借用時間</th><th>可借用期限</th></tr></thead><tbody>
-<tr><td rowspan="2"><b>一般性器材借用</b></td><td class="wrap">筆記型電腦、投影機、平板、數位相機、攝影機、擴視機、簡報筆、放大滑鼠、錄音筆、護貝機、計算機、吹風機、裁紙刀（大／小）</td><td rowspan="2">星期一至星期五<br><span class="mono">08:00–20:00</span></td><td>當天</td></tr>
+<tr><td rowspan="2"><b>一般性器材借用</b></td><td class="wrap">筆記型電腦、投影機、平板、數位相機、攝影機、擴視機、簡報筆、放大滑鼠、錄音筆、護貝機、計算機、吹風機、裁紙刀（大／小）</td><td rowspan="2">星期一至星期五<br><span class="mono">08:00–21:00</span><br><small>（寒暑假依學校辦公時間調整）</small></td><td>當天</td></tr>
 <tr><td class="wrap">電子翻譯機、延長線、鍵盤、耳機、彩色筆、麥克筆、熱熔膠槍</td><td>3 天內</td></tr>
 <tr><td><b>休閒性器材借用</b></td><td class="wrap">1. 牌卡<br>2. 桌遊<br>3. 手眼協調訓練機（須配合家銘學長時間，以利協助架設器材）<br>4. 投影設備（限觀賞、遊戲借用）</td><td class="wrap">期中考：第 10、11 週 <span class="mono">18:00–20:00</span><br>期末考：第 19 週 <span class="mono">10:00–15:00</span></td><td>當天</td></tr>
 </tbody></table></div></section>
@@ -438,7 +439,7 @@ function spaceGrid({codes,mon,sel,who}){
     if(ev)return `<td class="${k} hol">${p==='1'&&i===0?h(ev.label):''}</td>`;
     const c=spaceBusy(x.code,d,p);
     if(who){const w=who(c,x.code,d,p);return `<td class="${k} ${c?(c.fixed?'busy fix':'busy'):w?'pend':ex?'exam':''}"><button type="button" class="cell adm" ${at}>${h(w)}</button></td>`}
-    if(c)return `<td class="${k} busy">已預約</td>`;
+    if(c){const nm=c.name||c.who||'';return `<td class="${k} busy">已預約${nm?`<small class="who">${h(nm)}</small>`:''}</td>`}
     if(d<t)return `<td class="${k} past"></td>`;
     if(ex)return `<td class="${k} exam">${p==='1'&&i===0?'資教保留':''}</td>`;
     const on=sel&&sel.code===x.code&&sel.date===d&&sel.periods.has(p);
@@ -455,8 +456,8 @@ V.apply={
   shell(){return `<div id="a-gate"></div>
 <div class="pgroups">
 <section class="pgroup borrow"><h2 class="glabel">借用（需審核、需歸還）</h2><div class="pick">
-<a class="pickcard" href="#rules-borrow"><b>申請借用資源教室設備</b><span class="go">我要借設備 →</span></a>
-<a class="pickcard" href="#rules-space"><b>申請借用場地</b><span class="go">我要借悅讀書房・課輔二 →</span></a></div></section>
+<a class="pickcard" href="#rules-borrow"><b>借用資源教室設備</b><span class="go">我要借設備 →</span></a>
+<a class="pickcard" href="#rules-space"><b>借用場地</b><span class="go">我要借悅讀書房・課輔二 →</span></a></div></section>
 <section class="pgroup use"><h2 class="glabel">現場使用</h2><div class="pick">
 <a class="pickcard" href="#usage"><b>現場設備使用登記</b><span class="go">我要登記使用 →</span></a></div></section>
 <section class="pgroup supply"><h2 class="glabel">領用（不需歸還）</h2><div class="pick">
@@ -759,10 +760,10 @@ ${fixed||entry?'':`<div class="choices compact" id="rd-rep"><label class="choice
       if(rep()){const to=$('#rd-to').value;if(to&&to<d)return err.textContent='結束日期不能早於開始日期。';
         const clash=S.calendar.find(x=>x.code===c&&x.date>=d&&(!to||x.date<=to)&&dow(x.date)===dow(d)&&!eventOn(x.date)&&pp.some(q=>calHit(x,q)))||S.fixed.find(f=>f.id!==id&&f.code===c&&+f.wd===dow(d)&&f.from<=(to||'9999')&&(!f.to||f.to>=d)&&f.periods.some(q=>pp.includes(q)));
         if(clash)return err.textContent=`和「${clash.who||allRequests().find(x=>x.id===clash.id)?.name||'已有預約'}」${clash.date?fmtDate(clash.date):'的固定時段'}衝突，請調整。`;
-        await S.db.doc('calendar/'+id).set({id,kind:'fixed',code:c,wd:dow(d),periods:pp,from:d,to:to||'',who,skip:fixed&&fixed.wd===dow(d)?(fixed.skip||[]).filter(x=>x>=d):[]})}
+        await S.db.doc('calendar/'+id).set({id,kind:'fixed',code:c,wd:dow(d),periods:pp,from:d,to:to||'',who,name:who,skip:fixed&&fixed.wd===dow(d)?(fixed.skip||[]).filter(x=>x>=d):[]})}
       else{const busy=pp.map(q=>spaceBusy(c,d,q,id)).find(Boolean);if(busy)return err.textContent=`${fmtDate(d)} 已有「${busy.who||allRequests().find(x=>x.id===busy.id)?.name||'預約'}」，請改選節次。`;
         if(eventOn(d))return err.textContent=`${fmtDate(d)} 是活動日／休假。`;
-        await S.db.doc('calendar/'+id).set({id,code:c,date:d,periods:pp,start:P(pp[0])[1],end:P(pp[pp.length-1])[2],who,src:entry?.src||'admin'})}
+        await S.db.doc('calendar/'+id).set({id,code:c,date:d,periods:pp,start:P(pp[0])[1],end:P(pp[pp.length-1])[2],who,name:who,src:entry?.src||'admin'})}
       closeModal();toast('已儲存')};
     const del=m.querySelector('#rd-del');if(del)del.onclick=()=>confirmBox(fixed?'刪除整個固定時段？':'刪除這筆預約？',fixed?'之後每週都不會再佔位。':'這個時段會變成可預約。','刪除',async()=>{await S.db.doc('calendar/'+src.id).delete();toast('已刪除')});
   });
@@ -778,24 +779,21 @@ V.usage={
 <label class="f">學制<select id="u-shift"><option>日間部</option><option ${me.shift==='夜間部'?'selected':''}>夜間部</option></select></label>
 ${deptPicker('u',false)}
 <label class="f">姓名<input id="u-name" value="${h(name)}" autocomplete="name"></label></div></fieldset>
-<fieldset><legend>使用電腦</legend><div class="choices"><label class="choice"><input type="radio" name="u-pc" value="使用"><span><b>電腦</b></span></label><label class="choice"><input type="radio" name="u-pc" value="" checked><span><b>沒有使用電腦</b></span></label></div></fieldset>
-<fieldset><legend>影印／掃描／紙張（可複選）</legend><div class="stack">
-<div class="choices"><label class="choice"><input type="checkbox" id="u-copy"><span><b>影印作業</b></span></label><label class="choice"><input type="checkbox" id="u-scan"><span><b>掃描資料</b></span></label><label class="choice"><input type="checkbox" id="u-use-paper"><span><b>使用紙張</b></span></label></div>
-<label class="f" id="u-paper-wrap" style="max-width:260px" hidden>紙張張數<input type="number" id="u-paper" min="1" max="999" inputmode="numeric" placeholder="例如：5"></label>
+<fieldset><legend>使用行為（可複選）</legend><div class="stack">
+<div class="choices"><label class="choice"><input type="checkbox" id="u-pc"><span><b>使用電腦</b></span></label><label class="choice"><input type="checkbox" id="u-copy"><span><b>影印作業</b></span></label><label class="choice"><input type="checkbox" id="u-scan"><span><b>掃描資料</b></span></label></div>
+<label class="f" style="max-width:260px">紙張張數<input type="number" id="u-paper" min="0" max="999" inputmode="numeric" placeholder="沒有可留空"></label>
 </div></fieldset>
 <p class="err" id="u-err" role="alert"></p><button class="primary" type="submit" id="u-ok">使用完成</button></form><div id="u-done" hidden></div>`},
   bind(){
-    $('#u-form').addEventListener('change',e=>{if(e.target.id==='u-use-paper'){$('#u-paper-wrap').hidden=!e.target.checked;if(e.target.checked)$('#u-paper').focus()}});
     $('#u-form').addEventListener('submit',e=>{e.preventDefault();this.submit()});
   },
   paint(){$('#u-gate').innerHTML=gateNotice()},
   async submit(){
     const err=$('#u-err');err.textContent='';const v=id=>($('#'+id).value||'').trim();
-    const e={id:newId(),at:nowStr(),date:today(),shift:v('u-shift'),dept:deptVal('u'),name:v('u-name'),pc:($('input[name=u-pc]:checked')||{}).value||'',
-      print:false,copy:$('#u-copy').checked,scan:$('#u-scan').checked,paper:$('#u-use-paper').checked?Math.max(0,parseInt(v('u-paper'))||0):0,reason:'',reasonNote:''};
+    const e={id:newId(),at:nowStr(),date:today(),shift:v('u-shift'),dept:deptVal('u'),name:v('u-name'),pc:$('#u-pc').checked?'使用':'',
+      print:false,copy:$('#u-copy').checked,scan:$('#u-scan').checked,paper:Math.max(0,parseInt(v('u-paper'))||0),reason:'',reasonNote:''};
     if(!e.dept||!e.name){err.textContent='請填寫科系與姓名。';return}
-    if($('#u-use-paper').checked&&!e.paper){err.textContent='請填寫使用的紙張張數。';return}
-    if(!e.pc&&!e.copy&&!e.scan&&!e.paper){err.textContent='請選擇使用的電腦，或勾選影印、掃描、使用紙張其中一項。';return}
+    if(!e.pc&&!e.copy&&!e.scan&&!e.paper){err.textContent='請勾選至少一項使用行為（使用電腦、影印作業、掃描資料），或填寫紙張張數。';return}
     if(!S.uid)S.uid=anonUid();
     $('#u-ok').disabled=true;
     try{
@@ -945,11 +943,11 @@ V.item={
     if(!x){$('#it-box').innerHTML=S.got.catalog?`<div class="empty">找不到代碼 <span class="mono">${h(code)}</span> 的器材。<br><a href="#items">查看器材一覽表</a></div>`:'<p class="note">載入中…</p>';return}
     const left=(x.qty||0)-(x.out||0);
     const upcoming=S.calendar.filter(c=>c.code===x.code&&c.date>=today()).sort((a,b)=>(a.date+a.start)<(b.date+b.start)?-1:1).slice(0,10);
-    const rule=x.cat==='general'?'當天歸還':x.cat==='general3'?'3 天內歸還':x.cat==='leisure'?'當天歸還，限期中考第 10、11 週 18:00–20:00、期末考第 19 週 10:00–15:00':'週一至週五 08:00–20:00，該空間無人使用時才可借用';
+    const rule=x.cat==='general'?'當天歸還':x.cat==='general3'?'3 天內歸還':x.cat==='leisure'?'當天歸還，限期中考第 10、11 週 18:00–20:00、期末考第 19 週 10:00–15:00':'週一至週五 08:00–21:00（寒暑假依學校辦公時間調整），該空間無人使用時才可借用';
     $('#it-box').innerHTML=`<p class="mono" style="color:var(--muted);margin:0">${h(x.code)}・${h(CATS[x.cat]||'')}</p><h1>${h(x.name)}</h1>
 <div class="tally"><div><b>${x.cat==='space'?(x.out>0?'使用中':'可預約'):left}</b><span>${x.cat==='space'?'目前狀態':'資源教室目前還剩（件）'}</span></div><div><b style="font-size:1rem;line-height:1.5">${rule}</b><span>借用期限</span></div></div>
 ${x.note?`<p class="note">${h(x.note)}</p>`:''}
-${x.cat==='space'||x.cat==='leisure'?`<h2>近期已預約時段</h2>${upcoming.length?`<div class="list">${upcoming.map(c=>`<div class="card" style="flex-direction:row;justify-content:space-between"><span>${fmtDate(c.date)}</span><span class="mono">${c.start}–${c.end}</span></div>`).join('')}</div>`:'<p class="empty">近期沒有人預約。</p>'}`:''}
+${x.cat==='space'||x.cat==='leisure'?`<h2>近期已預約時段</h2>${upcoming.length?`<div class="list">${upcoming.map(c=>`<div class="card" style="flex-direction:row;justify-content:space-between"><span>${fmtDate(c.date)}${c.name||c.who?`・${h(c.name||c.who)}`:''}</span><span class="mono">${c.start}–${c.end}</span></div>`).join('')}</div>`:'<p class="empty">近期沒有人預約。</p>'}`:''}
 <div class="row" style="margin-top:18px"><button class="primary" id="it-apply">申請借用這${x.cat==='space'?'個空間':'項器材'}</button><a href="#survey">使用後填寫滿意度問卷</a></div>`;
     $('#it-apply').onclick=()=>{S.preselect=x.code;location.hash=x.cat==='space'?'space':'borrow'};
   }
@@ -1123,7 +1121,7 @@ ${release.length?`<section class="wb"><h2>已取消但仍占用時段</h2><div c
   async decide(r,status,quiet){
     try{
       await editReq(r.uid,r.id,{status,reviewNote:S.notes[r.id]||'',reviewedAt:nowStr()});
-      if(status==='approved'&&(r.type==='space'||r.type==='leisure'))await S.db.doc('calendar/'+r.id).set({id:r.id,code:r.code,date:r.date,start:r.start,end:r.end,periods:r.periods||null});
+      if(status==='approved'&&(r.type==='space'||r.type==='leisure'))await S.db.doc('calendar/'+r.id).set({id:r.id,code:r.code,date:r.date,start:r.start,end:r.end,periods:r.periods||null,name:r.name||''});
       if(status!=='approved'&&S.calendar.some(c=>c.id===r.id))await S.db.doc('calendar/'+r.id).delete();
       delete S.notes[r.id];if(!quiet)toast(status==='approved'?'已同意，申請人會在「學生/職員申請」看到結果':status==='rejected'?'已標記為不同意':'已取消');
     }catch(e){toast('更新失敗，請重試')}
@@ -1524,9 +1522,9 @@ async function importPaper(){
   const have=new Set((await db.collection('calendar').get()).docs.map(d=>d.id)),P=x=>PERIODS[pIdx(x)],writes=[];
   const D=PAPER_115_1;
   D.fixed.split('\n').forEach((l,i)=>{const [wd,r,ps,who,from,to,skip]=l.split('|'),id=`pf1151-${i+1}`;if(have.has(id))return;
-    writes.push(['calendar/'+id,{id,kind:'fixed',code:room[r],wd:+wd,periods:ps.split(','),from,to,who,skip:skip?skip.split(','):[],src:'paper'}])});
+    writes.push(['calendar/'+id,{id,kind:'fixed',code:room[r],wd:+wd,periods:ps.split(','),from,to,who,name:who,skip:skip?skip.split(','):[],src:'paper'}])});
   D.once.split('\n').forEach(l=>{const [date,r,ps,who0]=l.split('|'),pp=ps.split(','),id=`pp${date.replace(/-/g,'')}-${room[r]}-${pp[0]==='午'?'N':pp[0]}`;if(have.has(id))return;
-    writes.push(['calendar/'+id,{id,code:room[r],date,periods:pp,start:P(pp[0])[1],end:P(pp[pp.length-1])[2],who:who0==='?'?'紙本手寫（字跡待確認）':who0,src:'paper'}])});
+    writes.push(['calendar/'+id,{id,code:room[r],date,periods:pp,start:P(pp[0])[1],end:P(pp[pp.length-1])[2],who:who0==='?'?'紙本手寫（字跡待確認）':who0,name:who0==='?'?'':who0,src:'paper'}])});
   const ev=[...(cfg.eventDays||[])];D.hol.forEach(([date,label])=>{if(!ev.some(e=>e.date===date))ev.push({date,label})});ev.sort((a,b)=>a.date<b.date?-1:1);
   const ex=[...(cfg.examWeeks||[])];D.exam.forEach(([from,to,label])=>{if(!ex.some(e=>e.from<=to&&e.to>=from))ex.push({from,to,label})});ex.sort((a,b)=>a.from<b.from?-1:1);
   if(writes.length)await db.batch(writes);
@@ -1613,10 +1611,18 @@ async function importSupplyPaper(){
   toast(`已補登紙本教材耗材申請單 ${Object.values(add).flat().length} 筆`);
 }
 let adminStarted=false,adminUnsubs=[];
+/* 已預約時段要讓學生看到借用人：舊的預約補上 name 欄位（老師登入時自動做一次） */
+let calNamesDone=false;
+async function backfillCalNames(){
+  if(calNamesDone||!S.admin||!S.got.calendar||!S.got.allReq)return;calNamesDone=true;
+  const all=allRequests(),todo=[...S.calendar,...(S.fixed||[])].filter(c=>c.name===undefined).map(c=>{
+    const nm=c.who&&c.who!=='紙本手寫（字跡待確認）'?c.who:(all.find(r=>r.id===c.id)||{}).name||'';return [c,nm]}).filter(([,nm])=>nm);
+  for(const [c,nm] of todo){try{await S.db.doc('calendar/'+c.id).set({...stripId(c),name:nm})}catch(e){console.warn('backfill',e)}}
+}
 function startAdmin(){
   if(adminStarted||!S.db)return;adminStarted=true;const db=S.db;
   const done=k=>{S.got[k]=true;repaint([k])},fail=k=>()=>{S.got[k]=true;repaint([k])};
-  adminUnsubs.push(db.collection('requests').onSnapshot(s=>{S.allReq=s.docs.map(d=>({id:d.id,...d.data()}));done('allReq')},fail('allReq')));
+  adminUnsubs.push(db.collection('requests').onSnapshot(s=>{S.allReq=s.docs.map(d=>({id:d.id,...d.data()}));done('allReq');backfillCalNames()},fail('allReq')));
   adminUnsubs.push(db.collection('loans').onSnapshot(s=>{S.loans=s.docs.map(d=>({id:d.id,...d.data()}));done('loans')},fail('loans')));
   adminUnsubs.push(db.collection('usage').onSnapshot(s=>{S.usage=s.docs.flatMap(d=>(d.data().entries||[]).map(e=>({...e,uid:d.id})));done('usage')},fail('usage')));
   adminUnsubs.push(db.collection('assets').onSnapshot(s=>{const d={};s.docs.forEach(x=>d[x.id]=x.data());const n=(d.meta||{}).n||0;S.assets=[];for(let i=0;i<n;i++)(d['p'+i]?.l||[]).forEach(([k,no,code,name,brand,model,loc])=>S.assets.push({k,no,code,name,brand,model,loc}));S.assetsAt=(d.meta||{}).at||'';done('assets')},()=>{}));
