@@ -778,24 +778,21 @@ V.usage={
 <label class="f">學制<select id="u-shift"><option>日間部</option><option ${me.shift==='夜間部'?'selected':''}>夜間部</option></select></label>
 ${deptPicker('u',false)}
 <label class="f">姓名<input id="u-name" value="${h(name)}" autocomplete="name"></label></div></fieldset>
-<fieldset><legend>使用電腦</legend><div class="choices"><label class="choice"><input type="radio" name="u-pc" value="使用"><span><b>電腦</b></span></label><label class="choice"><input type="radio" name="u-pc" value="" checked><span><b>沒有使用電腦</b></span></label></div></fieldset>
-<fieldset><legend>影印／掃描／紙張（可複選）</legend><div class="stack">
-<div class="choices"><label class="choice"><input type="checkbox" id="u-copy"><span><b>影印作業</b></span></label><label class="choice"><input type="checkbox" id="u-scan"><span><b>掃描資料</b></span></label><label class="choice"><input type="checkbox" id="u-use-paper"><span><b>使用紙張</b></span></label></div>
-<label class="f" id="u-paper-wrap" style="max-width:260px" hidden>紙張張數<input type="number" id="u-paper" min="1" max="999" inputmode="numeric" placeholder="例如：5"></label>
+<fieldset><legend>使用行為（可複選）</legend><div class="stack">
+<div class="choices"><label class="choice"><input type="checkbox" id="u-pc"><span><b>使用電腦</b></span></label><label class="choice"><input type="checkbox" id="u-copy"><span><b>影印作業</b></span></label><label class="choice"><input type="checkbox" id="u-scan"><span><b>掃描資料</b></span></label></div>
+<label class="f" style="max-width:260px">紙張張數<input type="number" id="u-paper" min="0" max="999" inputmode="numeric" placeholder="沒有可留空"></label>
 </div></fieldset>
 <p class="err" id="u-err" role="alert"></p><button class="primary" type="submit" id="u-ok">使用完成</button></form><div id="u-done" hidden></div>`},
   bind(){
-    $('#u-form').addEventListener('change',e=>{if(e.target.id==='u-use-paper'){$('#u-paper-wrap').hidden=!e.target.checked;if(e.target.checked)$('#u-paper').focus()}});
     $('#u-form').addEventListener('submit',e=>{e.preventDefault();this.submit()});
   },
   paint(){$('#u-gate').innerHTML=gateNotice()},
   async submit(){
     const err=$('#u-err');err.textContent='';const v=id=>($('#'+id).value||'').trim();
-    const e={id:newId(),at:nowStr(),date:today(),shift:v('u-shift'),dept:deptVal('u'),name:v('u-name'),pc:($('input[name=u-pc]:checked')||{}).value||'',
-      print:false,copy:$('#u-copy').checked,scan:$('#u-scan').checked,paper:$('#u-use-paper').checked?Math.max(0,parseInt(v('u-paper'))||0):0,reason:'',reasonNote:''};
+    const e={id:newId(),at:nowStr(),date:today(),shift:v('u-shift'),dept:deptVal('u'),name:v('u-name'),pc:$('#u-pc').checked?'使用':'',
+      print:false,copy:$('#u-copy').checked,scan:$('#u-scan').checked,paper:Math.max(0,parseInt(v('u-paper'))||0),reason:'',reasonNote:''};
     if(!e.dept||!e.name){err.textContent='請填寫科系與姓名。';return}
-    if($('#u-use-paper').checked&&!e.paper){err.textContent='請填寫使用的紙張張數。';return}
-    if(!e.pc&&!e.copy&&!e.scan&&!e.paper){err.textContent='請選擇使用的電腦，或勾選影印、掃描、使用紙張其中一項。';return}
+    if(!e.pc&&!e.copy&&!e.scan&&!e.paper){err.textContent='請勾選至少一項使用行為（使用電腦、影印作業、掃描資料），或填寫紙張張數。';return}
     if(!S.uid)S.uid=anonUid();
     $('#u-ok').disabled=true;
     try{
