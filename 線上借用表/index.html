@@ -132,7 +132,7 @@ a.btn.primary{background:var(--action);border-color:var(--action);color:#fff;box
 .seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--surface);margin-bottom:14px}
 .seg a{padding:7px 16px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:500}
 .seg a[aria-current]{background:var(--accent);color:var(--accent-fg)}
-.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:10px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:10px}
 .pickcard{display:flex;flex-direction:column;gap:10px;padding:26px;border:1px solid var(--line);border-top:6px solid var(--action);border-radius:16px;background:var(--action-soft);color:var(--fg);text-decoration:none;min-width:0;box-shadow:0 8px 24px rgba(23,49,47,.08);transition:transform .18s ease,box-shadow .18s ease}
 .pickcard:nth-child(2){border-top-color:var(--blue);background:var(--blue-soft)}
 .pickcard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 12px 28px rgba(23,49,47,.12)}
@@ -140,6 +140,7 @@ a.btn.primary{background:var(--action);border-color:var(--action);color:#fff;box
 .pickcard span{color:var(--muted)}
 .pickcard .go{color:var(--action);font-weight:700;margin-top:auto;font-size:1.05rem}
 .pickcard:nth-child(2) .go{color:var(--blue)}
+.pickcard:nth-child(3){border-top-color:var(--accent);background:var(--accent-soft)}.pickcard:nth-child(3) .go{color:var(--accent)}
 .pickcard .eyebrow{color:var(--action)}
 .pickcard:nth-child(2) .eyebrow{color:var(--blue)}
 details.inv{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px 16px;margin:0 0 16px}
@@ -309,7 +310,7 @@ const ADMIN_VIEWS=['review','records','ledger','usagelog','spaceweek','supplylog
 const isAdminView=v=>ADMIN_VIEWS.includes(v);
 let curView=null,curParam=null;
 function navHtml(){
-  const r=['borrow','usage','supply','items','item'].includes(curView)?'apply':curView==='survey'?'mine':['ledger','usagelog','spaceweek','supplylog'].includes(curView)?'records':curView==='roomstats'?'stats':curView;
+  const r=['borrow','space','usage','supply','items','item'].includes(curView)?'apply':curView==='survey'?'mine':['ledger','usagelog','spaceweek','supplylog'].includes(curView)?'records':curView==='roomstats'?'stats':curView;
   let s=STUDENT_TABS.map(([k,t])=>`<a href="#${k}" ${r===k?'aria-current="page"':''}>${t}</a>`).join('');
   if(S.admin)s+=`<span class="sep"></span><span class="grp">資源教室</span>`+ADMIN_TABS.map(([k,t])=>`<a href="#${k}" ${r===k?'aria-current="page"':''}>${t}</a>`).join('')+`<a href="#logout">登出</a>`;
   else s+=`<span class="sep"></span><a href="#login" ${r==='login'?'aria-current="page"':''}>資源教室登入</a>`;
@@ -414,9 +415,10 @@ const examNote=mon=>{const e=[0,1,2,3,4].map(i=>examOn(addDays(mon,i))).find(Boo
 V.apply={
   shell(){return `<div id="a-gate"></div>
 <div class="pick">
-<a class="pickcard" href="#borrow"><b>申請借用資源教室設備</b><span class="go">我要借設備 →</span></a>
-<a class="pickcard" href="#usage"><b>現場設備使用登記</b><span class="go">我要登記使用 →</span></a>
-<a class="pickcard" href="#supply"><b>教材耗材領用</b><span class="go">我要領文具 →</span></a>
+<a class="pickcard" href="#borrow"><b>借用設備</b><span>筆電、平板、相機等</span><span class="go">我要借設備 →</span></a>
+<a class="pickcard" href="#space"><b>借用場地</b><span>悅讀書房・課輔二</span><span class="go">我要借場地 →</span></a>
+<a class="pickcard" href="#usage"><b>現場使用登記</b><span>電腦、列印、影印、掃描</span><span class="go">我要登記使用 →</span></a>
+<a class="pickcard" href="#supply"><b>教材耗材領用</b><span>原子筆、資料夾等文具</span><span class="go">我要領文具 →</span></a>
 </div>
 <details class="inv" id="b-inv-box" style="margin-top:18px" ${S.openInv?'open':''}><summary>查看器材一覽表（資源教室目前剩餘數量與借用期限）</summary><div id="b-inv"></div></details>`},
   deps:['config','myReq','catalog'],
@@ -424,9 +426,10 @@ V.apply={
 };
 V.borrow={
   deps:['catalog','config','calendar'],
-  shell(){
-    return `<h1>申請借用資源教室設備</h1>
-<p class="lede"><b>老師審核通過後，使用當日請攜帶學生證或教職員證領取。</b></p>
+  shell(){const sp=curView==='space';
+    return `${sp?`<h1>借用場地（悅讀書房・課輔二）</h1>
+<p class="lede"><b>在週表點選要借的日期與節次，老師審核通過後，使用當天到資源教室由工讀生或老師協助開門。</b></p>`:`<h1>借用資源教室設備</h1>
+<p class="lede"><b>老師審核通過後，使用當日請攜帶學生證或教職員證領取。</b></p>`}
 <div id="a-gate"></div>
 <form id="apply-form" novalidate>
 <fieldset id="a-who"><legend>申請人資料</legend><div class="grid">
@@ -436,8 +439,8 @@ V.borrow={
 <label class="f">系級／單位<input id="a-dept" autocomplete="off" placeholder="例：幼保系二甲"></label>
 <label class="f">聯絡電話<input id="a-phone" type="tel" autocomplete="off"></label>
 </div></fieldset>
-<fieldset><legend>借用類別</legend><div class="choices compact" id="a-types">
-${[['item','一般性器材'],['leisure','休閒性器材'],['space','空間借用'],['long','長期借用']].map(([k,t],i)=>`<label class="choice"><input type="radio" name="a-type" id="a-type-${k}" value="${k}" ${i===0?'checked':''}><span><b>${t}</b></span></label>`).join('')}
+<fieldset ${sp?'hidden':''}><legend>借用類別</legend><div class="choices compact" id="a-types">
+${(sp?[['space','空間借用']]:[['item','一般性器材'],['leisure','休閒性器材'],['long','長期借用']]).map(([k,t],i)=>`<label class="choice"><input type="radio" name="a-type" id="a-type-${k}" value="${k}" ${i===0?'checked':''}><span><b>${t}</b></span></label>`).join('')}
 </div></fieldset>
 <div id="a-when"></div>
 <fieldset><legend>用途說明 <small style="font-weight:400;color:var(--muted)">選填，長期借用必填</small></legend>
@@ -450,7 +453,7 @@ ${[['item','一般性器材'],['leisure','休閒性器材'],['space','空間借�
   },
   bind(){
     const roleSync=()=>{const staff=$('#a-role').value==='教職員';$('#a-no-wrap').hidden=staff};$('#a-role').addEventListener('change',roleSync);roleSync();
-    if(S.preselect){const it=item(S.preselect);if(it){const t=it.cat==='leisure'?'leisure':it.cat==='space'?'space':'item';$('#a-type-'+t).checked=true}}
+    if(S.preselect){const it=item(S.preselect);if(it){if((it.cat==='space')!==(curView==='space')){location.replace(it.cat==='space'?'#space':'#borrow');return}const t=it.cat==='leisure'?'leisure':it.cat==='space'?'space':'item';$('#a-type-'+t).checked=true}}
     $('#a-types').addEventListener('change',()=>{S.preselect=null;this.detail(true)});
     $('#apply-form').addEventListener('submit',e=>{e.preventDefault();this.submit()});
     $('#apply-form').addEventListener('change',e=>{if(this.type()==='space'&&e.target.name==='a-code'){if(S.spSel&&S.spSel.code!==e.target.value)S.spSel=null;this.spPaint()}if(['a-date','a-code','a-start','a-end'].includes(e.target.id)||e.target.name==='a-code')this.slots()});
@@ -596,6 +599,7 @@ ${[['item','一般性器材'],['leisure','休閒性器材'],['space','空間借�
 const needSurvey=r=>r.status==='returned'&&r.role!=='教職員'&&!r.surveyed;
 const surveyTarget=r=>r.type==='space'?(item(r.code)?.name||'悅讀書房'):r.type==='leisure'?'休閒性器材':'資源教室器材借用';
 function pendingSurveyNote(){const n=S.myReq.filter(needSurvey).length;return n?`<div class="note warn"><b>你有 ${n} 筆借用已歸還、尚未填寫滿意度問卷。</b>${curView==='mine'?'請在下方對應的借用紀錄填寫':'請到<a href="#mine">學生/職員申請</a>填寫'}，填完後才能送出新的申請。</div>`:''}
+V.space=Object.create(V.borrow);/* 場地借用：同一張表單，只開放空間 */
 V.mine={
   deps:['myReq','catalog','mySup'],
   shell(){return `<div id="m-gate"></div><div id="m-list" class="list"></div>`},
@@ -910,7 +914,7 @@ V.item={
 ${x.note?`<p class="note">${h(x.note)}</p>`:''}
 ${x.cat==='space'||x.cat==='leisure'?`<h2>近期已預約時段</h2>${upcoming.length?`<div class="list">${upcoming.map(c=>`<div class="card" style="flex-direction:row;justify-content:space-between"><span>${fmtDate(c.date)}</span><span class="mono">${c.start}–${c.end}</span></div>`).join('')}</div>`:'<p class="empty">近期沒有人預約。</p>'}`:''}
 <div class="row" style="margin-top:18px"><button class="primary" id="it-apply">申請借用這${x.cat==='space'?'個空間':'項器材'}</button><a href="#survey">使用後填寫滿意度問卷</a></div>`;
-    $('#it-apply').onclick=()=>{S.preselect=x.code;location.hash='borrow'};
+    $('#it-apply').onclick=()=>{S.preselect=x.code;location.hash=x.cat==='space'?'space':'borrow'};
   }
 };
 
