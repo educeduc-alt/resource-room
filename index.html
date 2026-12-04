@@ -505,7 +505,8 @@ tr.grp .grpmeta{font-weight:400;letter-spacing:0;color:var(--ink-soft);margin-le
 .pcount{font-size:.8rem;font-weight:400;color:var(--ink-soft)}
 .ext{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
 .ext-intro{display:flex;flex-direction:column;gap:4px;margin-bottom:12px} .ext-intro b{font-size:1.1rem;color:var(--primary)} .ext-intro span{font-size:.88rem;color:var(--ink-soft)}
-.ext-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}
+.ext-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:0 12px}
+@media (max-width:900px){ .ext-grid{grid-template-columns:repeat(3,1fr)} }
 .ext .field input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-family:inherit;font-size:.95rem}
 .ext .field label{display:block;font-size:.82rem;color:var(--ink-soft);margin:6px 0 4px}
 .ext-h{margin:16px 0 8px;font-size:1rem} .ext-h small{font-weight:400;color:var(--ink-soft);font-size:.8rem;margin-left:6px}
@@ -3936,14 +3937,13 @@ function extFormHtml(){
   return `<div class="ext">
     <div class="ext-intro"><b>外單位索取宣導品</b><span>外校參訪、合作單位需要宣導品時請填這張表，資源教室確認後會準備好，於約定時間拿取。</span></div>
     <div class="ext-grid">
-      <div class="field"><label>單位／學校名稱 *</label><input data-ex="unit" placeholder="例如：○○高中輔導室"></div>
-      <div class="field"><label>聯絡人 *</label><input data-ex="name"></div>
+      <div class="field"><label>單位／學校名稱 *</label><input data-ex="unit"></div>
+      <div class="field"><label>拿取人 *</label><input data-ex="name"></div>
       <div class="field"><label>電話 *</label><input data-ex="phone" inputmode="tel"></div>
-      <div class="field"><label>Email</label><input data-ex="email" inputmode="email"></div>
       <div class="field"><label>預計拿取時間 *</label><input data-ex="date" type="datetime-local"></div>
       <div class="field"><label>參訪／活動人數</label><input data-ex="people" inputmode="numeric"></div>
     </div>
-    <div class="field"><label>用途說明</label><input data-ex="purpose" placeholder="例如：12/10 參訪資源教室，發給學生"></div>
+    <div class="field"><label>用途說明</label><input data-ex="purpose"></div>
     <h3 class="ext-h">選擇需要的物品 <small>已選 ${extCart.size} 樣・共 ${n} 個</small></h3>
     <input type="search" class="ext-q" placeholder="🔍 搜尋物品" value="${esc(q)}">
     <div class="ext-items">${shown.map(it=>{ const v = extCart.get(it.id) || 0, src = getImg(it);
@@ -3967,7 +3967,7 @@ document.addEventListener('click', async e=>{
   const send = e.target.closest('.ext-send'); if(!send) return;
   const body = kioskEl.querySelector('.k-body'), f = {};
   body.querySelectorAll('[data-ex]').forEach(i=>f[i.dataset.ex] = i.value.trim());
-  if(!f.unit || !f.name || !f.phone || !f.date){ toast('請填寫單位、聯絡人、電話和預計拿取時間'); return; }
+  if(!f.unit || !f.name || !f.phone || !f.date){ toast('請填寫單位、拿取人、電話和預計拿取時間'); return; }
   const its = kList(), items = [...extCart].map(([id,qty])=>({id, qty, name:(its.find(x=>x.id===id)||{}).name||''}));
   send.disabled = true; send.textContent = '送出中…';
   try{
@@ -3997,7 +3997,7 @@ function renderExtAdmin(){
   const b = document.querySelector('#promoSub [data-tab=ext]'); if(b) b.innerHTML = '外單位領取' + (pend.length ? ` <span class="ext-badge">${pend.length}</span>` : '');
   const card = x => `<div class="ext-card ${x.status}">
       <div class="ext-ch"><b>${esc(x.unit)}</b><span class="ext-st ${x.status}">${EXT_ST[x.status]||x.status}</span></div>
-      <div class="ext-meta">${esc(x.name)}・${esc(x.phone)}${x.email ? '・' + esc(x.email) : ''}${x.people ? `・${esc(x.people)} 人` : ''}</div>
+      <div class="ext-meta">拿取人：${esc(x.name)}・${esc(x.phone)}${x.people ? `・${esc(x.people)} 人` : ''}</div>
       <div class="ext-meta">申請：${fmtDT(x.at)}　預計拿取：<b>${esc(x.date||'未填')}</b></div>
       ${x.purpose ? `<div class="ext-meta">用途：${esc(x.purpose)}</div>` : ''}
       <div class="ext-its">${(x.status === 'done' ? (x.pickedItems||x.items) : x.items).map(i=>`<span>${esc(i.name)} × ${i.qty}${i.from ? `<small>${i.from==='wh'?'倉':'悅'}</small>` : ''}</span>`).join('')}</div>
@@ -4023,7 +4023,7 @@ function openExtGive(x){
     <div class="hint">確認實際拿走的數量和從哪裡拿，按「確認發放」會扣庫存並記到領用紀錄。</div>
     <div class="field"><label>拿取時間</label><input type="datetime-local" id="gTime" value="${localDT(new Date())}"></div>
     <table class="ext-gt"><thead><tr><th>物品</th><th>數量</th><th>從哪裡拿</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="field"><label>備註（可留空）</label><input id="gNote" placeholder="例如：由梅青交給王老師"></div>
+    <div class="field"><label>備註（可留空）</label><input id="gNote"></div>
     <div class="actions"><button class="btn" id="gCancel">取消</button><button class="btn accent" id="gOk">確認發放</button></div>`);
   sheet.querySelector('#gCancel').onclick = closeSheet;
   sheet.querySelector('#gOk').onclick = async ()=>{

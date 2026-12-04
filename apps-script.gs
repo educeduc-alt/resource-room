@@ -94,7 +94,7 @@ function extReq_(p){
   const items = (Array.isArray(r.items) ? r.items : []).slice(0, 40)
     .map(function(x){ return {id: Number(x.id) || 0, name: t(x.name, 60), qty: Math.max(0, Math.min(9999, Math.floor(Number(x.qty) || 0)))}; })
     .filter(function(x){ return x.id && x.qty > 0; });
-  if(!t(r.unit) || !t(r.name) || !t(r.phone) || !items.length) return {ok:false, err:'請填寫單位、聯絡人、電話，並至少選一樣物品'};
+  if(!t(r.unit) || !t(r.name) || !t(r.phone) || !items.length) return {ok:false, err:'請填寫單位、拿取人、電話，並至少選一樣物品'};
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
     const s = read_();
