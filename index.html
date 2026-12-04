@@ -67,12 +67,26 @@ main{max-width:1080px;margin:0 auto;padding:16px 14px}
 #editHint:not([hidden]){display:block}
 .hdr-actions .hdr-ghost{background:rgba(255,255,255,.14);color:#fff;font-weight:400}
 .hdr-actions .hdr-ghost.bad{background:var(--accent);color:#fff}
-#panel-inv .zeronote{border:none;background:none;padding:0;margin:-2px 0 8px;font-size:.82rem;color:var(--ink-soft)}
-#panel-inv .zeronote .btn{padding:2px 10px;font-size:.8rem}
-.stats{grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
-.stat{padding:8px 12px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.stat .n{font-size:1.15rem}
-@media (max-width:760px){ .stats{grid-template-columns:repeat(2,1fr)} }
+/* 庫存總覽上方：統計列、工具列、篩選列統一高度與留白 */
+#panel-inv .stats{display:flex;gap:0;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+#panel-inv .stat{flex:1;border:none;border-radius:0;border-left:1px solid var(--line);padding:10px 14px;background:none;min-width:0}
+#panel-inv .stat:first-child{border-left:none}
+#panel-inv .stat .n{font-size:1.25rem;line-height:1.2;white-space:nowrap}
+#panel-inv .stat .l{font-size:.76rem;white-space:nowrap}
+@media (max-width:760px){ #panel-inv .stats{flex-wrap:wrap} #panel-inv .stat{flex:1 1 33%;border-top:1px solid var(--line)} }
+#panel-inv .pendbanner{padding:8px 12px!important;margin-bottom:10px;border-radius:10px}
+#panel-inv .pendbanner b{font-size:.88rem} #panel-inv .pendbanner span{font-size:.88rem;color:var(--ink)}
+#panel-inv .pendbanner > div{flex:1;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#panel-inv .pendbanner .btn{padding:5px 12px;font-size:.84rem}
+.inv-bar > *{height:42px}
+.inv-bar .btn{display:inline-flex;align-items:center;padding:0 16px}
+.inv-bar .invview{display:inline-flex;padding:3px;border-radius:12px}
+.inv-bar .invview button{padding:0 14px;height:100%;border-radius:9px;font-size:.92rem}
+.inv-bar .exwrap{height:auto}.inv-bar .exwrap > .btn{height:42px}
+.inv-filter{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.inv-filter .chipbar{margin:0}
+#panel-inv .zeronote{border:none;background:none;padding:0;margin:0;font-size:.82rem;color:var(--ink-soft)}
+.linkbtn{border:none;background:none;color:var(--primary);text-decoration:underline;cursor:pointer;font-family:inherit;font-size:inherit;padding:0 2px}
 .inv-bottom{margin:18px 0 4px;display:flex;justify-content:center}
 .toolbar input[type=search]{
   flex:1 1 200px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius);
@@ -899,7 +913,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 <!-- ================= 庫存總覽 ================= -->
 <section class="panel show" id="panel-inv">
   <div class="stbanner pendbanner" id="pendBanner" hidden>
-    <div><b>已訂購、尚未到貨</b><span></span></div>
+    <div><b>📦 已訂購、未到貨：</b><span></span></div>
     <button class="btn" id="pendOpen">到貨入庫</button>
   </div>
   <div class="stats" id="stats"></div>
@@ -924,8 +938,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
     </div>
   </div>
   <span class="hint" id="editHint" hidden style="margin:0 0 8px">編輯中：表格可直接改數字、按 ✕ 刪除；圖卡可按「✎ 編輯」或「✕ 刪除」。</span>
-  <div class="zeronote" id="zeroNote" hidden></div>
-  <div class="chipbar" id="catChips"></div>
+  <div class="inv-filter"><div class="chipbar" id="catChips"></div><div class="zeronote" id="zeroNote" hidden></div></div>
   <div class="tablewrap">
     <table id="invTable">
       <thead>
@@ -1785,11 +1798,11 @@ function renderStats(){
     totalRoom+=r; totalWh+=w; if(t<=10) low++; if(i.price) value+=i.price*t;
   }
   document.getElementById('stats').innerHTML = `
-    <div class="stat"><div class="n">${items.length}</div><div class="l">品項種類</div></div>
-    <div class="stat"><div class="n">${totalRoom.toLocaleString()}</div><div class="l">悅讀書房 總件數</div></div>
-    <div class="stat"><div class="n">${totalWh.toLocaleString()}</div><div class="l">Q棟倉庫 總件數</div></div>
-    <div class="stat warnbox"><div class="n">${low}</div><div class="l">低庫存品項 (≦10件)</div></div>
-    <div class="stat"><div class="n">$${Math.round(value).toLocaleString()}</div><div class="l">估計庫存價值（有單價者）</div></div>`;
+    <div class="stat"><div class="n">${items.length}</div><div class="l">品項</div></div>
+    <div class="stat"><div class="n">${totalRoom.toLocaleString()}</div><div class="l">悅讀書房（件）</div></div>
+    <div class="stat"><div class="n">${totalWh.toLocaleString()}</div><div class="l">Q棟倉庫（件）</div></div>
+    <div class="stat warnbox"><div class="n">${low}</div><div class="l">低庫存（≦10）</div></div>
+    <div class="stat"><div class="n">$${Math.round(value).toLocaleString()}</div><div class="l">庫存價值</div></div>`;
 }
 
 /* ============ 類別 chips ============ */
@@ -1906,7 +1919,7 @@ function renderTable(){
     if(!closed) for(const it of g.items) out.push(rowHtml(it, cols));
   }
   const nz = items.filter(it=>!it.pending && totQty(it) <= 0).length, zn = document.getElementById('zeroNote');
-  zn.hidden = !nz; zn.innerHTML = nz ? `另有 <b>${nz}</b> 項目前沒有庫存，已移到「曾製作宣導品」。<button class="btn" data-gohist>查看</button>` : '';
+  zn.hidden = !nz; zn.innerHTML = nz ? `另有 ${nz} 項沒庫存 <button class="linkbtn" data-gohist>查看</button>` : '';
   invBody.innerHTML = (out.length ? out.join('')
     : `<tr><td colspan="${cols}" style="text-align:center;color:var(--ink-soft);padding:24px">沒有符合條件的品項</td></tr>`)
     + '';
@@ -1916,7 +1929,7 @@ groupByEl.addEventListener('change', ()=>{ saveCollapse(); renderTable(); dirty.
 function renderInvCards(){
   const box = document.getElementById('invCards'), searching = qInput.value.trim() !== '', groups = currentGroups();
   const nz = items.filter(it=>!it.pending && totQty(it) <= 0).length, zn = document.getElementById('zeroNote');
-  zn.hidden = !nz; zn.innerHTML = nz ? `另有 <b>${nz}</b> 項目前沒有庫存，已移到「曾製作宣導品」。<button class="btn" data-gohist>查看</button>` : '';
+  zn.hidden = !nz; zn.innerHTML = nz ? `另有 ${nz} 項沒庫存 <button class="linkbtn" data-gohist>查看</button>` : '';
   if(!groups.length){ box.innerHTML = '<div class="k-empty">沒有符合條件的品項</div>'; return; }
   box.innerHTML = `<div class="ic-bar"><span>${groups.reduce((a,[,g])=>a+g.items.length,0)} 項</span><span class="thtools"><button type="button" data-allexp="1">全部展開</button><button type="button" data-allexp="0">全部收合</button></span></div>` +
     groups.map(([key,g])=>{
@@ -4565,7 +4578,7 @@ async function autoPatch(){
 function renderPendBanner(){
   const b = document.getElementById('pendBanner'), list = items.filter(it=>it.pending);
   b.hidden = !list.length;
-  if(list.length) b.querySelector('span').textContent = `${list.map(it=>it.name).join('、')}（共 ${list.length} 項，不會出現在庫存、前台與工讀生畫面）`;
+  if(list.length) b.querySelector('span').textContent = list.map(it=>it.name).join('、');
 }
 document.getElementById('pendOpen').onclick = ()=>{
   const list = items.filter(it=>it.pending);
