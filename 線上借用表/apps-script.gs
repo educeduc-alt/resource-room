@@ -48,10 +48,10 @@ function handle(body) {
     const st = load();
     if (req.op === 'read') {
       return out({ ok: true, rev: props.getProperty('rev') || '', results: (req.reads || []).map(r => r.kind === 'doc'
-        ? { data: canRead(r.path, admin, uid) && st.m[r.path] !== undefined ? st.m[r.path] : null }
+        ? { data: canRead(r.path, admin, uid) && st.m[r.path] !== undefined ? hide(r.path, st.m[r.path], admin) : null }
         : { docs: listCol(st, r.path, admin, uid) }) });
     }
-    if (req.op === 'get') return out({ ok: true, data: canRead(req.path, admin, uid) && st.m[req.path] !== undefined ? st.m[req.path] : null });
+    if (req.op === 'get') return out({ ok: true, data: canRead(req.path, admin, uid) && st.m[req.path] !== undefined ? hide(req.path, st.m[req.path], admin) : null });
     if (req.op === 'arr') {   // 只改陣列裡的一筆，傳送的資料量很小
       const FIELD = { requests: 'list', surveys: 'responses', usage: 'entries' };
       const root = String(req.path).split('/')[0], field = FIELD[root];
@@ -70,7 +70,7 @@ function handle(body) {
       doc[field] = arr; doc.updatedAt = req.at || '';
       if (!admin) doc = sanitize(req.path, old, doc);
       putDoc(st, req.path, doc);
-      SpreadsheetApp.flush(); rebuild(st, root); bump();
+      SpreadsheetApp.flush(); rebuild(st, root); if (root === 'requests') roomSheet(st); bump();
       return out({ ok: true });
     }
     if (write) {
@@ -90,7 +90,9 @@ function handle(body) {
         roots[w.path.split('/')[0]] = true;
       }
       SpreadsheetApp.flush();
-      Object.keys(roots).forEach(r => rebuild(st, r)); bump();
+      Object.keys(roots).forEach(r => rebuild(st, r));
+      if (roots.calendar || roots.config || roots.requests) roomSheet(st);
+      bump();
       return out({ ok: true });
     }
     return out({ ok: false, code: 'invalid_argument', message: 'unknown op' });
@@ -181,7 +183,12 @@ function delDoc(st, p) {
 function listCol(st, col, admin, uid) {
   const n = col.split('/').length + 1;
   return Object.keys(st.m).filter(k => k.indexOf(col + '/') === 0 && k.split('/').length === n && canRead(k, admin, uid)).sort()
-    .map(k => ({ id: k.split('/').pop(), data: st.m[k] }));
+    .map(k => ({ id: k.split('/').pop(), data: hide(k, st.m[k], admin) }));
+}
+/* 空間預約的借用人姓名只給老師看，學生端只會看到「已預約」 */
+function hide(p, d, admin) {
+  if (admin || !d || String(p).indexOf('calendar/') !== 0 || d.who === undefined) return d;
+  const o = Object.assign({}, d); delete o.who; return o;
 }
 function merge(t, s) {
   Object.keys(s).forEach(k => { const v = s[k];
@@ -249,4 +256,71 @@ function writeSheet(name, head, rows) {
 }
 
 /* 手動執行一次可建立所有分頁、確認權限 */
-function 初始化() { const st = load(); ['catalog', 'requests', 'loans', 'surveys', 'usage'].forEach(r => rebuild(st, r)); }
+function 初始化() { const st = load(); ['catalog', 'requests', 'loans', 'surveys', 'usage'].forEach(r => rebuild(st, r)); roomSheet(st); }
+
+/* ---------- 場地借用表（同紙本「課輔二／悅讀書房借用登記表」，每週一張） ---------- */
+const PERIODS = [['1', '08:10-09:00'], ['2', '09:10-10:00'], ['3', '10:10-11:00'], ['4', '11:05-11:55'], ['午', '11:55-12:50'], ['5', '12:50-13:40'], ['6', '13:45-14:35'], ['7', '14:40-15:30'], ['8', '15:35-16:25'], ['9', '16:35-17:25'], ['10', '17:30-18:15'], ['A', '18:20-19:05'], ['B', '19:10-19:55'], ['C', '20:00-20:45']];
+function ymd(d) { return d.toISOString().slice(0, 10); }
+function addD(s, n) { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return ymd(d); }
+function wdOf(s) { return new Date(s + 'T00:00:00Z').getUTCDay(); }
+function monOf(s) { return addD(s, -((wdOf(s) + 6) % 7)); }
+function roomSheet(st) {
+  const docs = k => Object.keys(st.m).filter(p => p.indexOf(k + '/') === 0 && p.split('/').length === 2).map(p => st.m[p]).filter(Boolean);
+  const cfg = st.m['config/site'] || {}, ev = cfg.eventDays || [], ex = cfg.examWeeks || [];
+  const rooms = docs('catalog').filter(c => c.cat === 'space').sort((a, b) => (a.sort || 0) - (b.sort || 0));
+  if (!rooms.length) return;
+  const cal = docs('calendar'), fixed = cal.filter(c => c.kind === 'fixed'), once = cal.filter(c => c.kind !== 'fixed');
+  const reqs = {}; docs('requests').forEach(d => (d.list || []).forEach(r => { reqs[r.id] = r; }));
+  const pend = Object.keys(reqs).map(k => reqs[k]).filter(r => r.status === 'pending' && r.type === 'space' && r.periods);
+  const evOn = d => ev.filter(e => e.date === d)[0], exOn = d => ex.filter(e => d >= e.from && d <= e.to)[0];
+  const today = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');
+  const dates = once.map(c => c.date).concat(fixed.map(f => f.from)).filter(Boolean).sort();
+  let from = monOf(cfg.semesterStart || dates[0] || today), to = monOf(addD(today, 28));
+  fixed.forEach(f => { if (f.to && f.to > to) to = monOf(f.to); });
+  once.forEach(c => { if (c.date > to) to = monOf(c.date); });
+  const weeks = []; for (let m = from; m <= to && weeks.length < 40; m = addD(m, 7)) weeks.push(m);
+  const W = 1 + 5 * rooms.length, H = 3 + PERIODS.length + 1, vals = [], bg = [], fc = [], bold = [];
+  const row = (v, b, f, w) => { vals.push(v); bg.push(b); fc.push(f); bold.push(w); };
+  const fill = (x, n) => Array(n).fill(x);
+  const cell = (code, d, p) => {
+    const e = evOn(d); if (e) return [p === '1' ? e.label : '', '#e5e5e5', '#b0302a'];
+    const c = once.filter(c => c.code === code && c.date === d && (c.periods || []).indexOf(p) >= 0)[0];
+    if (c) { const r = reqs[c.id]; return [c.who || (r ? r.name : '已預約'), '#dff1e6', '#17312f']; }
+    const f = fixed.filter(f => f.code === code && +f.wd === wdOf(d) && d >= f.from && (!f.to || d <= f.to) && (f.skip || []).indexOf(d) < 0 && (f.periods || []).indexOf(p) >= 0)[0];
+    if (f) return [f.who || '固定', '#dde8f5', '#24578f'];
+    const q = pend.filter(r => r.code === code && r.date === d && r.periods.indexOf(p) >= 0)[0];
+    if (q) return ['（待審）' + q.name, '#fbecd3', '#9a5b00'];
+    return ['', exOn(d) ? '#f3f0e0' : null, '#17312f'];
+  };
+  const tint = ['#ffffff', '#f6f0d8'];
+  weeks.forEach(m => {
+    const days = [0, 1, 2, 3, 4].map(i => addD(m, i)), x = days.map(exOn).filter(Boolean)[0];
+    row(['課輔二／悅讀書房借用登記表' + (x ? '（' + (x.label || '考試週') + '・資教優先保留）' : '') + (m === monOf(today) ? '　← 本週' : '')].concat(fill('', W - 1)), fill(null, W), fill(x ? '#b0302a' : '#17312f', W), fill('bold', W));
+    const hd = ['時段／日期'], rm = [''];
+    days.forEach(d => rooms.forEach((r, i) => { hd.push(i === 0 ? d.slice(5).replace('-', '/') + '（' + '日一二三四五六'[wdOf(d)] + '）' : ''); rm.push(r.name.replace('書房', '').replace('課輔室', '課輔二')); }));
+    row(hd, fill('#dcebe4', W), days.reduce((a, d) => a.concat(fill(evOn(d) ? '#b0302a' : '#17312f', rooms.length)), ['#17312f']), fill('bold', W));
+    row(rm, ['#dcebe4'].concat(days.reduce(a => a.concat(rooms.map((r, i) => i === 0 ? '#dde8f5' : '#f6f0d8')), [])), fill('#17312f', W), fill('normal', W));
+    PERIODS.forEach(pp => {
+      const v = [(pp[0] === '午' ? '午休' : pp[0]) + '  ' + pp[1]], b = [pp[0] === '午' ? '#d9d9d9' : '#f2f2f2'], f = ['#17312f'];
+      days.forEach(d => rooms.forEach((r, i) => { const c = cell(r.code, d, pp[0]); v.push(c[0]); b.push(c[1] || (pp[0] === 'C' ? '#e5e5e5' : tint[i % 2])); f.push(c[2]); }));
+      row(v, b, f, fill('normal', W));
+    });
+    row(fill('', W), fill(null, W), fill('#17312f', W), fill('normal', W));
+  });
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('場地借用表') || ss.insertSheet('場地借用表');
+  const old = sh.getMaxRows();
+  sh.getRange(1, 1, old, Math.max(W, sh.getMaxColumns())).breakApart().clear();
+  if (old < vals.length) sh.insertRowsAfter(old, vals.length - old);
+  const rg = sh.getRange(1, 1, vals.length, W);
+  rg.setValues(vals).setBackgrounds(bg).setFontColors(fc).setFontWeights(bold).setHorizontalAlignment('center').setVerticalAlignment('middle').setFontSize(10);
+  weeks.forEach((m, k) => {
+    const r0 = 1 + k * H;
+    sh.getRange(r0, 1, 1, W).merge().setHorizontalAlignment('left').setFontSize(12);
+    for (let i = 0; i < 5; i++) sh.getRange(r0 + 1, 2 + i * rooms.length, 1, rooms.length).merge();
+    sh.getRange(r0 + 1, 1, 2 + PERIODS.length, W).setBorder(true, true, true, true, true, true, '#888888', SpreadsheetApp.BorderStyle.SOLID);
+    sh.getRange(r0 + 3, 1, PERIODS.length, 1).setHorizontalAlignment('left');
+  });
+  sh.setColumnWidth(1, 130); sh.setColumnWidths(2, W - 1, 78);
+  sh.setFrozenColumns(1);
+}

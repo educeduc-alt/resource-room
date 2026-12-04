@@ -163,6 +163,11 @@ details.inv summary{cursor:pointer;font-weight:700;color:var(--accent)}
 .sgrid td.hol{background:var(--sunk);color:var(--bad);font-size:.72rem}
 .sgrid td.past{background:var(--sunk)}
 .sgrid td.on{background:var(--accent)}
+.sgrid td.busy.fix{background:var(--info-soft)}
+.sgrid td.exam,.legend i.exam{background:repeating-linear-gradient(135deg,var(--sunk) 0 5px,transparent 5px 10px);color:var(--muted);font-size:.72rem}
+.sgrid .cell.adm{color:inherit;font-weight:inherit;font-size:.78rem;padding:0 2px;white-space:nowrap}
+.sgrid td.busy .cell.adm:hover,.sgrid td.pend .cell.adm:hover{background:transparent;text-decoration:underline}
+tr.muted td{opacity:.55}
 .sgrid .cell{width:100%;height:100%;min-height:32px;border:0;border-radius:0;background:transparent;color:var(--accent-fg);font-weight:700;padding:0}
 .sgrid .cell:hover{background:var(--accent-soft)}
 .sgrid td.on .cell:hover{background:var(--accent)}
@@ -256,14 +261,18 @@ const Q=[['q1','空間環境整潔、舒適'],['q2','器材設備狀況良好'],
 const SCALE=['非常不滿意','不滿意','普通','滿意','非常滿意'];
 const SCALE_COLORS=['var(--bad)','var(--warn)','var(--line)','var(--info)','var(--ok)'];
 /* 課輔二／悅讀書房借用登記表的節次 */
-const PERIODS=[['1','08:10','09:00'],['2','09:10','10:00'],['3','10:10','11:00'],['4','11:05','11:55'],['午','11:55','12:50'],['5','12:50','13:40'],['6','13:45','14:35'],['7','14:40','15:30'],['8','15:35','16:25'],['9','16:35','17:25'],['10','17:30','18:15'],['A','18:20','19:05'],['B','19:10','19:55']];
+const PERIODS=[['1','08:10','09:00'],['2','09:10','10:00'],['3','10:10','11:00'],['4','11:05','11:55'],['午','11:55','12:50'],['5','12:50','13:40'],['6','13:45','14:35'],['7','14:40','15:30'],['8','15:35','16:25'],['9','16:35','17:25'],['10','17:30','18:15'],['A','18:20','19:05'],['B','19:10','19:55'],['C','20:00','20:45']];
 const pLabel=p=>p==='午'?'午休':`第 ${p} 節`;
 const pIdx=p=>PERIODS.findIndex(x=>x[0]===p);
 const pSort=(a,b)=>pIdx(a)-pIdx(b);
 const perText=r=>r.periods&&r.periods.length?`${r.periods.map(pLabel).join('、')}（${r.start}–${r.end}）`:(r.start?`${r.start}–${r.end}`:'');
 function calHit(c,p){const P=PERIODS[pIdx(p)];if(!P)return false;return c.periods&&c.periods.length?c.periods.includes(p):overlap(P[1],P[2],c.start,c.end)}
 const reqHit=(r,p)=>{const P=PERIODS[pIdx(p)];return r.periods&&r.periods.length?r.periods.includes(p):!!(P&&r.start&&overlap(P[1],P[2],r.start,r.end))};
-const spaceBusy=(code,date,p,except)=>S.calendar.find(c=>c.id!==except&&c.code===code&&c.date===date&&calHit(c,p));
+/* 每週固定時段（calendar 裡 kind:'fixed' 的資料），活動日自動跳過 */
+const fixedOn=(f,date)=>+f.wd===dow(date)&&date>=f.from&&(!f.to||date<=f.to)&&!(f.skip||[]).includes(date)&&!eventOn(date);
+const fixedHit=(code,date,p)=>{const f=S.fixed.find(f=>f.code===code&&(f.periods||[]).includes(p)&&fixedOn(f,date));return f?{id:'fx:'+f.id,fixed:f,who:f.who,code,date,periods:[p]}:null};
+const spaceBusy=(code,date,p,except)=>S.calendar.find(c=>c.id!==except&&c.code===code&&c.date===date&&calHit(c,p))||fixedHit(code,date,p);
+const examOn=date=>(S.config.examWeeks||[]).find(e=>date>=e.from&&date<=e.to);
 const weekMon=d=>addDays(d,-((dow(d)+6)%7));
 const thisWeek=()=>{const t=today();return weekMon([0,6].includes(dow(t))?addDays(t,2):t)};
 const spaceNames=()=>{const n=S.catalog.filter(x=>x.cat==='space').map(x=>x.name);return n.length?n:['悅讀書房','課輔室']};
@@ -278,7 +287,7 @@ const RS_PURPOSE=['團體課業討論','自習自修','課業輔導','諮商晤�
 
 /* ---------- state ---------- */
 const S={db:null,user:null,uid:null,admin:false,ready:false,noDb:false,
-  catalog:[],config:{},calendar:[],myReq:[],mySurveys:[],allReq:[],loans:[],roster:[],surveys:[],
+  catalog:[],config:{},calendar:[],fixed:[],myReq:[],mySurveys:[],allReq:[],loans:[],roster:[],surveys:[],
   got:{},notes:{},preselect:null,stale:false};
 const chipFor=st=>{const [t,c]=STATUS[st]||[st,''];return `<span class="chip ${c}">${h(t)}</span>`};
 const item=code=>S.catalog.find(c=>c.code===code);
@@ -379,20 +388,22 @@ function spaceGrid({codes,mon,sel,who}){
   const days=[0,1,2,3,4].map(i=>addDays(mon,i)),sp=codes.map(item).filter(Boolean),t=today();
   let hd=`<tr><th rowspan="${sp.length>1?2:1}" class="pcol">時段</th>${days.map(d=>`<th colspan="${sp.length}" class="day ${eventOn(d)?'hol':''}">${d.slice(5).replace('-','/')}（${WD[dow(d)]}）</th>`).join('')}</tr>`;
   if(sp.length>1)hd+=`<tr>${days.map(()=>sp.map((x,i)=>`<th class="sp s${i}">${h(x.name)}</th>`).join('')).join('')}</tr>`;
-  const body=PERIODS.map(([p,a,b])=>`<tr><th class="pcol"><b>${p==='午'?'午休':p}</b><span>${a}–${b}</span></th>${days.map(d=>{const ev=eventOn(d);return sp.map((x,i)=>{
-    const k=`s${i}${i===0?' d0':''}`;
-    if(ev)return `<td class="${k} hol">${p==='1'?h(ev.label):''}</td>`;
+  const body=PERIODS.map(([p,a,b])=>`<tr><th class="pcol"><b>${p==='午'?'午休':p}</b><span>${a}–${b}</span></th>${days.map(d=>{const ev=eventOn(d),ex=examOn(d);return sp.map((x,i)=>{
+    const k=`s${i}${i===0?' d0':''}`,at=`data-c="${h(x.code)}" data-d="${d}" data-p="${p}"`;
+    if(ev)return `<td class="${k} hol">${p==='1'&&i===0?h(ev.label):''}</td>`;
     const c=spaceBusy(x.code,d,p);
-    if(who){if(c)return `<td class="${k} busy">${h(who(c,x.code,d,p))}</td>`;const w=who(null,x.code,d,p);return `<td class="${k} ${w?'pend':''}">${h(w)}</td>`}
+    if(who){const w=who(c,x.code,d,p);return `<td class="${k} ${c?(c.fixed?'busy fix':'busy'):w?'pend':ex?'exam':''}"><button type="button" class="cell adm" ${at}>${h(w)}</button></td>`}
     if(c)return `<td class="${k} busy">已預約</td>`;
     if(d<t)return `<td class="${k} past"></td>`;
+    if(ex)return `<td class="${k} exam">${p==='1'&&i===0?'資教保留':''}</td>`;
     const on=sel&&sel.code===x.code&&sel.date===d&&sel.periods.has(p);
-    return `<td class="${k} ${on?'on':''}"><button type="button" class="cell" data-c="${h(x.code)}" data-d="${d}" data-p="${p}" aria-pressed="${on}" aria-label="${fmtDate(d)} ${h(x.name)} ${pLabel(p)}">${on?'✓':''}</button></td>`}).join('')}).join('')}</tr>`).join('');
+    return `<td class="${k} ${on?'on':''}"><button type="button" class="cell" ${at} aria-pressed="${on}" aria-label="${fmtDate(d)} ${h(x.name)} ${pLabel(p)}">${on?'✓':''}</button></td>`}).join('')}).join('')}</tr>`).join('');
   return `<div class="tablewrap sgrid"><table><thead>${hd}</thead><tbody>${body}</tbody></table></div>`;
 }
 function cellWho(c,code,d,p){const all=allRequests();
-  if(c){const r=all.find(x=>x.id===c.id);return r?r.name+(r.status==='out'?'（使用中）':''):'已預約'}
+  if(c){if(c.who)return c.who;const r=all.find(x=>x.id===c.id);return r?r.name+(r.status==='out'?'（使用中）':''):'已預約'}
   const r=all.find(x=>x.status==='pending'&&x.type==='space'&&x.code===code&&x.date===d&&reqHit(x,p));return r?`（待審）${r.name}`:''}
+const examNote=mon=>{const e=[0,1,2,3,4].map(i=>examOn(addDays(mon,i))).find(Boolean);return e?`<div class="note warn" style="margin-bottom:8px"><b>${h(e.label||'考試週')}</b>：空間由資源教室優先保留，學生暫停線上預約。</div>`:''};
 
 /* ===== 申請借用 ===== */
 V.apply={
@@ -447,7 +458,7 @@ ${[['item','一般性器材'],['leisure','休閒性器材'],['space','空間借�
   spPaint(){const g=$('#sp-grid');if(!g)return;if(!S.spWeek)S.spWeek=thisWeek();
     const sel=($('input[name=a-code]:checked')||{}).value;const codes=S.catalog.filter(x=>x.cat==='space').map(x=>x.code).filter(c=>!sel||c===sel);
     $('#sp-wk').textContent=`${fmtDate(S.spWeek)} – ${fmtDate(addDays(S.spWeek,4))}`;$('#sp-prev').disabled=S.spWeek<=thisWeek();
-    g.innerHTML=spaceGrid({codes,mon:S.spWeek,sel:S.spSel});
+    g.innerHTML=examNote(S.spWeek)+spaceGrid({codes,mon:S.spWeek,sel:S.spSel});
     const sl=S.spSel,has=sl&&sl.periods.size;$('#a-date').value=has?sl.date:'';
     $('#sp-sum').innerHTML=has?`<div class="note ok">已選：<b>${h(item(sl.code)?.name||'')}</b>・${fmtDate(sl.date)}・${[...sl.periods].sort(pSort).map(pLabel).join('、')}</div>`:'<p class="meta" style="margin:0">點選空白格子選擇節次，可以選多節，再點一次取消。灰色「已預約」表示已被借用。</p>'},
   type(){return ($('input[name=a-type]:checked')||{}).value||'item'},
@@ -537,6 +548,7 @@ ${[['item','一般性器材'],['leisure','休閒性器材'],['space','空間借�
       if(date<min)return fail('使用日期不能早於今天。');
       if(dow(date)===0||dow(date)===6)return fail('使用日期須為週一至週五。');
       if(eventOn(date))return fail('這天是資源教室活動日，不開放借用，請改選其他日期。');
+      {const ex=examOn(date);if(ex)return fail(`${ex.label||'考試週'}空間由資源教室優先保留，暫停線上預約，需要使用請洽資源教室老師。`)}
       const ps=[...sl.periods].sort(pSort),busy=ps.find(p=>spaceBusy(code,date,p));
       if(busy)return fail(`${pLabel(busy)} 已被預約，請改選其他節次。`);
       reqs=[{...base,id:newId(),code,itemName:item(code)?.name||code,date,start:PERIODS[pIdx(ps[0])][1],end:PERIODS[pIdx(ps[ps.length-1])][2],periods:ps}];
@@ -636,18 +648,71 @@ V.records={
 
 V.spaceweek={
   deps:['calendar','allReq','catalog','config'],
-  shell(){if(!S.swWeek)S.swWeek=thisWeek();return `${recSeg('spaceweek')}<div class="spread"><h1>空間借用週表</h1><button id="sw-export">匯出 Excel</button></div>
-<p class="lede">取代紙本「課輔二／悅讀書房借用登記表」。已核准的預約顯示借用人姓名，待審核的申請以淡色標示。</p>
-<div class="spread" style="margin-bottom:10px"><button class="small" id="sw-prev">‹ 上一週</button><b id="sw-wk"></b><button class="small" id="sw-next">下一週 ›</button></div>
-<div class="legend" style="margin-bottom:8px"><span><i style="background:var(--accent-soft)"></i>已核准</span><span><i style="background:var(--warn-soft)"></i>待審核</span><span><i style="background:var(--sunk)"></i>活動日／休假</span></div><div id="sw-grid"></div>`},
-  bind(){$('#sw-prev').onclick=()=>{S.swWeek=addDays(S.swWeek,-7);this.paint()};$('#sw-next').onclick=()=>{S.swWeek=addDays(S.swWeek,7);this.paint()};
+  shell(){if(!S.swWeek)S.swWeek=thisWeek();return `${recSeg('spaceweek')}<div class="spread"><h1>空間借用週表</h1><div class="row"><button id="sw-add">新增預約</button><button id="sw-export">匯出 Excel</button></div></div>
+<p class="lede">取代紙本「課輔二／悅讀書房借用登記表」。點空白格子可以直接登記（例如老師蓋章預約），點已預約的格子可以修改或取消。</p>
+<div class="spread" style="margin-bottom:10px"><button class="small" id="sw-prev">‹ 上一週</button><span class="row" style="gap:8px"><b id="sw-wk"></b><button class="small" id="sw-today">本週</button></span><button class="small" id="sw-next">下一週 ›</button></div>
+<div class="legend" style="margin-bottom:8px"><span><i style="background:var(--accent-soft)"></i>已預約</span><span><i style="background:var(--info-soft)"></i>每週固定</span><span><i style="background:var(--warn-soft)"></i>待審核</span><span><i style="background:var(--sunk)"></i>活動日／休假</span><span><i class="exam"></i>考試週・資教保留</span></div><div id="sw-grid"></div>
+<h2>每週固定時段</h2><p class="meta" style="margin-top:0">每週同一時間自動佔位，活動日自動跳過；學生端會顯示「已預約」。</p><div id="sw-fixed"></div><div class="row" style="margin-top:10px"><button id="sw-fadd">新增固定時段</button></div>`},
+  bind(){$('#sw-prev').onclick=()=>{S.swWeek=addDays(S.swWeek,-7);this.paint()};$('#sw-next').onclick=()=>{S.swWeek=addDays(S.swWeek,7);this.paint()};$('#sw-today').onclick=()=>{S.swWeek=thisWeek();this.paint()};
+    $('#sw-add').onclick=()=>roomDialog({date:[0,6].includes(dow(today()))?thisWeek():today()});
+    $('#sw-fadd').onclick=()=>roomDialog({date:[0,6].includes(dow(today()))?thisWeek():today(),weekly:true});
+    $('#sw-fixed').onclick=e=>{const id=e.target.dataset.fx;if(id){const f=S.fixed.find(x=>x.id===id);if(f)roomDialog({fixed:f})}};
+    $('#sw-grid').onclick=e=>{const b=e.target.closest('.cell.adm');if(b)roomCell(b.dataset.c,b.dataset.d,b.dataset.p)};
     $('#sw-export').onclick=()=>{const mon=S.swWeek,days=[0,1,2,3,4].map(i=>addDays(mon,i)),sp=S.catalog.filter(x=>x.cat==='space');
-      const aoa=[[`課輔二／悅讀書房借用登記表（${mon}～${days[4]}）`],['時段',...days.flatMap(d=>sp.map(x=>`${d.slice(5).replace('-','/')}（${WD[dow(d)]}）${x.name}`))],
+      const aoa=[[`課輔二／悅讀書房借用登記表（${mon}～${days[4]}）${examOn(mon)?'　'+(examOn(mon).label||'考試週')+'・資教優先保留':''}`],['時段',...days.flatMap(d=>sp.map(x=>`${d.slice(5).replace('-','/')}（${WD[dow(d)]}）${x.name}`))],
         ...PERIODS.map(([p,a,b])=>[`${p==='午'?'午休':p} ${a}-${b}`,...days.flatMap(d=>sp.map(x=>{const ev=eventOn(d);if(ev)return ev.label;return cellWho(spaceBusy(x.code,d,p)||null,x.code,d,p)}))])];
       saveFile(`空間借用週表_${mon}.xlsx`,xlsxBlob([['週表',aoa,[16,...days.flatMap(()=>sp.map(()=>14))]]]))}},
   paint(){$('#sw-wk').textContent=`${fmtDate(S.swWeek)} – ${fmtDate(addDays(S.swWeek,4))}`;
-    $('#sw-grid').innerHTML=S.catalog.length?spaceGrid({codes:S.catalog.filter(x=>x.cat==='space').map(x=>x.code),mon:S.swWeek,who:cellWho}):'<p class="note">載入中…</p>'}
+    $('#sw-grid').innerHTML=S.catalog.length?examNote(S.swWeek)+spaceGrid({codes:S.catalog.filter(x=>x.cat==='space').map(x=>x.code),mon:S.swWeek,who:cellWho}):'<p class="note">載入中…</p>';
+    const old=f=>f.to&&f.to<today()?1:0,fx=[...S.fixed].sort((a,b)=>old(a)-old(b)||a.wd-b.wd||pIdx(a.periods[0])-pIdx(b.periods[0])||a.code.localeCompare(b.code));
+    $('#sw-fixed').innerHTML=fx.length?`<div class="tablewrap"><table><thead><tr><th>星期</th><th>空間</th><th>節次</th><th>借用人</th><th>期間</th><th></th></tr></thead><tbody>${fx.map(f=>`<tr class="${f.to&&f.to<today()?'muted':''}"><td>週${WD[f.wd]}</td><td>${h(item(f.code)?.name||f.code)}</td><td>${f.periods.map(pLabel).join('、')}</td><td>${h(f.who||'')}</td><td class="mono">${f.from.slice(5)} – ${f.to?f.to.slice(5):'不限'}${(f.skip||[]).length?`<br><span class="meta">停用 ${f.skip.length} 次</span>`:''}</td><td><button class="small" data-fx="${h(f.id)}">編輯</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">尚未設定固定時段。</p>'}
 };
+/* 週表格子：空白→新增；固定→取消這次或編輯；手動登記→編輯；線上申請→到審核頁 */
+function roomCell(code,date,p){
+  const c=spaceBusy(code,date,p),nm=item(code)?.name||code,when=`${fmtDate(date)}（${WD[dow(date)]}）${pLabel(p)}`;
+  if(c&&c.fixed){const f=c.fixed;openModal(`<h2 style="margin:0">${h(f.who||'固定時段')}</h2><p style="margin:0">${h(nm)}・每週${WD[f.wd]} ${f.periods.map(pLabel).join('、')}（固定）</p>
+<div class="row"><button class="primary" id="fx-skip">只取消 ${fmtDate(date)} 這一次</button><button id="fx-edit">編輯固定時段</button><button data-close>關閉</button></div>`,m=>{
+      m.querySelector('#fx-skip').onclick=async()=>{closeModal();await S.db.doc('calendar/'+f.id).set({...stripId(f),skip:[...new Set([...(f.skip||[]),date])].sort()});toast('已取消這一次')};
+      m.querySelector('#fx-edit').onclick=()=>roomDialog({fixed:f})});return}
+  if(c&&c.who){const e=S.calendar.find(x=>x.id===c.id);if(e)return roomDialog({entry:e})}
+  if(c){const r=allRequests().find(x=>x.id===c.id);
+    openModal(`<h2 style="margin:0">${h(r?r.name:'已預約')}</h2><p style="margin:0">${h(nm)}・${when}${r?`<br>${h(r.dept||'')}・${h(STATUS[r.status]?.[0]||r.status)}`:''}</p><p class="meta" style="margin:0">這是線上申請的預約，取消或改期請到「審核與點交」處理。</p><div class="row"><a class="btn primary" href="#review" id="go-rv">前往審核與點交</a><button data-close>關閉</button></div>`,m=>{m.querySelector('#go-rv').onclick=closeModal});return}
+  const pend=allRequests().find(x=>x.status==='pending'&&x.type==='space'&&x.code===code&&x.date===date&&reqHit(x,p));
+  if(pend){openModal(`<h2 style="margin:0">待審核：${h(pend.name)}</h2><p style="margin:0">${h(nm)}・${when}</p><div class="row"><a class="btn primary" href="#review" id="go-rv">前往審核</a><button data-close>關閉</button></div>`,m=>{m.querySelector('#go-rv').onclick=closeModal});return}
+  roomDialog({code,date,p});
+}
+const stripId=o=>{const x={...o};delete x.id;return {id:o.id,...x}};
+function roomDialog({code,date,p,weekly,fixed,entry}){
+  const sp=S.catalog.filter(x=>x.cat==='space'),src=fixed||entry,isFix=!!fixed||(!entry&&weekly);
+  code=src?src.code:code||sp[0]?.code;const ps=new Set(src?src.periods||[]:p?[p]:[]);
+  const exams=(S.config.examWeeks||[]).map(e=>e.to).sort(),d0=src?(fixed?fixed.from:entry.date):date;
+  const endDef=fixed?fixed.to||'':(exams.filter(t=>t>=d0).pop()||addDays(d0,119));
+  openModal(`<h2 style="margin:0">${fixed?'編輯固定時段':entry?'編輯預約':'新增預約'}</h2>
+<div class="grid"><label class="f">借用人／用途<input id="rd-who" value="${h(src?.who||'')}" placeholder="例：施望謙老師、課輔"></label>
+<label class="f">空間<select id="rd-code">${sp.map(x=>`<option value="${h(x.code)}" ${x.code===code?'selected':''}>${h(x.name)}</option>`).join('')}</select></label></div>
+${fixed||entry?'':`<div class="choices compact" id="rd-rep"><label class="choice"><input type="radio" name="rd-rep" value="once" ${isFix?'':'checked'}><span><b>只有這次</b></span></label><label class="choice"><input type="radio" name="rd-rep" value="weekly" ${isFix?'checked':''}><span><b>每週固定</b></span></label></div>`}
+<div class="grid"><label class="f"><span id="rd-dl">${isFix?'開始日期':'日期'}</span><input type="date" id="rd-date" value="${h(d0||'')}"></label>
+<label class="f" id="rd-to-w" ${isFix?'':'hidden'}>結束日期<input type="date" id="rd-to" value="${h(endDef)}"></label></div>
+<fieldset style="margin:0"><legend>節次（可複選）</legend><div class="choices compact">${PERIODS.map(([q,a,b])=>`<label class="choice"><input type="checkbox" name="rd-p" value="${q}" ${ps.has(q)?'checked':''}><span><b>${q==='午'?'午休':q}</b> <span class="mono meta">${a}</span></span></label>`).join('')}</div></fieldset>
+<p class="err" id="rd-err"></p><div class="spread"><div class="row"><button class="primary" id="rd-ok">儲存</button><button data-close>取消</button></div>${src?`<button class="danger" id="rd-del">${fixed?'刪除整個固定時段':'刪除這筆預約'}</button>`:''}</div>`,m=>{
+    const rep=()=>fixed?true:entry?false:($('input[name=rd-rep]:checked')||{}).value==='weekly';
+    const sync=()=>{const w=rep();$('#rd-to-w').hidden=!w;$('#rd-dl').textContent=w?'開始日期':'日期'};
+    const r=m.querySelector('#rd-rep');if(r)r.onchange=sync;
+    m.querySelector('#rd-ok').onclick=async()=>{const err=$('#rd-err'),who=$('#rd-who').value.trim(),c=$('#rd-code').value,d=$('#rd-date').value,pp=$$('input[name=rd-p]:checked').map(x=>x.value).sort(pSort);
+      if(!who)return err.textContent='請填寫借用人或用途。';if(!d)return err.textContent='請選擇日期。';if(!pp.length)return err.textContent='請至少勾選一個節次。';
+      if([0,6].includes(dow(d)))return err.textContent='請選擇週一到週五。';
+      const id=src?src.id:'rm'+newId(),P=x=>PERIODS[pIdx(x)];
+      if(rep()){const to=$('#rd-to').value;if(to&&to<d)return err.textContent='結束日期不能早於開始日期。';
+        const clash=S.calendar.find(x=>x.code===c&&x.date>=d&&(!to||x.date<=to)&&dow(x.date)===dow(d)&&!eventOn(x.date)&&pp.some(q=>calHit(x,q)))||S.fixed.find(f=>f.id!==id&&f.code===c&&+f.wd===dow(d)&&f.from<=(to||'9999')&&(!f.to||f.to>=d)&&f.periods.some(q=>pp.includes(q)));
+        if(clash)return err.textContent=`和「${clash.who||allRequests().find(x=>x.id===clash.id)?.name||'已有預約'}」${clash.date?fmtDate(clash.date):'的固定時段'}衝突，請調整。`;
+        await S.db.doc('calendar/'+id).set({id,kind:'fixed',code:c,wd:dow(d),periods:pp,from:d,to:to||'',who,skip:fixed&&fixed.wd===dow(d)?(fixed.skip||[]).filter(x=>x>=d):[]})}
+      else{const busy=pp.map(q=>spaceBusy(c,d,q,id)).find(Boolean);if(busy)return err.textContent=`${fmtDate(d)} 已有「${busy.who||allRequests().find(x=>x.id===busy.id)?.name||'預約'}」，請改選節次。`;
+        if(eventOn(d))return err.textContent=`${fmtDate(d)} 是活動日／休假。`;
+        await S.db.doc('calendar/'+id).set({id,code:c,date:d,periods:pp,start:P(pp[0])[1],end:P(pp[pp.length-1])[2],who,src:entry?.src||'admin'})}
+      closeModal();toast('已儲存')};
+    const del=m.querySelector('#rd-del');if(del)del.onclick=()=>confirmBox(fixed?'刪除整個固定時段？':'刪除這筆預約？',fixed?'之後每週都不會再佔位。':'這個時段會變成可預約。','刪除',async()=>{await S.db.doc('calendar/'+src.id).delete();toast('已刪除')});
+  });
+}
 /* ===== 設備使用登記（取代紙本「資源教室設備借用登記簿」） ===== */
 const PCS=['01','02','03','04'];
 const devText=e=>[e.pc?`電腦 ${e.pc}`:'',e.print?'印表機（彩色）':'',e.copy?'影印機（黑白）':'',e.scan?'掃描資料':'',e.paper?`紙張 ${e.paper} 張`:''].filter(Boolean).join('、');
@@ -823,7 +888,8 @@ function reqFlags(r,all){
   const f=[];if(r.role==='教職員')f.push(['教職員業務需求','']);
   const ev=eventOn(r.date);if(ev)f.push([`活動日：${ev.label}`,'bad']);
   if(r.type==='leisure'&&leisureSlot(r.date)===false)f.push(['不在開放週次','warn']);
-  if(r.type==='space'||r.type==='leisure'){const c=S.calendar.find(c=>c.id!==r.id&&c.code===r.code&&c.date===r.date&&(r.periods&&r.periods.length?r.periods.some(p=>calHit(c,p)):overlap(r.start,r.end,c.start,c.end)));if(c)f.push([`時段衝突 ${c.start}–${c.end}`,'bad'])}
+  if(r.type==='space'&&r.periods&&r.periods.length){const c=r.periods.map(p=>spaceBusy(r.code,r.date,p,r.id)).find(Boolean);if(c)f.push([`時段衝突：${c.who||'已有預約'}`,'bad']);const ex=examOn(r.date);if(ex)f.push([`${ex.label||'考試週'}・資教優先`,'warn'])}
+  else if(r.type==='space'||r.type==='leisure'){const c=S.calendar.find(c=>c.id!==r.id&&c.code===r.code&&c.date===r.date&&(r.periods&&r.periods.length?r.periods.some(p=>calHit(c,p)):overlap(r.start,r.end,c.start,c.end)));if(c)f.push([`時段衝突 ${c.start}–${c.end}`,'bad'])}
   if(r.type==='item'||r.type==='long'){
     const it=item(r.code);if(it){const end=dueFor(r);const busy=all.filter(o=>o.id!==r.id&&o.code===r.code&&['approved','out'].includes(o.status)&&o.date<=end&&dueFor(o)>=r.date).length;
     if(busy>=(it.qty||0))f.push([`同期間已借出／核准 ${busy} 件，庫存 ${it.qty||0}`,'bad']);else f.push([`同期間占用 ${busy}／${it.qty||0}`,''])}
@@ -1157,7 +1223,8 @@ V.setup={
 <div class="row" style="margin-top:12px"><button class="primary" id="cf-save">儲存</button></div></fieldset>
 <fieldset><legend>QR code 下載</legend><div class="row" id="cf-qr"></div></fieldset>
 <fieldset><legend>器材與空間清單</legend><div class="spread" style="margin-bottom:8px"><span class="meta">「數量」為可出借總數；「借出中」會在點交與歸還時自動增減。</span><button class="small" id="cat-add">新增器材</button></div><div id="cat-list"></div></fieldset>
-<fieldset><legend>資源教室活動日（不開放借用）</legend><div class="row"><input type="date" id="ev-date" style="max-width:180px" aria-label="日期"><input id="ev-label" placeholder="活動名稱" style="flex:1;min-width:160px" aria-label="活動名稱"><button id="ev-add">加入</button></div><div id="ev-list" class="list" style="margin-top:12px"></div></fieldset>`},
+<fieldset><legend>資源教室活動日（不開放借用）</legend><div class="row"><input type="date" id="ev-date" style="max-width:180px" aria-label="日期"><input id="ev-label" placeholder="活動名稱" style="flex:1;min-width:160px" aria-label="活動名稱"><button id="ev-add">加入</button></div><div id="ev-list" class="list" style="margin-top:12px"></div></fieldset>
+<fieldset><legend>考試週（空間資教優先保留，學生暫停線上預約）</legend><div class="row"><input type="date" id="ex-from" style="max-width:180px" aria-label="開始日期"><span>到</span><input type="date" id="ex-to" style="max-width:180px" aria-label="結束日期"><input id="ex-label" placeholder="例：期中考週" style="flex:1;min-width:140px" aria-label="名稱"><button id="ex-add">加入</button></div><div id="ex-list" class="list" style="margin-top:12px"></div></fieldset>`},
   bind(){
     $('#cf-save').onclick=async()=>{const u=$('#cf-url').value.trim();if(u&&!/^https:\/\//.test(u)){toast('分享連結請貼上 https:// 開頭的網址');return}
       await saveConfig({semesterStart:$('#cf-sem').value,office:$('#cf-office').value.trim(),url:u});toast('已儲存設定')};
@@ -1166,6 +1233,9 @@ V.setup={
     $('#cf-qr').onclick=async e=>{const c=e.target.dataset.png;if(!c)return;const x=qrTargets().find(o=>o.code===c);if(x)saveFile(`QR_${x.code}_${x.title}.png`,await qrPng(x.url,x.title,x.sub))};
     $('#ev-add').onclick=async()=>{const d=$('#ev-date').value,l=$('#ev-label').value.trim();if(!d||!l){toast('請填寫日期與活動名稱');return}
       const ev=[...(S.config.eventDays||[]).filter(e=>e.date!==d),{date:d,label:l}].sort((a,b)=>a.date<b.date?-1:1);await saveConfig({eventDays:ev});$('#ev-label').value='';toast('已加入活動日')};
+    $('#ex-add').onclick=async()=>{const f=$('#ex-from').value,t=$('#ex-to').value,l=$('#ex-label').value.trim()||'考試週';if(!f||!t||t<f){toast('請填寫正確的開始與結束日期');return}
+      await saveConfig({examWeeks:[...(S.config.examWeeks||[]).filter(e=>e.from!==f),{from:f,to:t,label:l}].sort((a,b)=>a.from<b.from?-1:1)});$('#ex-label').value='';toast('已加入考試週')};
+    $('#ex-list').onclick=async e=>{const d=e.target.dataset.rmx;if(d){await saveConfig({examWeeks:(S.config.examWeeks||[]).filter(x=>x.from!==d)});toast('已移除')}};
     $('#ev-list').onclick=async e=>{const d=e.target.dataset.rm;if(d){await saveConfig({eventDays:(S.config.eventDays||[]).filter(x=>x.date!==d)});toast('已移除')}};
   },
   paint(){if(!this._filled&&S.got.config){this._filled=true;const c=S.config;$('#cf-sem').value=c.semesterStart||'';$('#cf-office').value=c.office||'';$('#cf-url').value=c.url||''}
@@ -1173,7 +1243,9 @@ V.setup={
     $('#cf-qr').innerHTML=t.length?t.map(x=>`<button class="small" data-png="${x.code}">下載「${h(x.title)}」QR code (PNG)</button>`).join(''):'<span class="meta">請先填寫並儲存分享連結。</span>';
     $('#cat-list').innerHTML=S.catalog.length?`<div class="tablewrap"><table><thead><tr><th>名稱</th><th>類別</th><th>數量</th><th>借出中</th><th>長期借用</th><th>說明</th><th></th></tr></thead><tbody>${S.catalog.map(x=>`<tr><td>${h(x.name)}</td><td>${h(CATS[x.cat])}</td><td class="mono">${x.qty||0}</td><td class="mono">${x.out||0}</td><td>${x.longOk?'可':''}</td><td class="wrap">${h(x.note)}</td><td><button class="small" data-edit="${h(x.code)}">編輯</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">尚未建立器材清單。</div>';
     const ev=(S.config.eventDays||[]).filter(e=>e.date>=addDays(today(),-30));
-    $('#ev-list').innerHTML=ev.length?ev.map(e=>`<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between"><span>${fmtDate(e.date)} <span class="mono">${e.date.slice(0,4)}</span>　${h(e.label)}</span><button class="small" data-rm="${e.date}">移除</button></div>`).join(''):'<p class="meta" style="margin:0">尚未設定活動日。</p>'}
+    $('#ev-list').innerHTML=ev.length?ev.map(e=>`<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between"><span>${fmtDate(e.date)} <span class="mono">${e.date.slice(0,4)}</span>　${h(e.label)}</span><button class="small" data-rm="${e.date}">移除</button></div>`).join(''):'<p class="meta" style="margin:0">尚未設定活動日。</p>';
+    const ex=(S.config.examWeeks||[]).filter(e=>e.to>=addDays(today(),-30));
+    $('#ex-list').innerHTML=ex.length?ex.map(e=>`<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between"><span>${fmtDate(e.from)} – ${fmtDate(e.to)}　${h(e.label||'考試週')}</span><button class="small" data-rmx="${e.from}">移除</button></div>`).join(''):'<p class="meta" style="margin:0">尚未設定考試週。</p>'}
 };
 
 /* 連線診斷：登入失敗時說明是哪裡出問題 */
@@ -1217,6 +1289,81 @@ V.login={
     S.admin=true;startAdmin();toast('已登入資源教室管理');
     const to=S.after&&S.after!=='login'?S.after:'review';S.after=null;if(location.hash==='#'+to)route();else location.hash=to})}
 };
+/* 一次性：補登紙本「課輔二／悅讀書房借用登記表」115-1（9/14–1/15），之後可刪除 */
+const PAPER_115_1={
+  hol:[['2026-09-25','中秋節'],['2026-09-28','教師節'],['2026-10-09','國慶日補休'],['2026-10-26','臺灣光復節補休'],['2026-12-25','聖誕節'],['2027-01-01','元旦']],
+  exam:[['2026-11-02','2026-11-13','期中考週'],['2027-01-04','2027-01-15','期末考週']],
+  /* 星期|空間|節次|借用人|開始|結束|停用日 */
+  fixed:`1|悅|9|施望謙|2026-10-05|2027-01-08|
+2|悅|B|廖梅青|2026-09-29|2027-01-08|
+2|悅|C|陳微姍|2026-10-06|2027-01-08|
+2|悅|午|賴心榆|2026-10-13|2026-12-31|2026-11-10
+3|悅|午|陳微姍|2026-10-07|2026-12-18|
+5|悅|7|陳微姍|2026-10-16|2026-12-18|2026-11-13
+4|悅|4|賴心榆|2026-11-19|2026-12-31|`,
+  /* 日期|空間|節次|借用人 */
+  once:`2026-09-16|課|5|?
+2026-09-17|悅|3|?
+2026-09-17|課|3|?
+2026-09-21|悅|7|廖梅青（課輔）
+2026-09-23|悅|8|梅
+2026-09-30|課|9|欣
+2026-10-07|課|A|?
+2026-10-07|課|B|?
+2026-10-08|課|7|鄭穎澤
+2026-10-12|悅|8|施望謙
+2026-10-12|課|8|施望謙
+2026-10-13|悅|8|賴心榆
+2026-10-15|課|8|?
+2026-10-20|悅|8|賴心榆
+2026-10-21|悅|7|施望謙
+2026-10-21|課|7|施望謙
+2026-10-21|悅|9|賴心榆
+2026-10-22|課|7|鄭穎澤
+2026-10-27|悅|8|賴心榆
+2026-10-28|悅|9|賴心榆
+2026-10-29|悅|4|賴心榆
+2026-10-29|悅|10|瑤
+2026-10-29|課|10|瑤
+2026-10-30|悅|午|陳微姍
+2026-10-30|悅|10|陳微姍
+2026-11-04|悅|9|賴心榆
+2026-11-10|悅|8|賴心榆
+2026-11-13|悅|午,5,6|陳微姍
+2026-11-16|悅|7,8|劉曉臻
+2026-11-17|悅|2|劉曉臻
+2026-11-17|悅|8|賴心榆
+2026-11-18|悅|8|劉曉臻
+2026-11-19|悅|午|劉曉臻
+2026-11-24|悅|8|賴心榆
+2026-11-30|悅|10|林雨欣
+2026-12-01|課|8|?
+2026-12-02|悅|7|梅
+2026-12-03|課|6|鄭穎澤
+2026-12-07|悅|10|林雨欣
+2026-12-09|悅|9|賴心榆
+2026-12-10|課|6|鄭穎澤
+2026-12-16|悅|9|賴心榆
+2026-12-23|悅|9|賴心榆
+2026-12-30|悅|9|賴心榆
+2027-01-08|悅|5,6|陳微姍`};
+async function importPaper(){
+  const db=S.db,cfgSnap=(await db.collection('config').get()).docs.find(d=>d.id==='site'),cfg=cfgSnap?cfgSnap.data():{};
+  if(cfg.paperImport==='115-1')return;
+  const sp=S.catalog.filter(x=>x.cat==='space'),room={悅:(sp.find(x=>/悅讀/.test(x.name))||sp[0]||{}).code,課:(sp.find(x=>/課輔/.test(x.name))||sp[1]||{}).code};
+  if(!room.悅||!room.課)return;
+  const have=new Set((await db.collection('calendar').get()).docs.map(d=>d.id)),P=x=>PERIODS[pIdx(x)],writes=[];
+  const D=PAPER_115_1;
+  D.fixed.split('\n').forEach((l,i)=>{const [wd,r,ps,who,from,to,skip]=l.split('|'),id=`pf1151-${i+1}`;if(have.has(id))return;
+    writes.push(['calendar/'+id,{id,kind:'fixed',code:room[r],wd:+wd,periods:ps.split(','),from,to,who,skip:skip?skip.split(','):[],src:'paper'}])});
+  D.once.split('\n').forEach(l=>{const [date,r,ps,who0]=l.split('|'),pp=ps.split(','),id=`pp${date.replace(/-/g,'')}-${room[r]}-${pp[0]==='午'?'N':pp[0]}`;if(have.has(id))return;
+    writes.push(['calendar/'+id,{id,code:room[r],date,periods:pp,start:P(pp[0])[1],end:P(pp[pp.length-1])[2],who:who0==='?'?'紙本手寫（字跡待確認）':who0,src:'paper'}])});
+  const ev=[...(cfg.eventDays||[])];D.hol.forEach(([date,label])=>{if(!ev.some(e=>e.date===date))ev.push({date,label})});ev.sort((a,b)=>a.date<b.date?-1:1);
+  const ex=[...(cfg.examWeeks||[])];D.exam.forEach(([from,to,label])=>{if(!ex.some(e=>e.from<=to&&e.to>=from))ex.push({from,to,label})});ex.sort((a,b)=>a.from<b.from?-1:1);
+  if(writes.length)await db.batch(writes);
+  S.config={...cfg,eventDays:ev,examWeeks:ex,paperImport:'115-1'};await db.doc('config/site').set(S.config);
+  toast(`已補登紙本借用表：${writes.length} 筆（含每週固定時段），並加入假日與考試週`);
+}
 let adminStarted=false,adminUnsubs=[];
 function startAdmin(){
   if(adminStarted||!S.db)return;adminStarted=true;const db=S.db;
@@ -1225,6 +1372,7 @@ function startAdmin(){
   adminUnsubs.push(db.collection('loans').onSnapshot(s=>{S.loans=s.docs.map(d=>({id:d.id,...d.data()}));done('loans')},fail('loans')));
   adminUnsubs.push(db.collection('usage').onSnapshot(s=>{S.usage=s.docs.flatMap(d=>(d.data().entries||[]).map(e=>({...e,uid:d.id})));done('usage')},fail('usage')));
   adminUnsubs.push(db.collection('surveys').onSnapshot(s=>{S.surveys=s.docs.flatMap(d=>d.data().responses||[]);done('surveys')},fail('surveys')));
+  const go=(n=0)=>{if(!S.admin)return;if(S.catalog.length)importPaper().catch(e=>console.warn('importPaper',e));else if(n<40)setTimeout(()=>go(n+1),500)};setTimeout(go,800);
 }
 
 /* ---------- Google 試算表資料庫（GitHub Pages 正式版） ---------- */
@@ -1252,7 +1400,7 @@ function makeGasDb(api){
   const cache={},loadedCols=new Set();
   try{const c=JSON.parse(localStorage.getItem('rr-cache')||'{}');Object.assign(cache,c.docs||{});(c.cols||[]).forEach(x=>loadedCols.add(x))}catch(e){}
   const keep=k=>PUB.includes(k.split('/')[0]);
-  const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{const docs={};for(const k in cache)if(keep(k))docs[k]=cache[k];
+  const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{const docs={};for(const k in cache)if(keep(k)){let d=cache[k];if(d&&d.who){d={...d};delete d.who}docs[k]=d}
     try{localStorage.setItem('rr-cache',JSON.stringify({docs,cols:[...loadedCols].filter(c=>PUB.includes(c))}))}catch(e){}},300)};
   const call=async body=>{const j=await apiSend({...body,uid:S.uid||'',pw:sess.get('rr-pw')||undefined});
     if(!j.ok)throw{code:j.code||'unavailable',message:j.message||''};return j};
@@ -1266,7 +1414,7 @@ function makeGasDb(api){
   const emitAll=()=>subs.forEach(x=>emit(x));
   async function refresh(){
     if(pend>0)return;if(inflight){again=true;return}const list=[...subs];if(!list.length)return;inflight=true;
-    const reads=list.map(x=>({kind:x.kind,path:x.path})),key=JSON.stringify(reads);
+    const reads=list.map(x=>({kind:x.kind,path:x.path})),key=JSON.stringify(reads)+(sess.get('rr-pw')?'A':'');
     try{const j=await call({op:'read',reads,rev:key===lastKey?lastRev:undefined});
       if(j.unchanged){if(S.offline){S.offline=false;repaint(['config','myReq'])}return}
       if(pend>0){again=true;return}/* 有尚未送完的修改時，先不覆蓋畫面上的資料 */
@@ -1344,7 +1492,7 @@ route();
   const fail=k=>e=>{S.got[k]=true;repaint([k])};
   db.collection('catalog').onSnapshot(s=>{S.catalog=s.docs.map(d=>d.data()).sort((a,b)=>(a.sort||0)-(b.sort||0));if(!s.metadata.fromCache)done('catalog');else repaint(['catalog'])},fail('catalog'));
   db.doc('config/site').onSnapshot(s=>{S.config=s.exists?{...s.data()}:{};done('config')},fail('config'));
-  db.collection('calendar').onSnapshot(s=>{S.calendar=s.docs.map(d=>({id:d.id,...d.data()}));done('calendar')},fail('calendar'));
+  db.collection('calendar').onSnapshot(s=>{const all=s.docs.map(d=>({id:d.id,...d.data()}));S.calendar=all.filter(c=>c.kind!=='fixed');S.fixed=all.filter(c=>c.kind==='fixed');done('calendar')},fail('calendar'));
   subMine();
   if(S.admin)startAdmin();
   route();
