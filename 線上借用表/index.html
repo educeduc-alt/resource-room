@@ -768,8 +768,7 @@ ${fixed||entry?'':`<div class="choices compact" id="rd-rep"><label class="choice
   });
 }
 /* ===== 設備使用登記（取代紙本「資源教室設備借用登記簿」） ===== */
-const PCS=['01','02','03','04'];
-const devText=e=>[e.pc?`電腦 ${e.pc}`:'',e.print?'印表機（彩色）':'',e.copy?'影印作業':'',e.scan?'掃描資料':'',e.paper?`紙張 ${e.paper} 張`:''].filter(Boolean).join('、');
+const devText=e=>[e.pc?(e.pc==='使用'?'電腦':`電腦 ${e.pc}`):'',e.print?'印表機（彩色）':'',e.copy?'影印作業':'',e.scan?'掃描資料':'',e.paper?`紙張 ${e.paper} 張`:''].filter(Boolean).join('、');
 V.usage={
   deps:['config'],
   shell(){const me={},dept='',name='';
@@ -779,7 +778,7 @@ V.usage={
 <label class="f">學制<select id="u-shift"><option>日間部</option><option ${me.shift==='夜間部'?'selected':''}>夜間部</option></select></label>
 ${deptPicker('u',false)}
 <label class="f">姓名<input id="u-name" value="${h(name)}" autocomplete="name"></label></div></fieldset>
-<fieldset><legend>使用電腦</legend><div class="choices">${PCS.map(n=>`<label class="choice"><input type="radio" name="u-pc" value="${n}"><span><b>電腦 ${n}</b></span></label>`).join('')}<label class="choice"><input type="radio" name="u-pc" value="" checked><span><b>沒有使用電腦</b></span></label></div></fieldset>
+<fieldset><legend>使用電腦</legend><div class="choices"><label class="choice"><input type="radio" name="u-pc" value="使用"><span><b>電腦</b></span></label><label class="choice"><input type="radio" name="u-pc" value="" checked><span><b>沒有使用電腦</b></span></label></div></fieldset>
 <fieldset><legend>影印／掃描／紙張（可複選）</legend><div class="stack">
 <div class="choices"><label class="choice"><input type="checkbox" id="u-copy"><span><b>影印作業</b></span></label><label class="choice"><input type="checkbox" id="u-scan"><span><b>掃描資料</b></span></label><label class="choice"><input type="checkbox" id="u-use-paper"><span><b>使用紙張</b></span></label></div>
 <label class="f" id="u-paper-wrap" style="max-width:260px" hidden>紙張張數<input type="number" id="u-paper" min="1" max="999" inputmode="numeric" placeholder="例如：5"></label>
@@ -821,7 +820,7 @@ V.usagelog={
     if(!r.length){$('#ul-body').innerHTML=`<div class="empty">${(S.usage||[]).length?'這個月份或搜尋條件下沒有紀錄。':'還沒有設備使用紀錄。到「設定」下載「設備使用登記」QR code，貼在電腦與印表機旁。'}</div>`;return}
     const cnt=f=>r.filter(f).length,paper=r.reduce((a,e)=>a+(e.paper||0),0);
     $('#ul-body').innerHTML=`<div class="tally"><div><b>${r.length}</b><span>登記人次</span></div><div><b>${cnt(e=>e.pc)}</b><span>使用電腦</span></div><div><b>${cnt(e=>e.print)}</b><span>彩色列印</span></div><div><b>${cnt(e=>e.copy)}</b><span>黑白影印</span></div><div><b>${cnt(e=>e.scan)}</b><span>掃描</span></div><div><b>${paper}</b><span>紙張（張）</span></div></div>
-<div class="flags" style="margin-bottom:10px">${PCS.map(n=>`<span class="chip info">電腦 ${n}：${cnt(e=>e.pc===n)}</span>`).join('')}</div>
+<div class="flags" style="margin-bottom:10px"><span class="chip info">電腦：${cnt(e=>!!e.pc)}</span></div>
 <div class="tablewrap" style="max-height:70vh"><table><thead><tr><th>序號</th><th>日期時間</th><th>學制</th><th>科系</th><th>姓名</th><th>使用設備</th><th></th></tr></thead><tbody>
 ${r.map((e,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${h(e.at)}</td><td>${h(e.shift)}</td><td>${h(e.dept)}</td><td>${h(e.name)}</td><td class="wrap">${h(devText(e))}</td><td><button class="small" data-del="${h(e.uid)}|${h(e.id)}">刪除</button></td></tr>`).join('')}</tbody></table></div>`;
     $('#ul-body').onclick=ev=>{const d=ev.target.dataset.del;if(!d)return;const [uid,id]=d.split('|');const e=(S.usage||[]).find(x=>x.id===id);
