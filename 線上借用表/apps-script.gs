@@ -13,7 +13,7 @@ const SITE_URL = 'https://educeduc-alt.github.io/resource-room/%E7%B7%9A%E4%B8%8
 
 const DOCS_SHEET = '_資料（請勿修改）';
 const PUBLIC_READ = ['catalog', 'config', 'calendar'];
-const OWN = ['requests', 'surveys', 'usage'];   // 每人只能讀寫自己的
+const OWN = ['requests', 'surveys', 'usage', 'supplies'];   // 每人只能讀寫自己的
 const SEED_CATALOG = [{"code": "g01", "name": "筆記型電腦", "cat": "general", "qty": 8, "out": 0, "note": "部分規格與機型老舊，116 年預計增購 2 台", "longOk": false, "sort": 1}, {"code": "g02", "name": "投影機", "cat": "general", "qty": 2, "out": 0, "note": "單槍投影機", "longOk": false, "sort": 2}, {"code": "g03", "name": "平板", "cat": "general", "qty": 7, "out": 0, "note": "", "longOk": false, "sort": 3}, {"code": "g05", "name": "數位相機／單眼相機", "cat": "general", "qty": 2, "out": 0, "note": "", "longOk": false, "sort": 5}, {"code": "g06", "name": "攝影機／數位攝影機", "cat": "general", "qty": 3, "out": 0, "note": "", "longOk": false, "sort": 6}, {"code": "g07", "name": "擴視機（桌上型／可攜式）", "cat": "general", "qty": 3, "out": 0, "note": "", "longOk": false, "sort": 7}, {"code": "g08", "name": "簡報筆", "cat": "general", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 8}, {"code": "g09", "name": "放大滑鼠", "cat": "general", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 9}, {"code": "g10", "name": "錄音筆", "cat": "general", "qty": 1, "out": 0, "note": "", "longOk": true, "sort": 10}, {"code": "g11", "name": "護貝機", "cat": "general", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 11}, {"code": "g12", "name": "計算機", "cat": "general", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 12}, {"code": "g13", "name": "吹風機", "cat": "general", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 13}, {"code": "g14", "name": "裁紙刀（大）", "cat": "general", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 14}, {"code": "g15", "name": "裁紙刀（小）", "cat": "general", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 15}, {"code": "t01", "name": "電子翻譯機（學習翻譯機）", "cat": "general3", "qty": 2, "out": 0, "note": "", "longOk": true, "sort": 16}, {"code": "t02", "name": "延長線", "cat": "general3", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 17}, {"code": "t04", "name": "鍵盤", "cat": "general3", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 19}, {"code": "t05", "name": "耳機", "cat": "general3", "qty": 1, "out": 0, "note": "", "longOk": true, "sort": 20}, {"code": "t06", "name": "彩色筆", "cat": "general3", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 21}, {"code": "t07", "name": "麥克筆", "cat": "general3", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 22}, {"code": "t08", "name": "熱熔膠槍", "cat": "general3", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 23}, {"code": "l01", "name": "牌卡", "cat": "leisure", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 24}, {"code": "l02", "name": "桌遊", "cat": "leisure", "qty": 1, "out": 0, "note": "", "longOk": false, "sort": 25}, {"code": "l03", "name": "手眼協調訓練機", "cat": "leisure", "qty": 1, "out": 0, "note": "須配合家銘學長時間，以利協助架設器材", "longOk": false, "sort": 26}, {"code": "l04", "name": "投影設備（休閒用）", "cat": "leisure", "qty": 1, "out": 0, "note": "限觀賞、遊戲借用", "longOk": false, "sort": 27}, {"code": "s01", "name": "悅讀書房", "cat": "space", "qty": 1, "out": 0, "note": "該空間無人使用才可借用；使用後至資源教室告知完畢、領回證件並填寫滿意度問卷", "longOk": false, "sort": 28}, {"code": "s02", "name": "課輔室", "cat": "space", "qty": 1, "out": 0, "note": "該空間無人使用才可借用；借用當日由工讀生或老師協助開門", "longOk": false, "sort": 29}];
 
 function doGet(e) {
@@ -53,7 +53,7 @@ function handle(body) {
     }
     if (req.op === 'get') return out({ ok: true, data: canRead(req.path, admin, uid) && st.m[req.path] !== undefined ? hide(req.path, st.m[req.path], admin) : null });
     if (req.op === 'arr') {   // 只改陣列裡的一筆，傳送的資料量很小
-      const FIELD = { requests: 'list', surveys: 'responses', usage: 'entries' };
+      const FIELD = { requests: 'list', surveys: 'responses', usage: 'entries', supplies: 'entries' };
       const root = String(req.path).split('/')[0], field = FIELD[root];
       if (!field || !validPath(req.path)) return out({ ok: false, code: 'invalid_argument', message: 'bad path' });
       if (!canWrite(req.path, admin, uid)) return out({ ok: false, code: 'invalid_argument', message: '沒有寫入權限' });
@@ -119,6 +119,13 @@ function validPath(p) { return typeof p === 'string' && /^[A-Za-z0-9_\-.~:@+]+(\
 /* 學生只能新增「待審核」申請、取消、確認歸還、標記已填問卷；審核結果由老師決定 */
 function sanitize(path, oldDoc, doc) {
   const root = path.split('/')[0];
+  if (root === 'supplies') {   // 教材耗材：只能新增「待發放」，發放由老師決定
+    const old = (oldDoc && oldDoc.entries) || [], ids = {};
+    old.forEach(r => ids[r.id] = true);
+    const add = (doc.entries || []).filter(r => r && r.id && !ids[r.id]).map(r => {
+      const n = Object.assign({}, r, { status: 'pending' }); delete n.givenBy; delete n.givenAt; return n; });
+    return { entries: old.concat(add), updatedAt: doc.updatedAt || '' };
+  }
   if (root === 'surveys' || root === 'usage') {   // 只能新增，不能改或刪舊的
     const f = root === 'surveys' ? 'responses' : 'entries';
     const old = (oldDoc && oldDoc[f]) || [], ids = {};
@@ -237,6 +244,14 @@ function rebuild(st, root) {
     rows = list.map((e, i) => [i + 1, e.at, e.shift, e.dept, e.name,
       [e.pc ? '電腦 ' + e.pc : '', e.print ? '印表機（彩色）' : '', e.copy ? '影印機（黑白）' : '', e.scan ? '掃描資料' : ''].filter(String).join('、'),
       e.paper || '', e.reason === '其他' ? '其他：' + (e.reasonNote || '') : e.reason]);
+  } else if (root === 'supplies') {
+    name = '教材耗材領用';
+    head = ['申請時間', '日期', '學號', '姓名', '系級', '電話', '領用項目', '數量', '狀態', '經手老師', '發放時間'];
+    rows = [];
+    const ST = { pending: '待發放', given: '已發放', rejected: '不發放' };
+    docs('supplies').forEach(d => (d.entries || []).forEach(e => (e.items || []).forEach(x =>
+      rows.push([e.at, e.date, e.no, e.name, e.dept, e.phone || '', x.name, x.qty, ST[e.status] || e.status, e.givenBy || '', e.givenAt || '']))));
+    rows.sort((a, b) => String(b[0]).localeCompare(String(a[0])));
   } else if (root === 'catalog') {
     name = '器材清單';
     head = ['代碼', '名稱', '類別', '數量', '借出中', '可長期借用', '說明'];
@@ -256,7 +271,7 @@ function writeSheet(name, head, rows) {
 }
 
 /* 手動執行一次可建立所有分頁、確認權限 */
-function 初始化() { const st = load(); ['catalog', 'requests', 'loans', 'surveys', 'usage'].forEach(r => rebuild(st, r)); roomSheet(st); }
+function 初始化() { const st = load(); ['catalog', 'requests', 'loans', 'surveys', 'usage', 'supplies'].forEach(r => rebuild(st, r)); roomSheet(st); }
 
 /* ---------- 場地借用表（同紙本「課輔二／悅讀書房借用登記表」，每週一張） ---------- */
 const PERIODS = [['1', '08:10-09:00'], ['2', '09:10-10:00'], ['3', '10:10-11:00'], ['4', '11:05-11:55'], ['午', '11:55-12:50'], ['5', '12:50-13:40'], ['6', '13:45-14:35'], ['7', '14:40-15:30'], ['8', '15:35-16:25'], ['9', '16:35-17:25'], ['10', '17:30-18:15'], ['A', '18:20-19:05'], ['B', '19:10-19:55'], ['C', '20:00-20:45']];
