@@ -304,7 +304,7 @@ function dueFor(r){const it=item(r.code);if(r.type==='long')return r.endDate||r.
 const allRequests=()=>S.allReq.flatMap(d=>(d.list||[]).map(r=>({...r,uid:d.id})));
 
 /* ---------- views ---------- */
-const STUDENT_TABS=[['rules','① 借用說明'],['apply','② 我要借／使用設備'],['mine','③ 查詢我的申請']];
+const STUDENT_TABS=[['rules','① 借用說明'],['apply','② 我要借／使用設備場地'],['mine','③ 查詢我的申請']];
 const ADMIN_TABS=[['review','今日工作台'],['records','設備紀錄'],['stats','滿意度統計'],['setup','設定']];
 const ADMIN_VIEWS=['review','records','ledger','usagelog','spaceweek','supplylog','stats','roomstats','setup'];
 const isAdminView=v=>ADMIN_VIEWS.includes(v);
@@ -415,10 +415,10 @@ const examNote=mon=>{const e=[0,1,2,3,4].map(i=>examOn(addDays(mon,i))).find(Boo
 V.apply={
   shell(){return `<div id="a-gate"></div>
 <div class="pick">
-<a class="pickcard" href="#borrow"><b>借用設備</b><span>筆電、平板、相機等</span><span class="go">我要借設備 →</span></a>
-<a class="pickcard" href="#space"><b>借用場地</b><span>悅讀書房・課輔二</span><span class="go">我要借場地 →</span></a>
-<a class="pickcard" href="#usage"><b>現場使用登記</b><span>電腦、列印、影印、掃描</span><span class="go">我要登記使用 →</span></a>
-<a class="pickcard" href="#supply"><b>教材耗材領用</b><span>原子筆、資料夾等文具</span><span class="go">我要領文具 →</span></a>
+<a class="pickcard" href="#borrow"><b>申請借用資源教室設備</b><span class="go">我要借設備 →</span></a>
+<a class="pickcard" href="#space"><b>申請借用場地</b><span class="go">我要借悅讀書房・課輔二 →</span></a>
+<a class="pickcard" href="#usage"><b>現場設備使用登記</b><span class="go">我要登記使用 →</span></a>
+<a class="pickcard" href="#supply"><b>教材耗材領用</b><span class="go">我要領文具 →</span></a>
 </div>
 <details class="inv" id="b-inv-box" style="margin-top:18px" ${S.openInv?'open':''}><summary>查看器材一覽表（資源教室目前剩餘數量與借用期限）</summary><div id="b-inv"></div></details>`},
   deps:['config','myReq','catalog'],
