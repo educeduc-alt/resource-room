@@ -142,6 +142,10 @@ a.btn.primary{background:var(--action);border-color:var(--action);color:#fff;box
 .pgroup .pick{flex:1}
 .pgroup.borrow .pick{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
 .pickcard{display:flex;flex-direction:column;gap:14px;padding:24px;border:1px solid #E2E8F0;border-top:5px solid var(--c,#2E6F65);border-radius:14px;background:var(--cbg,var(--surface));color:var(--fg);text-decoration:none;min-width:0;box-shadow:0 6px 18px rgba(23,49,47,.06);transition:transform .18s ease,box-shadow .18s ease}
+.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.pill{border-radius:999px;padding:7px 16px;min-height:40px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-weight:700}
+.pill.on{background:#2E6F65;border-color:#2E6F65;color:#fff}
+.pill-other{flex:1;min-width:140px;max-width:220px}
 .pickcard:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(23,49,47,.12)}
 .pickcard b{font-size:1.25rem}
 .pickcard span{color:var(--muted)}
@@ -246,6 +250,30 @@ const today=()=>ymd(new Date());
 const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return ymd(d)};
 const dow=s=>new Date(s+'T00:00:00').getDay();
 const WD='日一二三四五六';
+/* 經手老師：點交、歸還、發放都用膠囊點選 */
+const STAFF=['張家銘','施望謙','林雨欣','陳微姍','賴心榆','廖梅青','劉曉臻'];
+function staffPills(id,val,label){return `<div class="f" style="grid-column:1/-1"><span>${label}</span><div class="pills" data-for="${id}">${STAFF.map(n=>`<button type="button" class="pill ${val===n?'on':''}" data-v="${n}">${n.slice(1)}</button>`).join('')}<input id="${id}" class="pill-other" value="${h(STAFF.includes(val)?val:(val||''))}" placeholder="其他人輸入姓名" aria-label="${label}"></div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('.pills .pill');if(!b)return;const w=b.parentElement,inp=document.getElementById(w.dataset.for);w.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x===b));if(inp)inp.value=b.dataset.v});
+document.addEventListener('input',e=>{if(e.target.classList.contains('pill-other')){const w=e.target.parentElement;w.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x.dataset.v===e.target.value.trim()))}});
+/* 財產編號下拉：依財產清冊（財產盤點頁匯出的 CSV）分類，符合這項器材的排最前面 */
+const bigr=t=>{t=String(t||'').replace(/[\s（）()\-_/]/g,'');const o=new Set();for(let i=0;i<t.length-1;i++)o.add(t.slice(i,i+2));return o};
+function assetMatch(itName,aName){const a=String(aName||''),b=String(itName||'');if(!a||!b)return false;if(a.includes(b)||b.includes(a))return true;const x=bigr(a),y=bigr(b);let n=0;y.forEach(g=>{if(x.has(g))n++});return n>=2||(y.size<=2&&n>=1)}
+function assetPicker(id,code){const L=S.assets||[];if(!L.length)return `<label class="f">財產／物品編號<input id="${id}" class="mono" placeholder="例：3140101-03"></label>`;
+  const it=item(code),out=new Set((S.loans||[]).filter(l=>l.status==='out'&&l.assetNo).map(l=>l.assetNo)),g={};
+  L.forEach(a=>{(g[a.name]=g[a.name]||[]).push(a)});
+  const names=Object.keys(g).sort((x,y)=>(assetMatch(it&&it.name,y)-assetMatch(it&&it.name,x))||x.localeCompare(y,'zh-Hant'));
+  const opt=a=>{const no=a.no||a.code,busy=out.has(no);return `<option value="${h(no)}" ${busy?'disabled':''}>${h(no)}${a.brand||a.model?`　${h([a.brand,a.model].filter(Boolean).join(' '))}`:''}${a.loc?`（${h(a.loc)}）`:''}${busy?' — 借出中':''}</option>`};
+  return `<label class="f" style="grid-column:1/-1">財產／物品編號<select class="asset-sel mono" data-for="${id}"><option value="">— 請選擇 —</option>${names.map(n=>`<optgroup label="${assetMatch(it&&it.name,n)?'★ ':''}${h(n)}（${g[n].length}）">${g[n].map(opt).join('')}</optgroup>`).join('')}<option value="__other">其他（手動輸入）</option></select></label><label class="f" hidden>手動輸入編號<input id="${id}" class="mono"></label>`}
+document.addEventListener('change',e=>{const s=e.target;if(!s.classList||!s.classList.contains('asset-sel'))return;const inp=document.getElementById(s.dataset.for);if(!inp)return;const w=inp.closest('label');if(s.value==='__other'){w.hidden=false;inp.value='';inp.focus()}else{w.hidden=true;inp.value=s.value}});
+/* 弘光科技大學科系（依學校首頁「教學單位」分學院） */
+const HK_DEPTS=[['護理學院',['護理系','護理科','學士後護理系']],
+['醫療健康學院',['物理治療系','營養系','動物保健系','語言治療與聽力學系','老人福利與長期照顧事業系','健康事業管理系','醫療器材發展與應用系']],
+['民生創新學院',['化妝品應用系','美髮造型設計系','幼兒保育系','文化設計與行銷系','運動休閒系','多媒體遊戲發展與應用系']],
+['國際餐旅學院',['餐旅管理系','食品科技系','國際溝通英語系']],
+['智慧科技學院',['環境與安全衛生工程系','智慧科技應用系']]];
+const HK_YEARS=['一年級','二年級','三年級','四年級','五年級','碩士班一年級','碩士班二年級','延修生'];
+function deptPicker(px,grade=true){return `<label class="f">科系<select id="${px}-dep"><option value="">請選擇科系</option>${HK_DEPTS.map(([c,l])=>`<optgroup label="${c}">${l.map(d=>`<option>${d}</option>`).join('')}</optgroup>`).join('')}<optgroup label="其他"><option>其他</option></optgroup></select></label>${grade?`<label class="f">年級<select id="${px}-yr"><option value="">請選擇年級</option>${HK_YEARS.map(y=>`<option>${y}</option>`).join('')}</select></label><label class="f">班別<select id="${px}-cls"><option value="">不分班</option>${['甲','乙','丙','丁'].map(c=>`<option value="${c}班">${c}班</option>`).join('')}</select></label>`:''}`}
+const deptVal=px=>{const g=id=>((document.getElementById(px+'-'+id)||{}).value||'').trim(),d=g('dep');if(!d)return '';const yr=g('yr');if(document.getElementById(px+'-yr')&&!yr)return '';return [d,yr+g('cls')].filter(Boolean).join(' ')};
 const fmtDate=s=>s?`${s.slice(5).replace('-','/')}（${WD[dow(s)]}）`:'';
 const nowStr=()=>{const d=new Date();return ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -308,21 +336,22 @@ function dueFor(r){const it=item(r.code);if(r.type==='long')return r.endDate||r.
 const allRequests=()=>S.allReq.flatMap(d=>(d.list||[]).map(r=>({...r,uid:d.id})));
 
 /* ---------- views ---------- */
-const STUDENT_TABS=[['rules','① 借用說明'],['apply','② 我要借／使用設備場地'],['mine','③ 查詢我的申請']];
+const STUDENT_TABS=[['apply','① 我要借／使用設備場地'],['mine','② 查詢我的申請']];
 const ADMIN_TABS=[['review','今日工作台'],['records','設備紀錄'],['stats','滿意度統計'],['setup','設定']];
 const ADMIN_VIEWS=['review','records','ledger','usagelog','spaceweek','supplylog','stats','roomstats','setup'];
 const isAdminView=v=>ADMIN_VIEWS.includes(v);
 let curView=null,curParam=null;
 function navHtml(){
-  const r=['borrow','space','usage','supply','items','item'].includes(curView)?'apply':curView==='survey'?'mine':['ledger','usagelog','spaceweek','supplylog'].includes(curView)?'records':curView==='roomstats'?'stats':curView;
+  const r=['rules','borrow','space','usage','supply','items','item'].includes(curView)?'apply':curView==='survey'?'mine':['ledger','usagelog','spaceweek','supplylog'].includes(curView)?'records':curView==='roomstats'?'stats':curView;
   let s=STUDENT_TABS.map(([k,t])=>`<a href="#${k}" ${r===k?'aria-current="page"':''}>${t}</a>`).join('');
   if(S.admin)s+=`<span class="sep"></span><span class="grp">資源教室</span>`+ADMIN_TABS.map(([k,t])=>`<a href="#${k}" ${r===k?'aria-current="page"':''}>${t}</a>`).join('')+`<a href="#logout">登出</a>`;
   else s+=`<span class="sep"></span><a href="#login" ${r==='login'?'aria-current="page"':''}>資源教室登入</a>`;
   return s;
 }
 function route(){
-  let r=(location.hash||'#rules').slice(1)||'rules',p=null;
+  let r=(location.hash||'#apply').slice(1)||'apply',p=null;
   if(r.startsWith('item-')){p=r.slice(5);r='item'}
+  if(r.startsWith('rules-')){p=r.slice(6);r='rules'}
   if(r==='logout'){logout();return}
   if(!V[r])r='apply';
   if(r!=='survey')S.surveyFor=null;
@@ -358,18 +387,24 @@ const V={};
 
 /* ===== 借用規定 ===== */
 V.rules={
-  shell(){
+  shell(p){const next=p==='space'?'space':p==='borrow'?'borrow':'apply',isSp=next==='space';
     const sec=(t,items)=>`<section class="rule"><h2>${t}</h2><ol class="cn">${items.map(x=>`<li><div>${x}</div></li>`).join('')}</ol></section>`;
-    return `<article class="rules-doc"><h1>借用前，先看這 6 點</h1>
-<ol class="quick">
+    const quick=isSp?`<li><b>誰能借用</b><span>本校<b>領有鑑輔會證明的學生</b>優先；<b>教職員</b>因業務需要也可借用。</span></li>
+<li><b>時間</b><span><b>星期一至星期五</b>，依週表的<b>節次</b>預約；<b>考試週由資源教室優先保留</b>，暫停線上預約。</span></li>
+<li><b>怎麼預約</b><span>在週表點選<b>日期與節次</b>送出，<b>老師審核通過</b>後才算預約成功。</span></li>
+<li><b>當天開門</b><span>帶<b>學生證或教職員證</b>到資源教室，由<b>工讀生或老師協助開門</b>。</span></li>
+<li><b>用完歸還</b><span>使用完畢回資源教室<b>告知並領回證件</b>，保持空間整潔。</span></li>
+<li><b>使用之後</b><span>請填<b>悅讀書房滿意度問卷</b>（教職員免填）。</span></li>`:null;
+    return `<article class="rules-doc"><p class="eyebrow" style="margin:0"><a href="#apply">← 回上一層</a></p><h1>${isSp?'借用場地前，先看這 6 點':'借用前，先看這 6 點'}</h1>
+<ol class="quick">${quick||`
 <li><b>誰能借用</b><span>本校<b>領有鑑輔會證明的學生</b>優先；<b>教職員</b>因業務需要也可借用。</span></li>
 <li><b>時間</b><span><b>星期一至星期五 08:00–20:00</b> 申請、領取與歸還。</span></li>
 <li><b>借多久</b><span>一般器材<b>當天歸還</b>；電子翻譯機、延長線、鍵盤、耳機等<b>3 天內歸還</b>；長期借用依<b>老師核准的期限</b>；空間<b>用完即歸還</b>。</span></li>
 <li><b>怎麼領取</b><span>老師<b>審核通過</b>後，帶<b>學生證或教職員證</b>到資源教室，<b>當場清點</b>後領取。</span></li>
 <li><b>損壞賠償</b><span><b>人為疏失</b>造成損壞或遺失，需負擔<b>維修費用 70%–100%</b>，或<b>買相同規格歸還</b>。</span></li>
-<li><b>歸還之後</b><span>學生請填<b>1 分鐘滿意度問卷</b>（教職員免填）。</span></li>
+<li><b>歸還之後</b><span>學生請填<b>1 分鐘滿意度問卷</b>（教職員免填）。</span></li>`}
 </ol>
-<div class="row" style="margin:18px 0 8px"><a class="btn primary big" href="#apply">我已了解，開始借用 →</a></div>
+<div class="row" style="margin:18px 0 8px"><a class="btn primary big" href="#${next}">我已了解，${isSp?'開始借用場地':'開始借用'} →</a></div>
 <p class="meta">提出借用即表示願意接受並遵守資源教室空間器材借用辦法。</p>
 <details class="fullrules"><summary>查看完整借用辦法</summary><h2 style="margin-top:14px">資源教室空間器材借用辦法</h2>
 ${sec('壹、借用對象',['以本校<b>領有鑑輔會證明之學生為優先</b>。','本校教職員因業務需求方面需使用空間器材者。'])}
@@ -390,7 +425,7 @@ ${sec('伍、借用審核標準',['申請日與資源教室活動日有衝突則
 <tr><td class="wrap">電子翻譯機、延長線、鍵盤、耳機、彩色筆、麥克筆、熱熔膠槍</td><td>3 天內</td></tr>
 <tr><td><b>休閒性器材借用</b></td><td class="wrap">1. 牌卡<br>2. 桌遊<br>3. 手眼協調訓練機（須配合家銘學長時間，以利協助架設器材）<br>4. 投影設備（限觀賞、遊戲借用）</td><td class="wrap">期中考：第 10、11 週 <span class="mono">18:00–20:00</span><br>期末考：第 19 週 <span class="mono">10:00–15:00</span></td><td>當天</td></tr>
 </tbody></table></div></section>
-<div class="row" style="margin-top:24px"><a class="btn primary" href="#apply">我已了解，開始借用 →</a><a class="btn" href="#items">查看器材一覽</a></div></details></article>`}
+<div class="row" style="margin-top:24px"><a class="btn primary" href="#${next}">我已了解，開始借用 →</a><a class="btn" href="#items">查看器材一覽</a></div></details></article>`}
 };
 
 /* ===== 空間週表（同紙本「課輔二／悅讀書房借用登記表」） ===== */
@@ -420,8 +455,8 @@ V.apply={
   shell(){return `<div id="a-gate"></div>
 <div class="pgroups">
 <section class="pgroup borrow"><h2 class="glabel">借用（需審核、需歸還）</h2><div class="pick">
-<a class="pickcard" href="#borrow"><b>申請借用資源教室設備</b><span class="go">我要借設備 →</span></a>
-<a class="pickcard" href="#space"><b>申請借用場地</b><span class="go">我要借悅讀書房・課輔二 →</span></a></div></section>
+<a class="pickcard" href="#rules-borrow"><b>申請借用資源教室設備</b><span class="go">我要借設備 →</span></a>
+<a class="pickcard" href="#rules-space"><b>申請借用場地</b><span class="go">我要借悅讀書房・課輔二 →</span></a></div></section>
 <section class="pgroup use"><h2 class="glabel">現場使用</h2><div class="pick">
 <a class="pickcard" href="#usage"><b>現場設備使用登記</b><span class="go">我要登記使用 →</span></a></div></section>
 <section class="pgroup supply"><h2 class="glabel">領用（不需歸還）</h2><div class="pick">
@@ -443,7 +478,7 @@ V.borrow={
 <label class="f">身分<select id="a-role"><option>學生</option><option>教職員</option></select></label>
 <label class="f" id="a-no-wrap">學號<input id="a-no" autocomplete="off" inputmode="latin"></label>
 <label class="f">姓名<input id="a-name" autocomplete="off"></label>
-<label class="f">系級／單位<input id="a-dept" autocomplete="off" placeholder="例：幼保系二甲"></label>
+<span id="a-dep-stu" style="display:contents">${deptPicker('a')}</span><label class="f" id="a-unit-wrap" hidden>服務單位<input id="a-dept" autocomplete="off" placeholder="例：學務處"></label>
 <label class="f">聯絡電話<input id="a-phone" type="tel" autocomplete="off"></label>
 </div></fieldset>
 <fieldset ${sp?'hidden':''}><legend>借用類別</legend><div class="choices compact" id="a-types">
@@ -459,7 +494,7 @@ ${(sp?[['space','空間借用']]:[['item','一般性器材'],['leisure','休閒�
 </form>`;
   },
   bind(){
-    const roleSync=()=>{const staff=$('#a-role').value==='教職員';$('#a-no-wrap').hidden=staff};$('#a-role').addEventListener('change',roleSync);roleSync();
+    const roleSync=()=>{const staff=$('#a-role').value==='教職員';$('#a-no-wrap').hidden=staff;$('#a-unit-wrap').hidden=!staff;$('#a-dep-stu').querySelectorAll('label').forEach(l=>l.hidden=staff)};$('#a-role').addEventListener('change',roleSync);roleSync();
     if(S.preselect){const it=item(S.preselect);if(it){if((it.cat==='space')!==(curView==='space')){location.replace(it.cat==='space'?'#space':'#borrow');return}const t=it.cat==='leisure'?'leisure':it.cat==='space'?'space':'item';$('#a-type-'+t).checked=true}}
     $('#a-types').addEventListener('change',()=>{S.preselect=null;this.detail(true)});
     $('#apply-form').addEventListener('submit',e=>{e.preventDefault();this.submit()});
@@ -540,13 +575,13 @@ ${(sp?[['space','空間借用']]:[['item','一般性器材'],['leisure','休閒�
     const err=$('#a-err');err.textContent='';
     const t=this.type(),v=id=>(($('#'+id)||{}).value||'').trim();
     const staffRole=v('a-role')==='教職員';
-    const ap={role:v('a-role'),no:staffRole?'':v('a-no').toUpperCase(),name:v('a-name'),dept:v('a-dept'),phone:v('a-phone')};
+    const ap={role:v('a-role'),no:staffRole?'':v('a-no').toUpperCase(),name:v('a-name'),dept:staffRole?v('a-dept'):deptVal('a'),phone:v('a-phone')};
     const fail=m=>{err.textContent=m;return false};
     const idKey=staffRole?ap.name:ap.no;
     if(idKey&&ap.phone){const before=S.uid;await setIdentity(idKey,ap.phone,ap.name);if(before!==S.uid){const sn=await S.db.doc('requests/'+S.uid).get().catch(()=>null);S.myReq=sn&&sn.exists?(sn.data().list||[]):[]}}
     if(!S.db||!S.uid)return fail(staffRole?'請先填寫姓名與聯絡電話。':'請先填寫學號與聯絡電話。');
     if(S.myReq.some(needSurvey))return fail('你有已歸還的借用尚未填寫滿意度問卷，請先到「學生/職員申請」填寫後再送出新的申請。');
-    if((!staffRole&&!ap.no)||!ap.name||!ap.dept||!ap.phone)return fail(staffRole?'請填寫申請人的姓名、單位與聯絡電話。':'請填寫申請人的學號、姓名、系級與聯絡電話。');
+    if((!staffRole&&!ap.no)||!ap.name||!ap.dept||!ap.phone)return fail(staffRole?'請填寫申請人的姓名、單位與聯絡電話。':'請填寫申請人的學號、姓名、科系年級與聯絡電話。');
     const purpose=v('a-purpose'),min=today();
     const base={...ap,type:t,purpose,createdAt:nowStr(),status:'pending'};
     let reqs=[];
@@ -743,7 +778,7 @@ V.usage={
 <form id="u-form" novalidate>
 <fieldset><legend>使用人</legend><div class="grid">
 <label class="f">學制<select id="u-shift"><option>日間部</option><option ${me.shift==='夜間部'?'selected':''}>夜間部</option></select></label>
-<label class="f">科系<input id="u-dept" value="${h(dept)}" placeholder="例：幼保系"></label>
+${deptPicker('u',false)}
 <label class="f">姓名<input id="u-name" value="${h(name)}" autocomplete="name"></label></div></fieldset>
 <fieldset><legend>使用設備（可複選）</legend><div class="stack">
 <div class="choices">${PCS.map(n=>`<label class="choice"><input type="radio" name="u-pc" value="${n}"><span><b>電腦 ${n}</b></span></label>`).join('')}<label class="choice"><input type="radio" name="u-pc" value="" checked><span><b>沒有使用電腦</b></span></label></div>
@@ -760,7 +795,7 @@ V.usage={
   paint(){$('#u-gate').innerHTML=gateNotice()},
   async submit(){
     const err=$('#u-err');err.textContent='';const v=id=>($('#'+id).value||'').trim();
-    const e={id:newId(),at:nowStr(),date:today(),shift:v('u-shift'),dept:v('u-dept'),name:v('u-name'),pc:($('input[name=u-pc]:checked')||{}).value||'',
+    const e={id:newId(),at:nowStr(),date:today(),shift:v('u-shift'),dept:deptVal('u'),name:v('u-name'),pc:($('input[name=u-pc]:checked')||{}).value||'',
       print:$('#u-print').checked,copy:$('#u-copy').checked,scan:$('#u-scan').checked,paper:Math.max(0,parseInt(v('u-paper'))||0),
       reason:($('input[name=u-reason]:checked')||{}).value||'',reasonNote:v('u-other')};
     if(!e.dept||!e.name){err.textContent='請填寫科系與姓名。';return}
@@ -771,7 +806,7 @@ V.usage={
     try{
       await S.db.doc('usage/'+S.uid).set({entries:[e],updatedAt:nowStr()});
       $('#u-form').hidden=true;$('#u-done').hidden=false;
-      $('#u-done').innerHTML=`<div class="note ok" style="padding:20px"><b>已完成登記</b><br><span class="mono">${h(e.at)}</span>　${h(e.name)}　${h(devText(e))}　${h(reasonText(e))}</div><p class="row"><button id="u-again">再登記一筆</button><a href="#rules">回到首頁</a></p>`;
+      $('#u-done').innerHTML=`<div class="note ok" style="padding:20px"><b>已完成登記</b><br><span class="mono">${h(e.at)}</span>　${h(e.name)}　${h(devText(e))}　${h(reasonText(e))}</div><p class="row"><button id="u-again">再登記一筆</button><a href="#apply">回到首頁</a></p>`;
       $('#u-again').onclick=()=>route();
     }catch(x){$('#u-ok').disabled=false;err.textContent=x&&x.code==='invalid_argument'?'你目前的權限無法登記，請向資源教室老師確認。':'登記失敗，請稍後再試。'}
   }
@@ -827,7 +862,7 @@ V.supply={
 <fieldset><legend>申請人資料</legend><div class="grid">
 <label class="f">學號<input id="s-no" autocomplete="off" inputmode="latin"></label>
 <label class="f">姓名<input id="s-name" autocomplete="off"></label>
-<label class="f">系級<input id="s-dept" autocomplete="off" placeholder="例：幼保系二甲"></label>
+${deptPicker('s')}
 <label class="f">聯絡電話<input id="s-phone" type="tel" autocomplete="off"></label></div></fieldset>
 <fieldset><legend>領用項目（按 ＋ 選數量）</legend><div class="qtylist" id="s-items"></div>
 <div class="row" style="margin-top:10px"><input id="s-other" placeholder="其他項目（自填）" style="flex:1;min-width:160px" aria-label="其他項目"><span class="qty"><button type="button" data-d="-1" data-k="__other">−</button><b id="q-__other">0</b><button type="button" data-d="1" data-k="__other">＋</button></span></div></fieldset>
@@ -838,8 +873,8 @@ V.supply={
     $('#s-form').addEventListener('submit',e=>{e.preventDefault();this.submit()})},
   paint(){$('#sp-gate').innerHTML=gateNotice()},
   async submit(){const err=$('#s-err');err.textContent='';const v=id=>($('#'+id).value||'').trim();
-    const ap={no:v('s-no').toUpperCase(),name:v('s-name'),dept:v('s-dept'),phone:v('s-phone')};
-    if(!ap.no||!ap.name||!ap.dept||!ap.phone)return err.textContent='請填寫學號、姓名、系級與聯絡電話。';
+    const ap={no:v('s-no').toUpperCase(),name:v('s-name'),dept:deptVal('s'),phone:v('s-phone')};
+    if(!ap.no||!ap.name||!ap.dept||!ap.phone)return err.textContent='請填寫學號、姓名、科系年級與聯絡電話。';
     const items=supplyItems().map((x,i)=>({name:x.name,qty:this.q[i]||0})).filter(x=>x.qty);
     if(this.q.__other){if(!v('s-other'))return err.textContent='請填寫其他項目的名稱。';items.push({name:v('s-other'),qty:this.q.__other})}
     if(!items.length)return err.textContent='請至少選一項，按 ＋ 選數量。';
@@ -850,7 +885,7 @@ V.supply={
     $('#s-ok').disabled=true;
     try{await S.db.arr('supplies/'+S.uid,'entries',{add:e});
       $('#s-form').hidden=true;$('#s-done').hidden=false;
-      $('#s-done').innerHTML=`<div class="sent"><b>✓ 已送出</b><ol><li>${h(supText(e))}</li><li>請到資源教室找老師領取，老師確認後發放。</li></ol></div><p class="row"><a class="btn" href="#mine">查看我的申請</a><a href="#rules">回到首頁</a></p>`;
+      $('#s-done').innerHTML=`<div class="sent"><b>✓ 已送出</b><ol><li>${h(supText(e))}</li><li>請到資源教室找老師領取，老師確認後發放。</li></ol></div><p class="row"><a class="btn" href="#mine">查看我的申請</a><a href="#apply">回到首頁</a></p>`;
     }catch(x){$('#s-ok').disabled=false;err.textContent='送出失敗，請稍後再試。'}}
 };
 V.supplylog={
@@ -877,11 +912,11 @@ V.supplylog={
 };
 function supplyGive(id){const x=S.supplies.find(y=>y.id===id);if(!x)return;
   const over=supOver(x.items||[],supTaken(S.supplies.filter(e=>e.no&&e.no===x.no),x.date||today(),x.id));
-  openModal(`<h2 style="margin:0">發放給 ${h(x.name)}</h2><p style="margin:0">${h(supText(x))}</p>${over.length?`<div class="note warn"><b>超過每學期上限（${semLabel(semOf(x.date||today()))}）</b><br>${over.map(h).join('<br>')}</div>`:`<p class="meta" style="margin:0">本學期領取量在上限內。</p>`}<label class="f">經手老師（簽章）<input id="sg-by" value="${h(sess.get('rr-staff')||'')}" placeholder="例：林雨欣"></label><p class="err" id="sg-err"></p><div class="row"><button class="primary" id="sg-ok">確認發放</button><button data-close>取消</button></div>`,m=>{
+  openModal(`<h2 style="margin:0">發放給 ${h(x.name)}</h2><p style="margin:0">${h(supText(x))}</p>${over.length?`<div class="note warn"><b>超過每學期上限（${semLabel(semOf(x.date||today()))}）</b><br>${over.map(h).join('<br>')}</div>`:`<p class="meta" style="margin:0">本學期領取量在上限內。</p>`}${staffPills('sg-by',sess.get('rr-staff')||'','經手老師（簽章）')}<p class="err" id="sg-err"></p><div class="row"><button class="primary" id="sg-ok">確認發放</button><button data-close>取消</button></div>`,m=>{
     m.querySelector('#sg-ok').onclick=async()=>{const by=$('#sg-by').value.trim();if(!by){$('#sg-err').textContent='請填寫經手老師。';return}sess.set('rr-staff',by);closeModal();
       await S.db.arr('supplies/'+x.uid,'entries',{id,patch:{status:'given',givenBy:by,givenAt:nowStr()}});toast('已發放')}})}
 function supplyEdit(id){const x=S.supplies.find(y=>y.id===id);if(!x)return;
-  openModal(`<h2 style="margin:0">修改領用紀錄</h2><div class="grid"><label class="f">日期<input type="date" id="se-date" value="${h(x.date||'')}"></label><label class="f">學號<input id="se-no" value="${h(x.no||'')}"></label><label class="f">姓名<input id="se-name" value="${h(x.name||'')}"></label><label class="f">經手老師<input id="se-by" value="${h(x.givenBy||'')}"></label></div>
+  openModal(`<h2 style="margin:0">修改領用紀錄</h2><div class="grid"><label class="f">日期<input type="date" id="se-date" value="${h(x.date||'')}"></label><label class="f">學號<input id="se-no" value="${h(x.no||'')}"></label><label class="f">姓名<input id="se-name" value="${h(x.name||'')}"></label>${staffPills('se-by',x.givenBy||'','經手老師')}</div>
 <label class="f">領用項目（項目*數量，用；分隔）<input id="se-items" value="${h((x.items||[]).map(i=>i.name+'*'+i.qty).join('；'))}"></label><label class="f">備註<input id="se-note" value="${h(x.note||'')}"></label>
 <p class="err" id="se-err"></p><div class="row"><button class="primary" id="se-ok">儲存</button><button data-close>取消</button></div>`,m=>{
     m.querySelector('#se-ok').onclick=async()=>{const v=id=>$('#'+id).value.trim();const items=v('se-items').split(/[；;]/).map(t=>t.trim()).filter(Boolean).map(t=>{const [n,q]=t.split('*');return{name:n.trim(),qty:Math.max(1,parseInt(q)||1)}});
@@ -889,7 +924,7 @@ function supplyEdit(id){const x=S.supplies.find(y=>y.id===id);if(!x)return;
       const d=v('se-date');await S.db.arr('supplies/'+x.uid,'entries',{id,patch:{date:d,at:x.src==='paper'||!x.at?(d||'0000-00-00')+' 00:00':x.at,no:v('se-no').toUpperCase(),name:v('se-name'),givenBy:v('se-by')||x.givenBy||'',items,note:v('se-note')}});closeModal();toast('已修改')}})}
 function supplyWalkIn(){
   openModal(`<h2 style="margin:0">代為登記領用（現場或紙本補登）</h2><div class="grid"><label class="f">日期<input type="date" id="sw-date" value="${today()}"></label><label class="f">學號<input id="sw-no"></label><label class="f">姓名<input id="sw-name"></label><label class="f">系級<input id="sw-dept"></label></div>
-<div class="grid"><label class="f">領用項目<input id="sw-item" list="sw-items"><datalist id="sw-items">${supplyItems().map(x=>`<option value="${h(x.name)}">`).join('')}</datalist></label><label class="f">數量<input id="sw-qty" type="number" min="1" value="1"></label><label class="f">經手老師<input id="sw-by" value="${h(sess.get('rr-staff')||'')}"></label></div>
+<div class="grid"><label class="f">領用項目<input id="sw-item" list="sw-items"><datalist id="sw-items">${supplyItems().map(x=>`<option value="${h(x.name)}">`).join('')}</datalist></label><label class="f">數量<input id="sw-qty" type="number" min="1" value="1"></label>${staffPills('sw-by',sess.get('rr-staff')||'','經手老師')}</div>
 <p class="err" id="sw-err"></p><div class="row"><button class="primary" id="sw-ok">登記（已發放）</button><button data-close>取消</button></div>`,m=>{
     m.querySelector('#sw-ok').onclick=async()=>{const v=id=>$('#'+id).value.trim(),no=v('sw-no').toUpperCase(),name=v('sw-name'),it=v('sw-item'),qty=Math.max(1,parseInt(v('sw-qty'))||1),by=v('sw-by'),date=v('sw-date');
       if(!no||!name||!it||!by||!date){$('#sw-err').textContent='請填寫日期、學號、姓名、項目與經手老師。';return}sess.set('rr-staff',by);
@@ -1114,8 +1149,8 @@ function checkout(r){
   const it=item(r.code),due=dueFor(r),staff=local.get('staff')||'';
   openModal(`<h2 style="margin:0">${r.type==='space'?'開門登記':'領取點交'}：${h(r.itemName)}</h2>
 <p class="meta" style="margin:0">${h(r.name)} <span class="mono">${h(r.no)}</span>・${fmtDate(r.date)}</p>
-<div class="grid">${r.type==='space'?'':`<label class="f">財產／物品編號<input id="co-asset" class="mono" placeholder="例：3140101-03"></label>`}
-<label class="f">經手人<input id="co-staff" value="${h(staff)}"></label>
+<div class="grid">${r.type==='space'?'':assetPicker('co-asset',r.code)}
+${staffPills('co-staff',staff,r.type==='space'?'開門老師':'點交老師')}
 <label class="f">抵押證件<select id="co-id"><option>${r.role==='教職員'?'教職員證':'學生證'}</option><option>${r.role==='教職員'?'學生證':'教職員證'}</option><option>其他證件</option></select></label>
 <label class="f">應歸還日期<input type="date" id="co-due" value="${due}"></label></div>
 ${r.type==='space'?'':`<div><b style="font-size:.9rem">出借時狀況檢查（與借用人一起確認）</b>${checkFields('co')}</div>`}
@@ -1135,7 +1170,7 @@ ${r.type==='space'?'':`<div><b style="font-size:.9rem">出借時狀況檢查（�
 function returnLoan(l){
   if(!l)return;const staff=local.get('staff')||'';
   openModal(`<h2 style="margin:0">歸還點交：${h(l.item)}</h2><p class="meta" style="margin:0">${h(l.name)} <span class="mono">${h(l.no)}</span>・出借 <span class="mono">${h(l.outAt||l.date)}</span>${l.assetNo?`・編號 <span class="mono">${h(l.assetNo)}</span>`:''}</p>
-<div class="grid"><label class="f">簽收人<input id="rt-staff" value="${h(staff)}"></label><label class="f">歸還日期<input type="date" id="rt-date" value="${today()}"></label></div>
+<div class="grid">${staffPills('rt-staff',staff,'簽收老師')}<label class="f">歸還日期<input type="date" id="rt-date" value="${today()}"></label></div>
 ${l.type==='space'?'':`<div><b style="font-size:.9rem">歸還時狀況檢查</b>${checkFields('rt')}</div>`}
 <label class="f">狀況說明<textarea id="rt-note" placeholder="若有損壞或遺失，請記錄情形"></textarea></label>
 <div class="note">記得歸還證件${l.idHeld?`（${h(l.idHeld)}）`:''}，並請借用人掃描滿意度問卷 QR code。</div>
@@ -1155,10 +1190,10 @@ function walkIn(){
   openModal(`<h2 style="margin:0">現場登記借出</h2><p class="meta" style="margin:0">未線上申請、直接到資源教室借用時使用。</p>
 <div class="grid"><label class="f">身分<select id="wk-role"><option>學生</option><option>教職員</option></select></label><label class="f">學號<input id="wk-no" placeholder="教職員免填"></label><label class="f">姓名<input id="wk-name"></label><label class="f">系級／單位<input id="wk-dept"></label><label class="f">聯絡電話<input id="wk-phone" type="tel"></label>
 <label class="f">品項<select id="wk-code">${Object.entries(CATS).map(([c,t])=>`<optgroup label="${t}">${S.catalog.filter(x=>x.cat===c).map(x=>`<option value="${h(x.code)}">${h(x.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
-<label class="f">財產／物品編號<input id="wk-asset" class="mono"></label><label class="f">經手人<input id="wk-staff" value="${h(staff)}"></label><label class="f">抵押證件<select id="wk-id"><option>學生證</option><option>教職員證</option><option>其他證件</option></select></label><label class="f">應歸還日期<input type="date" id="wk-due" value="${today()}"></label></div>
+<span id="wk-asset-wrap" style="display:contents">${assetPicker('wk-asset',S.catalog.filter(x=>x.cat!=='space')[0]?.code)}</span>${staffPills('wk-staff',staff,'點交老師')}<label class="f">抵押證件<select id="wk-id"><option>學生證</option><option>教職員證</option><option>其他證件</option></select></label><label class="f">應歸還日期<input type="date" id="wk-due" value="${today()}"></label></div>
 <div><b style="font-size:.9rem">出借時狀況檢查</b>${checkFields('wk')}</div>
 <p class="err" id="wk-err"></p><div class="row"><button class="primary" id="wk-ok">登記借出</button><button data-close>取消</button></div>`,m=>{
-  const setDue=()=>{const it=item($('#wk-code').value);$('#wk-due').value=it&&it.cat==='general3'?addDays(today(),3):today()};$('#wk-code').onchange=setDue;
+  const setDue=()=>{const it=item($('#wk-code').value);$('#wk-due').value=it&&it.cat==='general3'?addDays(today(),3):today();$('#wk-asset-wrap').innerHTML=assetPicker('wk-asset',$('#wk-code').value)};$('#wk-code').onchange=setDue;
   m.querySelector('#wk-ok').onclick=async()=>{
     const g=id=>$('#'+id).value.trim();if((g('wk-role')==='學生'&&!g('wk-no'))||!g('wk-name')||!g('wk-staff')){$('#wk-err').textContent=g('wk-role')==='學生'?'請填寫學號、姓名與經手人。':'請填寫姓名與經手人。';return}
     local.set('staff',g('wk-staff'));const code=g('wk-code'),it=item(code),id=newId();
@@ -1332,6 +1367,17 @@ ${byT.length>1?`<h2>各項目回覆數</h2><div class="flags">${byT.map(([t,n])=
 };
 
 /* ===== 設定 (admin) ===== */
+/* 財產清冊：CSV（類別,財產編號,物品編號,名稱,廠牌,型號,建檔日期,放置位置,…,已報廢）或 rc-assets JSON */
+function parseAssets(txt,fname){
+  if(/\.json$/i.test(fname)||/^\s*[{\[]/.test(txt)){const d=JSON.parse(txt),l=Array.isArray(d)?d:d.list||[];return l.filter(a=>!a.scrap).map(a=>[a.kind||'p',a.no||'',a.code||'',a.name||'',a.brand||'',a.model||'',a.loc||'']).filter(a=>a[3]&&(a[1]||a[2]))}
+  const rows=[];let row=[],f='',q=false;txt=txt.replace(/^﻿/,'');
+  for(let i=0;i<txt.length;i++){const c=txt[i];if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}
+  const hd=rows.shift()||[],ix=n=>hd.findIndex(x=>x.trim()===n),I={k:ix('類別'),no:ix('財產編號'),code:ix('物品編號'),name:ix('名稱'),brand:ix('廠牌'),model:ix('型號'),loc:ix('放置位置'),scrap:ix('已報廢')};
+  if(I.name<0)throw new Error('找不到「名稱」欄，請用財產盤點頁匯出的 CSV');
+  const g=(r,k)=>I[k]>=0?String(r[I[k]]||'').trim():'';
+  return rows.filter(r=>g(r,'name')&&(g(r,'no')||g(r,'code'))&&!/是|Y|true/i.test(g(r,'scrap'))).map(r=>[g(r,'k')==='物品'?'i':'p',g(r,'no'),g(r,'code'),g(r,'name'),g(r,'brand'),g(r,'model'),g(r,'loc')]);
+}
 async function saveConfig(patch){S.config={...S.config,...patch};await S.db.doc('config/site').set(S.config)}
 V.setup={
   deps:['config','catalog'],
@@ -1340,6 +1386,7 @@ V.setup={
 <label class="f">資源教室聯絡方式<input id="cf-office" value="${h(c.office||'')}" placeholder="例：分機 1234"></label></div>
 <label class="f" style="margin-top:12px">此頁的分享連結<input id="cf-url" class="mono" placeholder="https://claude.ai/artifact/…"></label>
 <div class="row" style="margin-top:12px"><button class="primary" id="cf-save">儲存</button></div></fieldset>
+<fieldset><legend>財產清冊（點交時的財產編號下拉選單）</legend><p class="meta" style="margin-top:0">到「資源教室圖書與財產」網站的財產盤點頁按「匯出 CSV」，或用原本的「財產清冊.json」，在這裡匯入。已報廢的不會列入。</p><div class="row"><input type="file" id="as-file" accept=".csv,.json"><span class="meta" id="as-info"></span></div></fieldset>
 <fieldset><legend>QR code 下載</legend><div class="row" id="cf-qr"></div></fieldset>
 <fieldset><legend>器材與空間清單</legend><div class="spread" style="margin-bottom:8px"><span class="meta">「數量」為可出借總數；「借出中」會在點交與歸還時自動增減。</span><button class="small" id="cat-add">新增器材</button></div><div id="cat-list"></div></fieldset>
 <fieldset><legend>資源教室活動日（不開放借用）</legend><div class="row"><input type="date" id="ev-date" style="max-width:180px" aria-label="日期"><input id="ev-label" placeholder="活動名稱" style="flex:1;min-width:160px" aria-label="活動名稱"><button id="ev-add">加入</button></div><div id="ev-list" class="list" style="margin-top:12px"></div></fieldset>
@@ -1354,6 +1401,12 @@ V.setup={
     $('#ev-add').onclick=async()=>{const d=$('#ev-date').value,l=$('#ev-label').value.trim();if(!d||!l){toast('請填寫日期與活動名稱');return}
       const ev=[...(S.config.eventDays||[]).filter(e=>e.date!==d),{date:d,label:l}].sort((a,b)=>a.date<b.date?-1:1);await saveConfig({eventDays:ev});$('#ev-label').value='';toast('已加入活動日')};
     $('#cf-sup-save').onclick=async()=>{const l=[...new Set($('#cf-sup').value.split('\n').map(x=>x.trim()).filter(Boolean))];if(!l.length){toast('至少要有一項');return}await saveConfig({supplyItems:l});toast('已儲存品項')};
+    $('#as-info').textContent=(S.assets||[]).length?`目前 ${S.assets.length} 筆（${S.assetsAt}匯入）`:'尚未匯入';
+    $('#as-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const info=$('#as-info');info.textContent='讀取中…';
+      try{const list=parseAssets(await f.text(),f.name);if(!list.length)throw new Error('檔案裡沒有財產資料');
+        const chunks=[];let cur=[],size=0;for(const r of list){const n=encodeURIComponent(JSON.stringify(r)).length+3;if(size+n>4800&&cur.length){chunks.push(cur);cur=[];size=0}cur.push(r);size+=n}if(cur.length)chunks.push(cur);
+        await S.db.batch([...chunks.map((l,i)=>['assets/p'+i,{l}]),['assets/meta',{n:chunks.length,at:today(),count:list.length}]]);
+        info.textContent=`已匯入 ${list.length} 筆`;toast(`財產清冊已匯入 ${list.length} 筆`)}catch(x){info.textContent='匯入失敗：'+(x.message||x)}};
     $('#ex-add').onclick=async()=>{const f=$('#ex-from').value,t=$('#ex-to').value,l=$('#ex-label').value.trim()||'考試週';if(!f||!t||t<f){toast('請填寫正確的開始與結束日期');return}
       await saveConfig({examWeeks:[...(S.config.examWeeks||[]).filter(e=>e.from!==f),{from:f,to:t,label:l}].sort((a,b)=>a.from<b.from?-1:1)});$('#ex-label').value='';toast('已加入考試週')};
     $('#ex-list').onclick=async e=>{const d=e.target.dataset.rmx;if(d){await saveConfig({examWeeks:(S.config.examWeeks||[]).filter(x=>x.from!==d)});toast('已移除')}};
@@ -1571,6 +1624,7 @@ function startAdmin(){
   adminUnsubs.push(db.collection('requests').onSnapshot(s=>{S.allReq=s.docs.map(d=>({id:d.id,...d.data()}));done('allReq')},fail('allReq')));
   adminUnsubs.push(db.collection('loans').onSnapshot(s=>{S.loans=s.docs.map(d=>({id:d.id,...d.data()}));done('loans')},fail('loans')));
   adminUnsubs.push(db.collection('usage').onSnapshot(s=>{S.usage=s.docs.flatMap(d=>(d.data().entries||[]).map(e=>({...e,uid:d.id})));done('usage')},fail('usage')));
+  adminUnsubs.push(db.collection('assets').onSnapshot(s=>{const d={};s.docs.forEach(x=>d[x.id]=x.data());const n=(d.meta||{}).n||0;S.assets=[];for(let i=0;i<n;i++)(d['p'+i]?.l||[]).forEach(([k,no,code,name,brand,model,loc])=>S.assets.push({k,no,code,name,brand,model,loc}));S.assetsAt=(d.meta||{}).at||'';done('assets')},()=>{}));
   adminUnsubs.push(db.collection('supplies').onSnapshot(s=>{S.supplies=s.docs.flatMap(d=>(d.data().entries||[]).map(e=>({...e,uid:d.id})));done('supplies')},fail('supplies')));
   adminUnsubs.push(db.collection('surveys').onSnapshot(s=>{S.surveys=s.docs.flatMap(d=>d.data().responses||[]);done('surveys')},fail('surveys')));
   const go=(n=0)=>{if(!S.admin)return;if(S.catalog.length)importPaper().then(importSupplyPaper).catch(e=>console.warn('importPaper',e));else if(n<40)setTimeout(()=>go(n+1),500)};setTimeout(go,800);
