@@ -788,8 +788,20 @@ ${r.map((e,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${h(e.at)}</td>
 };
 
 /* ===== 教材耗材領用（取代紙本「資源教室教材耗材申請單」，一位同學一張） ===== */
-const SUPPLY_DEFAULT=['立可帶','立可帶補充帶','資料夾','L型資料夾','原子筆','橡皮擦','自動鉛筆','考試用2B鉛筆','考試用透明筆袋','線圈筆記本','捲線器','便條紙','全彩標籤紙'];
-const supplyItems=()=>S.config.supplyItems&&S.config.supplyItems.length?S.config.supplyItems:SUPPLY_DEFAULT;
+/* 依「弘光科技大學資源教室教材耗材申請辦法」：每人每學期可領取上限 */
+const SUPPLY_DEFAULT=['原子筆 2','橡皮擦 1','自動鉛筆 1','考試用透明筆袋 1','考試用2B鉛筆 1','線捲筆記本 1','L型資料夾 2','捲線器 1','便條紙 1','全彩標籤紙 1','立可帶 1','立可帶補充帶 1'];
+const parseSup=x=>{const m=String(x).trim().match(/^(.*?)[\s　*×]+(\d+)$/);return m?{name:m[1].trim(),max:+m[2]}:{name:String(x).trim(),max:0}};
+const supplyItems=()=>(S.config.supplyItems&&S.config.supplyItems.length?S.config.supplyItems:SUPPLY_DEFAULT).map(parseSup);
+const SUP_ALIAS={'線圈筆記本':'線捲筆記本','筆記本':'線捲筆記本','透明筆袋':'考試用透明筆袋','L夾':'L型資料夾','修正帶補充包':'立可帶補充帶','修正帶替換帶':'立可帶補充帶','替換帶':'立可帶補充帶','修正帶':'立可帶'};
+const supNorm=n=>SUP_ALIAS[n]||n;
+/* 學期：8/1–1/31 上學期，2/1–7/31 下學期 */
+const semOf=d=>{if(!d)return '';const y=+d.slice(0,4),m=+d.slice(5,7);return m>=8?`${y}-1`:m===1?`${y-1}-1`:`${y-1}-2`};
+const semLabel=k=>{if(!k)return '';const [y,t]=k.split('-');return `${+y-1911}-${t}`};
+function supTaken(list,date,except){const k=semOf(date),t={};list.filter(e=>e.id!==except&&['given','pending'].includes(e.status)&&semOf(e.date)===k).forEach(e=>(e.items||[]).forEach(x=>{const n=supNorm(x.name);t[n]=(t[n]||0)+x.qty}));return t}
+function supOver(items,taken){const lim={};supplyItems().forEach(x=>lim[x.name]=x.max);return items.map(x=>{const n=supNorm(x.name),m=lim[n];return m&&((taken[n]||0)+x.qty>m)?`${n} 本學期已領 ${taken[n]||0}、這次 ${x.qty}，上限 ${m}`:''}).filter(Boolean)}
+const SUP_RULES=`<details class="card" style="margin-bottom:14px"><summary><b>教材耗材申請辦法</b>（申請對象與每學期上限）</summary>
+<p style="margin:8px 0 4px"><b>申請對象：</b>領有「教育部特殊教育學生鑑定及就學輔導會」證明者。</p>
+<ol style="margin:4px 0;padding-left:1.3em"><li>每人每學期請依下列數量上限領取。</li><li>領取時請填寫申請單，並交由老師確認簽核。</li><li><b>資源可貴，請依個人需求領取。</b></li></ol></details>`;
 const supText=e=>(e.items||[]).map(x=>`${x.name}×${x.qty}`).join('、');
 const SUP_ST={pending:['待老師發放','warn'],given:['已領取','ok'],rejected:['不發放','bad']};
 function supplyCards(list,admin){
@@ -799,7 +811,7 @@ function supplyCards(list,admin){
 ${!admin&&e.status==='pending'?'<div class="note info">請到資源教室找老師領取，老師確認後發放。</div>':''}</article>`}).join('')}</div>`}
 V.supply={
   deps:['config','mySup'],
-  shell(){return `<h1>教材耗材領用申請</h1><p class="lede"><b>選好要領的文具與數量，送出後到資源教室找老師領取。</b></p><div id="sp-gate"></div>
+  shell(){return `<h1>教材耗材領用申請</h1><p class="lede"><b>選好要領的文具與數量，送出後到資源教室找老師領取。</b></p><div id="sp-gate"></div>${SUP_RULES}
 <form id="s-form" novalidate>
 <fieldset><legend>申請人資料</legend><div class="grid">
 <label class="f">學號<input id="s-no" autocomplete="off" inputmode="latin"></label>
@@ -810,17 +822,19 @@ V.supply={
 <div class="row" style="margin-top:10px"><input id="s-other" placeholder="其他項目（自填）" style="flex:1;min-width:160px" aria-label="其他項目"><span class="qty"><button type="button" data-d="-1" data-k="__other">−</button><b id="q-__other">0</b><button type="button" data-d="1" data-k="__other">＋</button></span></div></fieldset>
 <p class="err" id="s-err" role="alert"></p><div class="submitbar"><button type="submit" class="primary" id="s-ok">送出申請</button></div></form><div id="s-done" hidden></div>`},
   bind(){this.q={};
-    $('#s-items').innerHTML=supplyItems().map((n,i)=>`<div class="qtyrow"><span>${h(n)}</span><span class="qty"><button type="button" data-d="-1" data-k="${i}" aria-label="${h(n)} 減一">−</button><b id="q-${i}">0</b><button type="button" data-d="1" data-k="${i}" aria-label="${h(n)} 加一">＋</button></span></div>`).join('');
-    $('#s-form').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const k=b.dataset.k,v=Math.max(0,Math.min(20,(this.q[k]||0)+ +b.dataset.d));this.q[k]=v;$('#q-'+k).textContent=v;b.closest('.qtyrow,.row').classList.toggle('on',v>0)});
+    $('#s-items').innerHTML=supplyItems().map(({name:n,max},i)=>`<div class="qtyrow"><span>${h(n)}${max?`<br><span class="meta">每學期上限 ${max}${n==='立可帶'?'（未曾領取者優先）':''}</span>`:''}</span><span class="qty"><button type="button" data-d="-1" data-k="${i}" aria-label="${h(n)} 減一">−</button><b id="q-${i}">0</b><button type="button" data-d="1" data-k="${i}" aria-label="${h(n)} 加一">＋</button></span></div>`).join('');
+    $('#s-form').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const k=b.dataset.k,it=supplyItems()[k],v=Math.max(0,Math.min(it&&it.max||5,(this.q[k]||0)+ +b.dataset.d));this.q[k]=v;$('#q-'+k).textContent=v;b.closest('.qtyrow,.row').classList.toggle('on',v>0)});
     $('#s-form').addEventListener('submit',e=>{e.preventDefault();this.submit()})},
   paint(){$('#sp-gate').innerHTML=gateNotice()},
   async submit(){const err=$('#s-err');err.textContent='';const v=id=>($('#'+id).value||'').trim();
     const ap={no:v('s-no').toUpperCase(),name:v('s-name'),dept:v('s-dept'),phone:v('s-phone')};
     if(!ap.no||!ap.name||!ap.dept||!ap.phone)return err.textContent='請填寫學號、姓名、系級與聯絡電話。';
-    const items=supplyItems().map((n,i)=>({name:n,qty:this.q[i]||0})).filter(x=>x.qty);
+    const items=supplyItems().map((x,i)=>({name:x.name,qty:this.q[i]||0})).filter(x=>x.qty);
     if(this.q.__other){if(!v('s-other'))return err.textContent='請填寫其他項目的名稱。';items.push({name:v('s-other'),qty:this.q.__other})}
     if(!items.length)return err.textContent='請至少選一項，按 ＋ 選數量。';
     await setIdentity(ap.no,ap.phone,ap.name);
+    {let mine=[];try{const d=await S.db.doc('supplies/'+S.uid).get();mine=d.exists?(d.data().entries||[]):[]}catch(x){}
+      const over=supOver(items,supTaken(mine,today()));if(over.length)return err.innerHTML='超過每學期上限，請調整數量：<br>'+over.map(h).join('<br>')}
     const e={id:newId(),at:nowStr(),date:today(),...ap,items,status:'pending'};
     $('#s-ok').disabled=true;
     try{await S.db.arr('supplies/'+S.uid,'entries',{add:e});
@@ -845,13 +859,14 @@ V.supplylog={
     if(!S.got.supplies){$('#sl-body').innerHTML='<p class="note">載入中…</p>';return}
     const r=this.rows(),pend=S.supplies.filter(e=>e.status==='pending').length;$('#sl-tab a[data-t=pending]').textContent=`待發放（${pend}）`;
     if(!r.length){$('#sl-body').innerHTML=`<div class="empty">${S.slTab==='pending'?'目前沒有待發放的申請。':'沒有符合的紀錄。'}</div>`;return}
-    const row=e=>(e.items||[]).map((x,i)=>`<tr>${i===0?`<td rowspan="${e.items.length}" class="mono">${e.date?h(e.date.slice(0,4)+'/'+e.date.slice(5).replace('-','/')):'—'}${e.note?`<br><span class="meta" style="font-family:inherit">${h(e.note)}</span>`:''}</td>`:''}<td>${h(x.name)}</td><td class="mono">${x.qty}</td>${i===0?`<td rowspan="${e.items.length}">${h(e.name)}</td><td rowspan="${e.items.length}">${e.status==='given'?`<span class="stamp">${h(e.givenBy||'')}</span>`:e.status==='pending'?`<button class="small primary" data-give="${h(e.id)}">發放</button>`:h(SUP_ST[e.status]?.[0]||'')}</td><td rowspan="${e.items.length}"><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="small" data-edit="${h(e.id)}">修改</button><button class="small" data-del="${h(e.id)}" aria-label="刪除">刪除</button></span></td>`:''}</tr>`).join('');
+    const row=e=>(e.items||[]).map((x,i)=>`<tr>${i===0?`<td rowspan="${e.items.length}" class="mono">${e.date?h(e.date.slice(0,4)+'/'+e.date.slice(5).replace('-','/')):'—'}${e.note?`<br><span class="meta" style="font-family:inherit">${h(e.note)}</span>`:''}</td>`:''}<td>${h(x.name)}</td><td class="mono">${x.qty}</td>${i===0?`<td rowspan="${e.items.length}">${h(e.name)}</td><td rowspan="${e.items.length}">${e.status==='given'?`<span class="stamp">${h(e.givenBy||'')}</span>`:e.status==='pending'?`${supOver(e.items||[],supTaken(S.supplies.filter(o=>o.no&&o.no===e.no),e.date||today(),e.id)).length?'<span class="chip warn">超過上限</span> ':''}<button class="small primary" data-give="${h(e.id)}">發放</button>`:h(SUP_ST[e.status]?.[0]||'')}</td><td rowspan="${e.items.length}"><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="small" data-edit="${h(e.id)}">修改</button><button class="small" data-del="${h(e.id)}" aria-label="刪除">刪除</button></span></td>`:''}</tr>`).join('');
     const by={};r.forEach(e=>{const k=e.no==='資源教室'?e.no:(e.no||'')+'|'+e.name;(by[k]=by[k]||[]).push(e)});
     $('#sl-body').innerHTML=Object.values(by).map(l=>{const e=l[l.length-1];return `<article class="card"><div class="spread"><h3>${e.no==='資源教室'?'資源教室（教職員領用）':`<span class="mono">${h(e.no||'')}</span>　${h(e.name)}`}</h3><span class="meta">${h(e.dept||'')}${e.phone?`・${h(e.phone)}`:''}</span></div>
 <div class="tablewrap"><table><thead><tr><th>日期</th><th>領用項目</th><th>數量</th><th>學生簽名</th><th>老師簽章</th><th></th></tr></thead><tbody>${l.map(row).join('')}</tbody></table></div></article>`}).join('')}
 };
 function supplyGive(id){const x=S.supplies.find(y=>y.id===id);if(!x)return;
-  openModal(`<h2 style="margin:0">發放給 ${h(x.name)}</h2><p style="margin:0">${h(supText(x))}</p><label class="f">經手老師（簽章）<input id="sg-by" value="${h(sess.get('rr-staff')||'')}" placeholder="例：林雨欣"></label><p class="err" id="sg-err"></p><div class="row"><button class="primary" id="sg-ok">確認發放</button><button data-close>取消</button></div>`,m=>{
+  const over=supOver(x.items||[],supTaken(S.supplies.filter(e=>e.no&&e.no===x.no),x.date||today(),x.id));
+  openModal(`<h2 style="margin:0">發放給 ${h(x.name)}</h2><p style="margin:0">${h(supText(x))}</p>${over.length?`<div class="note warn"><b>超過每學期上限（${semLabel(semOf(x.date||today()))}）</b><br>${over.map(h).join('<br>')}</div>`:`<p class="meta" style="margin:0">本學期領取量在上限內。</p>`}<label class="f">經手老師（簽章）<input id="sg-by" value="${h(sess.get('rr-staff')||'')}" placeholder="例：林雨欣"></label><p class="err" id="sg-err"></p><div class="row"><button class="primary" id="sg-ok">確認發放</button><button data-close>取消</button></div>`,m=>{
     m.querySelector('#sg-ok').onclick=async()=>{const by=$('#sg-by').value.trim();if(!by){$('#sg-err').textContent='請填寫經手老師。';return}sess.set('rr-staff',by);closeModal();
       await S.db.arr('supplies/'+x.uid,'entries',{id,patch:{status:'given',givenBy:by,givenAt:nowStr()}});toast('已發放')}})}
 function supplyEdit(id){const x=S.supplies.find(y=>y.id===id);if(!x)return;
@@ -863,7 +878,7 @@ function supplyEdit(id){const x=S.supplies.find(y=>y.id===id);if(!x)return;
       const d=v('se-date');await S.db.arr('supplies/'+x.uid,'entries',{id,patch:{date:d,at:x.src==='paper'||!x.at?(d||'0000-00-00')+' 00:00':x.at,no:v('se-no').toUpperCase(),name:v('se-name'),givenBy:v('se-by')||x.givenBy||'',items,note:v('se-note')}});closeModal();toast('已修改')}})}
 function supplyWalkIn(){
   openModal(`<h2 style="margin:0">代為登記領用（現場或紙本補登）</h2><div class="grid"><label class="f">日期<input type="date" id="sw-date" value="${today()}"></label><label class="f">學號<input id="sw-no"></label><label class="f">姓名<input id="sw-name"></label><label class="f">系級<input id="sw-dept"></label></div>
-<div class="grid"><label class="f">領用項目<input id="sw-item" list="sw-items"><datalist id="sw-items">${supplyItems().map(n=>`<option value="${h(n)}">`).join('')}</datalist></label><label class="f">數量<input id="sw-qty" type="number" min="1" value="1"></label><label class="f">經手老師<input id="sw-by" value="${h(sess.get('rr-staff')||'')}"></label></div>
+<div class="grid"><label class="f">領用項目<input id="sw-item" list="sw-items"><datalist id="sw-items">${supplyItems().map(x=>`<option value="${h(x.name)}">`).join('')}</datalist></label><label class="f">數量<input id="sw-qty" type="number" min="1" value="1"></label><label class="f">經手老師<input id="sw-by" value="${h(sess.get('rr-staff')||'')}"></label></div>
 <p class="err" id="sw-err"></p><div class="row"><button class="primary" id="sw-ok">登記（已發放）</button><button data-close>取消</button></div>`,m=>{
     m.querySelector('#sw-ok').onclick=async()=>{const v=id=>$('#'+id).value.trim(),no=v('sw-no').toUpperCase(),name=v('sw-name'),it=v('sw-item'),qty=Math.max(1,parseInt(v('sw-qty'))||1),by=v('sw-by'),date=v('sw-date');
       if(!no||!name||!it||!by||!date){$('#sw-err').textContent='請填寫日期、學號、姓名、項目與經手老師。';return}sess.set('rr-staff',by);
@@ -1317,7 +1332,7 @@ V.setup={
 <fieldset><legend>QR code 下載</legend><div class="row" id="cf-qr"></div></fieldset>
 <fieldset><legend>器材與空間清單</legend><div class="spread" style="margin-bottom:8px"><span class="meta">「數量」為可出借總數；「借出中」會在點交與歸還時自動增減。</span><button class="small" id="cat-add">新增器材</button></div><div id="cat-list"></div></fieldset>
 <fieldset><legend>資源教室活動日（不開放借用）</legend><div class="row"><input type="date" id="ev-date" style="max-width:180px" aria-label="日期"><input id="ev-label" placeholder="活動名稱" style="flex:1;min-width:160px" aria-label="活動名稱"><button id="ev-add">加入</button></div><div id="ev-list" class="list" style="margin-top:12px"></div></fieldset>
-<fieldset><legend>教材耗材品項（學生領用頁的選項，一行一項）</legend><textarea id="cf-sup" rows="6" style="width:100%">${h(supplyItems().join('\n'))}</textarea><div class="row" style="margin-top:8px"><button id="cf-sup-save">儲存品項</button></div></fieldset>
+<fieldset><legend>教材耗材品項與每學期上限（一行一項，例：原子筆 2）</legend><textarea id="cf-sup" rows="8" style="width:100%">${h(supplyItems().map(x=>x.max?`${x.name} ${x.max}`:x.name).join('\n'))}</textarea><div class="row" style="margin-top:8px"><button id="cf-sup-save">儲存品項</button></div></fieldset>
 <fieldset><legend>考試週（空間資教優先保留，學生暫停線上預約）</legend><div class="row"><input type="date" id="ex-from" style="max-width:180px" aria-label="開始日期"><span>到</span><input type="date" id="ex-to" style="max-width:180px" aria-label="結束日期"><input id="ex-label" placeholder="例：期中考週" style="flex:1;min-width:140px" aria-label="名稱"><button id="ex-add">加入</button></div><div id="ex-list" class="list" style="margin-top:12px"></div></fieldset>`},
   bind(){
     $('#cf-save').onclick=async()=>{const u=$('#cf-url').value.trim();if(u&&!/^https:\/\//.test(u)){toast('分享連結請貼上 https:// 開頭的網址');return}
@@ -1515,19 +1530,27 @@ const SUP_PAPER_1=`2026-10-07|H113P076|陳柏誌|立可帶*1|張家銘|YD
 2026-02-23|資源教室|施望謙|L型資料夾*8|施望謙|
 2026-03-23|資源教室|林雨欣|修正帶替換帶*1|林雨欣|
 2026-09-30|資源教室|張家銘|立可帶*1|張家銘|`;
+const SUP_PAPER_2=`2025-02-24|U1122106|鄭伊宸|L型資料夾*1|陳微姍|
+2025-09-08|U1122106|鄭伊宸|L型資料夾*1|陳微姍|
+2026-03-31|U1082103|盧禹辰|捲線器*2;筆記本*1|陳微姍|YN
+2026-09-13|U1082103|盧禹辰|資料夾*1;修正帶補充包*1|陳微姍|YN
+2026-09-19|U1082103|公用桌|立可帶*1|林雨欣|Y
+2025-02-20|H1132001|林詠真|L型資料夾*1|陳微姍|N
+2021-11-11|U1105150|賴玉綸|便條紙*1;立可帶補充帶*1|張家銘|N`;
 async function importSupplyPaper(){
   const db=S.db,cfg=((await db.collection('config').get()).docs.find(d=>d.id==='site')||{data:()=>({})}).data();
-  if(cfg.supplyImport==='p1')return;
+  const doneB=cfg.supplyImportDone||(cfg.supplyImport==='p1'?['p1']:[]),todo=[['p1',SUP_PAPER_1],['p2',SUP_PAPER_2]].filter(([k])=>!doneB.includes(k));
+  if(!todo.length)return;
   const cur={};(await db.collection('supplies').get()).docs.forEach(d=>cur[d.id]=d.data());
   const NOTE={Y:'紙本未寫年份',N:'姓名字跡待確認',D:'日期看不清楚'},add={};
-  for(const [i,l] of SUP_PAPER_1.split('\n').entries()){const [date,no,name,its,by,fl]=l.split('|');
-    const uid='u'+await sha((no==='資源教室'?'資源教室':no)+'|'),id=`spp1-${i+1}`;
+  for(const [bk,txt] of todo)for(const [i,l] of txt.split('\n').entries()){const [date,no,name,its,by,fl]=l.split('|');
+    const uid='u'+await sha((no==='資源教室'?'資源教室':no)+'|'),id=`spp${bk.slice(1)}-${i+1}`;
     if((cur[uid]?.entries||[]).some(e=>e.id===id))continue;
     (add[uid]=add[uid]||[]).push({id,at:(date||'0000-00-00')+' 00:00',date,no,name,dept:no==='資源教室'?'教職員':'',items:its.split(';').map(x=>{const [n,q]=x.split('*');return{name:n,qty:+q||1}}),
       status:'given',givenBy:by||'（紙本未簽章）',givenAt:date,src:'paper',note:[...(fl||'')].map(c=>NOTE[c]).filter(Boolean).join('、')})}
   const writes=Object.entries(add).map(([uid,list])=>['supplies/'+uid,{...(cur[uid]||{}),entries:[...((cur[uid]||{}).entries||[]),...list],updatedAt:nowStr()}]);
   if(writes.length)await db.batch(writes);
-  S.config={...S.config,...cfg,supplyImport:'p1'};await db.doc('config/site').set(S.config);
+  S.config={...S.config,...cfg,supplyImport:'p1',supplyImportDone:[...doneB,...todo.map(t=>t[0])]};await db.doc('config/site').set(S.config);
   toast(`已補登紙本教材耗材申請單 ${Object.values(add).flat().length} 筆`);
 }
 let adminStarted=false,adminUnsubs=[];
