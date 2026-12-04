@@ -37,6 +37,7 @@ function role_(p){
 function handle_(p){
   if(p.op === 'ping') return out_({ok:true});
   // 瀏覽頁：不用登入就能看品項與數量（看不到紀錄）
+  if(p.op === 'extreq') return out_(extReq_(p));   // 外單位索取申請（不用登入）
   if(p.op === 'browse'){ const b = read_(); return out_({ok:true, ver:b.ver, state:{ver:b.ver, items:b.items, lib:b.lib || null}}); }
   const role = role_(p);
   if(!role) return out_({ok:false, err: p.key ? '管理密碼錯誤' : '工讀生代碼錯誤'});
@@ -55,6 +56,9 @@ function handle_(p){
         return out_(save_(s, p));
       case 'upload':   // 工讀生也可以上傳（財產盤點照片）
         return out_(upload_(p));
+      case 'extset':   // 管理者處理外單位申請（發放／不發放）
+        if(role !== 'admin') return out_({ok:false, err:'需要管理密碼'});
+        return out_(extSet_(s, p));
       case 'libsave':  // 工讀生／管理者在前台編輯圖書位置、財產盤點
         return out_(libSave_(s, p));
     }
@@ -82,6 +86,35 @@ function write_(s){ s.savedAt = new Date().toISOString(); if(s.log.length > MAX_
 function view_(s, role){
   if(role === 'admin') return s;
   return {ver:s.ver, items:s.items, lib:s.lib || null};
+}
+// 外單位（外校參訪等）索取宣導品的申請：先存起來，管理者發放時才扣庫存
+function extReq_(p){
+  const r = p.req || {};
+  const t = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 100);
+  const items = (Array.isArray(r.items) ? r.items : []).slice(0, 40)
+    .map(function(x){ return {id: Number(x.id) || 0, name: t(x.name, 60), qty: Math.max(0, Math.min(9999, Math.floor(Number(x.qty) || 0)))}; })
+    .filter(function(x){ return x.id && x.qty > 0; });
+  if(!t(r.unit) || !t(r.name) || !t(r.phone) || !items.length) return {ok:false, err:'請填寫單位、聯絡人、電話，並至少選一樣物品'};
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try{
+    const s = read_();
+    s.ext = s.ext || [];
+    if(s.ext.filter(function(e){ return e.status === 'pending'; }).length >= 200) return {ok:false, err:'目前待處理的申請太多，請直接聯絡資源教室'};
+    const e = {id: 'x' + Date.now().toString(36) + Math.floor(Math.random()*1e4), at: new Date().toISOString(), status: 'pending',
+      unit: t(r.unit), name: t(r.name, 40), phone: t(r.phone, 40), email: t(r.email, 80), date: t(r.date, 40),
+      people: t(r.people, 10), purpose: t(r.purpose, 300), items: items};
+    s.ext.unshift(e); if(s.ext.length > 500) s.ext.length = 500;
+    s.ver++; write_(s);
+    return {ok:true, id:e.id};
+  } finally { lock.releaseLock(); }
+}
+function extSet_(s, p){
+  s.ext = s.ext || [];
+  const e = s.ext.filter(function(x){ return x.id === p.id; })[0];
+  if(!e) return {ok:false, err:'找不到這筆申請'};
+  ['status','pickedAt','pickedItems','adminNote','doneAt'].forEach(function(k){ if(p.set && p.set[k] !== undefined) e[k] = p.set[k]; });
+  s.ver++; write_(s);
+  return {ok:true, ver:s.ver, ext:s.ext};
 }
 // 圖書／財產資料用 rev 防止互相覆蓋：送來的 rev 要跟雲端一樣才存
 function libSave_(s, p){

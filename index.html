@@ -59,8 +59,20 @@ main{max-width:1080px;margin:0 auto;padding:16px 14px}
 .exmenu button b{font-size:.9rem}.exmenu button small{font-size:.74rem;color:var(--ink-soft)}
 .exmenu button.warn{border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px}
 .exmenu button.warn b{color:#B23B3B}
-.inv-search input[type=search]{flex:1 1 100%}
-.inv-actions{margin-top:-4px}
+.inv-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.inv-bar input[type=search]{flex:1 1 260px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:.95rem;background:#fff}
+.inv-bar .invview{flex:0 0 auto}
+.inv-bar .exwrap{margin-left:0}
+.hdr-sp{flex:1}
+#editHint:not([hidden]){display:block}
+.hdr-actions .hdr-ghost{background:rgba(255,255,255,.14);color:#fff;font-weight:400}
+.hdr-actions .hdr-ghost.bad{background:var(--accent);color:#fff}
+#panel-inv .zeronote{border:none;background:none;padding:0;margin:-2px 0 8px;font-size:.82rem;color:var(--ink-soft)}
+#panel-inv .zeronote .btn{padding:2px 10px;font-size:.8rem}
+.stats{grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.stat{padding:8px 12px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.stat .n{font-size:1.15rem}
+@media (max-width:760px){ .stats{grid-template-columns:repeat(2,1fr)} }
 .inv-bottom{margin:18px 0 4px;display:flex;justify-content:center}
 .toolbar input[type=search]{
   flex:1 1 200px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius);
@@ -346,7 +358,7 @@ details.maps>summary{display:flex;align-items:center;gap:10px}
 .bw-tools .bw-aud button{flex:0 0 auto;padding:3px 12px!important;font-size:.78rem!important;border-radius:999px;white-space:nowrap;line-height:1.5}
 .bw-aud button.on{background:var(--primary);color:#fff;font-weight:700}
 .bw-aud[hidden]{display:none}
-.pendbanner{background:#EEF2FA;border-color:#C5D0E6}
+.pendbanner{padding:8px 12px!important;background:#EEF2FA;border-color:#C5D0E6}
 .bw-body{position:relative}
 .dlimg{align-self:flex-end;margin-top:4px;font-size:.72rem;color:var(--primary);border:1px solid #BFD8D2;background:#fff;border-radius:999px;padding:2px 10px;cursor:pointer;white-space:nowrap}
 .dlimg:hover{background:var(--primary);color:#fff}
@@ -491,6 +503,40 @@ tr.grp .grpmeta{font-weight:400;letter-spacing:0;color:var(--ink-soft);margin-le
 .bgrip:hover{background:var(--primary-soft);color:var(--primary)}
 .bookcard .bgrip{vertical-align:-6px}
 .pcount{font-size:.8rem;font-weight:400;color:var(--ink-soft)}
+.ext{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.ext-intro{display:flex;flex-direction:column;gap:4px;margin-bottom:12px} .ext-intro b{font-size:1.1rem;color:var(--primary)} .ext-intro span{font-size:.88rem;color:var(--ink-soft)}
+.ext-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}
+.ext .field input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-family:inherit;font-size:.95rem}
+.ext .field label{display:block;font-size:.82rem;color:var(--ink-soft);margin:6px 0 4px}
+.ext-h{margin:16px 0 8px;font-size:1rem} .ext-h small{font-weight:400;color:var(--ink-soft);font-size:.8rem;margin-left:6px}
+.ext-q{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-family:inherit;margin-bottom:10px}
+.ext-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ext-it{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.ext-it.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.ext-img{aspect-ratio:1;background:#F1F4F3} .ext-img img{width:100%;height:100%;object-fit:cover;display:block}
+.ext-nm{font-size:.86rem;padding:6px 8px 2px;font-weight:700;min-height:2.6em}
+.ext-step{display:flex;align-items:center;gap:4px;padding:6px 8px 8px}
+.ext-step button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:1.1rem;cursor:pointer;color:var(--primary)}
+.ext-step button[data-d="1"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.ext-step button:disabled{opacity:.35}
+.ext-step input{flex:1;min-width:0;text-align:center;border:1px solid var(--line);border-radius:8px;padding:5px;font-family:inherit}
+.ext-foot{position:sticky;bottom:0;background:#fff;padding:12px 0 2px;margin-top:10px;display:flex;justify-content:flex-end}
+.ext-ok{text-align:center} .ext-okic{width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;font-size:1.8rem;line-height:56px;margin:4px auto 8px}
+.ext-ok ul{list-style:none;padding:0;margin:8px 0} .ext-ok li{padding:2px 0}
+@media (max-width:640px){ .ext-grid{grid-template-columns:1fr 1fr} .ext-items{grid-template-columns:repeat(2,1fr)} }
+.ext-badge{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;font-size:.72rem;padding:0 7px;margin-left:4px;font-weight:700}
+.ext-sec{margin:16px 0 8px;font-size:1rem}
+.ext-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.ext-card.pending{border-left:4px solid var(--accent)} .ext-card.done{border-left:4px solid var(--primary)} .ext-card.rejected{opacity:.65}
+.ext-ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ext-st{font-size:.76rem;border-radius:999px;padding:2px 9px;background:#EEF3F1;color:var(--ink-soft)}
+.ext-st.pending{background:var(--accent-soft);color:#8A4A1F} .ext-st.done{background:var(--primary-soft);color:var(--primary)}
+.ext-meta{font-size:.84rem;color:var(--ink-soft);margin-top:3px}
+.ext-its{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .ext-its span{background:#F1F4F3;border-radius:999px;padding:3px 10px;font-size:.84rem} .ext-its small{margin-left:4px;color:var(--ink-soft)}
+.ext-done{margin-top:8px;font-size:.88rem;color:var(--primary)}
+.ext-gt{width:100%;border-collapse:collapse;margin:8px 0} .ext-gt td,.ext-gt th{padding:6px;border-bottom:1px solid var(--line);text-align:left;font-size:.9rem}
+#panel-asset .as-tools{position:sticky;top:0;z-index:6;background:var(--card,#fff);padding:8px 0}
+#panel-asset .as-tools input{flex:1 1 100%;font-size:1rem;padding:12px 14px;border-radius:12px}
 .k-sectbar{display:flex;gap:4px;background:#E4EBE8;border-radius:12px;padding:4px;margin:0 0 14px}
 .k-sectbar button{flex:1;border:none;background:transparent;color:var(--ink-soft);padding:10px 8px;border-radius:9px;font-family:inherit;font-size:.95rem;cursor:pointer;white-space:nowrap}
 .k-sectbar button.on{background:#fff;color:var(--primary);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -837,7 +883,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
   <div class="k-cart" hidden><button class="btn" id="k-clear" hidden>清空</button><div class="k-sum"></div><button class="kbig" id="k-go" disabled>確認領出 →</button></div>
 </div>
 <header>
-  <div class="hdr-actions"><button id="browseBtn" title="回到目前庫存瀏覽頁">目前庫存</button><button id="staffBtn" title="到工讀生登記">工讀生</button></div>
+  <div class="hdr-actions"><button id="browseBtn" title="回到目前庫存瀏覽頁">目前庫存</button><button id="staffBtn" title="到工讀生登記">工讀生</button><span class="hdr-sp"></span><button class="hdr-ghost" id="cloudBtn" title="雲端同步設定">雲端：未設定</button><button class="hdr-ghost" id="lockBtn" title="登出管理者，回到目前庫存">登出</button></div>
   <h1>資源教室宣導品倉庫管理</h1>
   <div class="sub">資＝資源教室、悅＝悅讀書房、倉＝Q棟地下室倉庫</div>
   <nav class="tabs">
@@ -848,15 +894,22 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 </header>
 
 <main>
-<nav class="subtabs" id="promoSub"><button data-tab="inv" class="active">庫存總覽</button><button data-tab="maps">位置圖</button><button data-tab="take">領用登記</button><button data-tab="hist">曾製作宣導品</button></nav>
-<div class="adm-tools"><button class="k-tbtn" id="cloudBtn" title="雲端同步設定">雲端：未設定</button><span class="k-sp"></span><button class="k-tbtn" id="lockBtn" title="登出管理者，回到目前庫存">登出管理</button></div>
+<nav class="subtabs" id="promoSub"><button data-tab="inv" class="active">庫存總覽</button><button data-tab="maps">位置圖</button><button data-tab="take">領用登記</button><button data-tab="ext">外單位領取</button><button data-tab="hist">曾製作宣導品</button></nav>
 <!-- ================= 庫存總覽 ================= -->
 <section class="panel show" id="panel-inv">
   <div class="stbanner pendbanner" id="pendBanner" hidden>
     <div><b>已訂購、尚未到貨</b><span></span></div>
     <button class="btn" id="pendOpen">到貨入庫</button>
   </div>
-  <div class="inv-top">
+  <div class="stats" id="stats"></div>
+  <div class="inv-bar">
+    <input type="search" id="q" placeholder="🔍 搜尋品名、備註、位置…">
+    <select id="locFilter" hidden><option value="" selected></option></select>
+    <select id="groupBy" hidden><option value="cat" selected>cat</option></select>
+    <button id="addItem" hidden></button>
+    <button id="expandAll" hidden></button><button id="collapseAll" hidden></button>
+    <button class="btn accent" data-additem>＋ 新增品項</button>
+    <button class="btn" id="editToggle" title="直接修改數量、刪除品項">✎ 編輯</button>
     <div class="k-seg invview"><button data-invview="card">圖卡</button><button data-invview="table">表格</button></div>
     <div class="exwrap">
       <button class="btn" id="exMenuBtn" aria-haspopup="true">⬇ 匯出／備份 ▾</button>
@@ -869,15 +922,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
       <input type="file" id="importFile" accept=".json" style="display:none">
     </div>
   </div>
-  <div class="stats" id="stats"></div>
-  <div class="toolbar inv-search">
-    <input type="search" id="q" placeholder="搜尋品名、備註、位置…">
-    <select id="locFilter" hidden><option value="" selected></option></select>
-    <select id="groupBy" hidden><option value="cat" selected>cat</option></select>
-    <button id="addItem" hidden></button>
-    <button id="expandAll" hidden></button><button id="collapseAll" hidden></button>
-  </div>
-  <div class="toolbar inv-actions"><button class="btn accent" data-additem>＋ 新增品項</button><button class="btn" id="editToggle" title="直接修改數量、刪除品項">✎ 編輯</button><span class="hint" id="editHint" hidden style="margin:0">編輯中：表格可直接改數字、按 ✕ 刪除；圖卡可按「✎ 編輯」或「✕ 刪除」。</span></div>
+  <span class="hint" id="editHint" hidden style="margin:0 0 8px">編輯中：表格可直接改數字、按 ✕ 刪除；圖卡可按「✎ 編輯」或「✕ 刪除」。</span>
   <div class="zeronote" id="zeroNote" hidden></div>
   <div class="chipbar" id="catChips"></div>
   <div class="tablewrap">
@@ -901,6 +946,13 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
     <div class="hint" style="margin-top:6px">這些照片無法確定是哪個品項，用下拉選單指定後，就會出現在該品項的照片裡。</div>
     <div class="ugrid"></div></details>
   <div class="inv-bottom"><button class="btn" id="statForm" title="產生可列印的庫存數量統計表（列印／PDF／Word）">📄 產生庫存統計表（列印／PDF／Word）</button></div>
+</section>
+
+<!-- ================= 外單位領取 ================= -->
+<section class="panel" id="panel-ext">
+  <div class="mapcard"><h2>外單位領取</h2>
+    <div class="hint">外校參訪、合作單位從前台「外單位索取」填的申請。按「發放並記錄拿取」會記下拿取時間與實際拿走的物品，並扣庫存。</div>
+    <div id="extList"></div></div>
 </section>
 
 <!-- ================= 位置圖 ================= -->
@@ -1054,7 +1106,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
     <h2>財產盤點位置 <span class="pcount" id="asCount"></span></h2>
     <div class="hint" id="asHint">學校財產（10 碼<b>財產編號</b>）與單位自管物品（L106 開頭的<b>物品編號</b>）。點一筆可以改位置、備註；左邊方框可以加照片，之後看照片就知道東西放在哪、長什麼樣子。照片會存到 Google 雲端硬碟。</div>
     <div class="as-tools">
-      <input type="search" id="asQ" placeholder="搜尋名稱、編號、位置…" autocomplete="off">
+      <input type="search" id="asQ" placeholder="🔍 搜尋財產編號、物品編號、名稱或位置" autocomplete="off">
       <button class="btn" id="asAdd">＋ 新增一筆</button>
       <button class="btn" id="asCsv">匯出 CSV</button>
       <button class="btn" id="asImport">匯入清冊檔</button>
@@ -2328,7 +2380,8 @@ document.getElementById('editToggle').onclick=function(){
 };
 function switchTab(t){
   currentTab = t;
-  const promo = ['inv','maps','take','hist'].includes(t);
+  const promo = ['inv','maps','take','ext','hist'].includes(t);
+  if(t === 'ext') renderExtAdmin();
   if(promo) document.querySelector('nav.tabs [data-group=promo]').dataset.tab = t;   // 回到「宣導品」時停在上次看的子分頁
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.group === 'promo' ? promo : b.dataset.tab===t));
   document.querySelectorAll('#promoSub button').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
@@ -3537,6 +3590,7 @@ async function pullCloud(){
 function adoptState(s){
   if(Array.isArray(s.items)) items = s.items;
   if(Array.isArray(s.log)) log = s.log;
+  if(Array.isArray(s.ext)){ extList = s.ext; if(currentTab === 'ext') renderExtAdmin(); else renderExtAdmin(); }
   if(s.lib && Array.isArray(s.lib.cabinets)){ lib = normalizeLib(s.lib); store.set(LIB_KEY, JSON.stringify(lib)).catch(()=>{}); }
   store.set(STORE_KEY, JSON.stringify({items, log, savedAt: new Date().toISOString()})).catch(()=>{});
   invalidate('all'); dirty.lib = true; flush();
@@ -3669,7 +3723,7 @@ async function kRefresh(quiet){
       kItems = j.state.items || []; kLoadedAt = new Date();
       try{ localStorage.setItem('rc-browse-cache', JSON.stringify(kItems)); }catch(_){}
       kAdoptLib(j.state.lib);
-      if(kSect === 'promo') renderKiosk();
+      if(kSect === 'promo') renderKiosk(); else if(kSect === 'ext' && !document.querySelector('.ext-it')) renderKiosk();
     }catch(err){
       const host = kioskEl.querySelector('.bw-host');
       if(host && !kItems) host.innerHTML = `<div class="k-empty">${/代碼錯誤/.test(err.message) ? '瀏覽頁需要管理者更新雲端程式後才能使用。<br>工讀生請按左上「工讀生」登入。' : '⚠ 無法載入庫存：' + esc(err.message)}</div>`;
@@ -3864,13 +3918,145 @@ function renderKSect(body, name, staffMode){
   }
   kMountPanel(body.querySelector('.k-panelhost'), name, ro);
 }
-const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['lib','圖書位置']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
+const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['lib','圖書位置'],['ext','外單位索取']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
+
+/* ================= 外單位索取（外校參訪等）：前台填申請 → 管理者發放、記錄拿取時間與物品 ================= */
+let extList = [];
+const EXT_ST = {pending:'待處理', done:'已發放', rejected:'不發放'};
+const fmtDT = iso => { if(!iso) return ''; const d = new Date(iso); if(isNaN(d)) return String(iso); const p = n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()-1911}.${d.getMonth()+1}.${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const localDT = d => { const p = n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+// 前台表單
+let extCart = new Map();
+function extFormHtml(){
+  const list = kList().filter(it=>!it.pending && totQty(it) > 0 && audOf(it) === 'out' && !it.sizes);
+  const q = (document.querySelector('.ext-q') || {}).value || '';
+  const shown = q ? list.filter(it=>it.name.includes(q)) : list;
+  const n = [...extCart.values()].reduce((a,b)=>a+b,0);
+  return `<div class="ext">
+    <div class="ext-intro"><b>外單位索取宣導品</b><span>外校參訪、合作單位需要宣導品時請填這張表，資源教室確認後會準備好，於約定時間拿取。</span></div>
+    <div class="ext-grid">
+      <div class="field"><label>單位／學校名稱 *</label><input data-ex="unit" placeholder="例如：○○高中輔導室"></div>
+      <div class="field"><label>聯絡人 *</label><input data-ex="name"></div>
+      <div class="field"><label>電話 *</label><input data-ex="phone" inputmode="tel"></div>
+      <div class="field"><label>Email</label><input data-ex="email" inputmode="email"></div>
+      <div class="field"><label>預計拿取時間 *</label><input data-ex="date" type="datetime-local"></div>
+      <div class="field"><label>參訪／活動人數</label><input data-ex="people" inputmode="numeric"></div>
+    </div>
+    <div class="field"><label>用途說明</label><input data-ex="purpose" placeholder="例如：12/10 參訪資源教室，發給學生"></div>
+    <h3 class="ext-h">選擇需要的物品 <small>已選 ${extCart.size} 樣・共 ${n} 個</small></h3>
+    <input type="search" class="ext-q" placeholder="🔍 搜尋物品" value="${esc(q)}">
+    <div class="ext-items">${shown.map(it=>{ const v = extCart.get(it.id) || 0, src = getImg(it);
+      return `<div class="ext-it${v?' on':''}"><div class="ext-img">${src ? `<img src="${esc(src)}"${posAttr(it)} alt="" loading="lazy">` : ''}</div>
+        <div class="ext-nm">${esc(it.name)}</div>
+        <div class="ext-step"><button data-exq="${it.id}" data-d="-1" ${v?'':'disabled'}>−</button><input data-exn="${it.id}" inputmode="numeric" value="${v||''}" placeholder="0"><button data-exq="${it.id}" data-d="1">＋</button></div></div>`; }).join('') || '<div class="hint">找不到物品</div>'}</div>
+    <div class="ext-foot"><button class="btn accent ext-send" ${extCart.size?'':'disabled'}>送出申請</button></div>
+  </div>`;
+}
+function renderExtForm(body){
+  const keep = {}; body.querySelectorAll('[data-ex]').forEach(i=>keep[i.dataset.ex] = i.value);
+  const sy = window.scrollY, hadQ = document.activeElement && document.activeElement.classList.contains('ext-q');
+  body.innerHTML = kSectBarHtml() + extFormHtml();
+  body.querySelectorAll('[data-ex]').forEach(i=>{ if(keep[i.dataset.ex] != null) i.value = keep[i.dataset.ex]; });
+  window.scrollTo(0, sy);
+  if(hadQ){ const qq = body.querySelector('.ext-q'); qq.focus(); qq.setSelectionRange(qq.value.length, qq.value.length); }
+}
+document.addEventListener('click', async e=>{
+  const st = e.target.closest('[data-exq]');
+  if(st){ const id = +st.dataset.exq, v = Math.max(0, (extCart.get(id)||0) + +st.dataset.d); v ? extCart.set(id, v) : extCart.delete(id); renderExtForm(kioskEl.querySelector('.k-body')); return; }
+  const send = e.target.closest('.ext-send'); if(!send) return;
+  const body = kioskEl.querySelector('.k-body'), f = {};
+  body.querySelectorAll('[data-ex]').forEach(i=>f[i.dataset.ex] = i.value.trim());
+  if(!f.unit || !f.name || !f.phone || !f.date){ toast('請填寫單位、聯絡人、電話和預計拿取時間'); return; }
+  const its = kList(), items = [...extCart].map(([id,qty])=>({id, qty, name:(its.find(x=>x.id===id)||{}).name||''}));
+  send.disabled = true; send.textContent = '送出中…';
+  try{
+    await kApi('extreq', {req: Object.assign({}, f, {date: f.date ? fmtDT(new Date(f.date).toISOString()) : '', items})});
+    extCart.clear();
+    body.innerHTML = kSectBarHtml() + `<div class="ext ext-ok"><div class="ext-okic">✓</div><h2>已送出申請</h2>
+      <p>${esc(f.unit)}・${esc(f.name)}<br>預計拿取：${esc(fmtDT(new Date(f.date).toISOString()))}</p>
+      <ul>${items.map(x=>`<li>${esc(x.name)} × ${x.qty}</li>`).join('')}</ul>
+      <p class="hint">資源教室確認後會準備好物品；如需更改請直接聯絡資源教室。</p>
+      <button class="btn" data-ksect="ext">再填一張</button></div>`;
+    window.scrollTo(0,0);
+  }catch(err){ toast('⚠ 送出失敗：' + err.message); send.disabled = false; send.textContent = '送出申請'; }
+});
+document.addEventListener('input', e=>{
+  const n = e.target.closest('[data-exn]');
+  if(n){ const id = +n.dataset.exn, v = Math.max(0, Math.floor(+n.value.replace(/\D/g,'')||0)); v ? extCart.set(id, v) : extCart.delete(id);
+    n.closest('.ext-it').classList.toggle('on', !!v); const h = document.querySelector('.ext-h small'); if(h) h.textContent = `已選 ${extCart.size} 樣・共 ${[...extCart.values()].reduce((a,b)=>a+b,0)} 個`;
+    const sb = document.querySelector('.ext-send'); if(sb) sb.disabled = !extCart.size; return; }
+  if(e.target.classList.contains('ext-q')) debounceExt();
+});
+const debounceExt = debounce(()=>renderExtForm(kioskEl.querySelector('.k-body')), 250);
+
+// 管理頁：外單位領取
+function renderExtAdmin(){
+  const box = document.getElementById('extList'); if(!box) return;
+  const pend = extList.filter(x=>x.status === 'pending'), rest = extList.filter(x=>x.status !== 'pending');
+  const b = document.querySelector('#promoSub [data-tab=ext]'); if(b) b.innerHTML = '外單位領取' + (pend.length ? ` <span class="ext-badge">${pend.length}</span>` : '');
+  const card = x => `<div class="ext-card ${x.status}">
+      <div class="ext-ch"><b>${esc(x.unit)}</b><span class="ext-st ${x.status}">${EXT_ST[x.status]||x.status}</span></div>
+      <div class="ext-meta">${esc(x.name)}・${esc(x.phone)}${x.email ? '・' + esc(x.email) : ''}${x.people ? `・${esc(x.people)} 人` : ''}</div>
+      <div class="ext-meta">申請：${fmtDT(x.at)}　預計拿取：<b>${esc(x.date||'未填')}</b></div>
+      ${x.purpose ? `<div class="ext-meta">用途：${esc(x.purpose)}</div>` : ''}
+      <div class="ext-its">${(x.status === 'done' ? (x.pickedItems||x.items) : x.items).map(i=>`<span>${esc(i.name)} × ${i.qty}${i.from ? `<small>${i.from==='wh'?'倉':'悅'}</small>` : ''}</span>`).join('')}</div>
+      ${x.status === 'done' ? `<div class="ext-done">✓ 拿取時間：<b>${fmtDT(x.pickedAt)}</b>${x.adminNote ? '・' + esc(x.adminNote) : ''}</div>` : ''}
+      ${x.status === 'rejected' && x.adminNote ? `<div class="ext-meta">原因：${esc(x.adminNote)}</div>` : ''}
+      ${x.status === 'pending' ? `<div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn accent" data-extgive="${x.id}">發放並記錄拿取</button><button class="btn" data-extno="${x.id}">不發放</button></div>` : ''}
+    </div>`;
+  box.innerHTML = `<h3 class="ext-sec">待處理（${pend.length}）</h3>${pend.map(card).join('') || '<div class="hint">目前沒有待處理的申請</div>'}
+    <h3 class="ext-sec">已處理</h3>${rest.map(card).join('') || '<div class="hint">還沒有紀錄</div>'}`;
+}
+async function extSetCloud(id, set){
+  const j = await api('extset', {id, set});
+  if(Array.isArray(j.ext)) extList = j.ext;
+  renderExtAdmin();
+}
+function openExtGive(x){
+  const rows = x.items.map((i,k)=>{ const it = byId(i.id); const r = it ? +it.room||0 : 0, w = it ? +it.wh||0 : 0;
+    const from = r >= i.qty || r >= w ? 'room' : 'wh';
+    return `<tr><td>${esc(i.name)}${it ? '' : ' <small style="color:#B23B3B">（找不到品項）</small>'}</td>
+      <td><input type="number" min="0" data-gq="${k}" value="${i.qty}" style="width:72px"></td>
+      <td><select data-gf="${k}"><option value="room"${from==='room'?' selected':''}>悅讀書房（${r}）</option><option value="wh"${from==='wh'?' selected':''}>Q棟倉庫（${w}）</option></select></td></tr>`; }).join('');
+  openSheet(`<h2>發放給 ${esc(x.unit)}</h2>
+    <div class="hint">確認實際拿走的數量和從哪裡拿，按「確認發放」會扣庫存並記到領用紀錄。</div>
+    <div class="field"><label>拿取時間</label><input type="datetime-local" id="gTime" value="${localDT(new Date())}"></div>
+    <table class="ext-gt"><thead><tr><th>物品</th><th>數量</th><th>從哪裡拿</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="field"><label>備註（可留空）</label><input id="gNote" placeholder="例如：由梅青交給王老師"></div>
+    <div class="actions"><button class="btn" id="gCancel">取消</button><button class="btn accent" id="gOk">確認發放</button></div>`);
+  sheet.querySelector('#gCancel').onclick = closeSheet;
+  sheet.querySelector('#gOk').onclick = async ()=>{
+    const t = sheet.querySelector('#gTime').value, ts = t ? new Date(t).toISOString() : new Date().toISOString();
+    const picked = [];
+    x.items.forEach((i,k)=>{
+      const qty = Math.max(0, Math.floor(+sheet.querySelector(`[data-gq="${k}"]`).value||0)), from = sheet.querySelector(`[data-gf="${k}"]`).value;
+      const it = byId(i.id); if(!qty) return;
+      picked.push({id:i.id, name:i.name, qty, from});
+      if(!it) return;
+      it[from] = Math.max(0, (+it[from]||0) - qty);
+      log.unshift({ts, itemId:it.id, name:it.name, size:null, from, qty, dir:-1, kind:'ext', person:`${x.unit} ${x.name}`, purpose:'外單位領取' + (x.purpose ? '：' + x.purpose : ''), by:'管理者', src:'admin', remain:it[from]});
+    });
+    const note = sheet.querySelector('#gNote').value.trim();
+    scheduleSave(); invalidate('all'); flush();
+    closeSheet();
+    try{ await extSetCloud(x.id, {status:'done', pickedAt:ts, pickedItems:picked, adminNote:note, doneAt:new Date().toISOString()}); toast('已發放並扣庫存'); }
+    catch(err){ toast('⚠ 庫存已扣，但申請狀態沒有更新：' + err.message); }
+  };
+}
+document.addEventListener('click', e=>{
+  const g = e.target.closest('[data-extgive]'); if(g){ const x = extList.find(y=>y.id === g.dataset.extgive); if(x) openExtGive(x); return; }
+  const n = e.target.closest('[data-extno]');
+  if(n){ const x = extList.find(y=>y.id === n.dataset.extno); if(!x) return; const why = prompt('不發放的原因（可留空）', ''); if(why === null) return;
+    extSetCloud(x.id, {status:'rejected', adminNote:why, doneAt:new Date().toISOString()}).catch(err=>toast('⚠ ' + err.message)); }
+});
 
 function renderKiosk(){
   const body = kioskEl.querySelector('.k-body');
   if(kView === 'browse'){
     kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');
     if(kSect === 'asset') kSect = 'promo';   // 財產盤點只放在工讀生頁，前台不顯示
+    if(kSect === 'ext'){ kUnmountPanels(); kioskEl.querySelector('.k-sub').textContent = '外單位索取申請'; body.dataset.sect = 'ext'; renderExtForm(body); return; }
     if(kSect !== 'promo'){ kioskEl.querySelector('.k-sub').textContent = K_PANELS[kSect]; renderKSect(body, kSect, false); return; }
     kioskEl.querySelector('.k-sub').textContent = '宣導品・文具・團體服　瀏覽庫存';
     if(!body.querySelector('.bw-host')){ kUnmountPanels(); body.innerHTML = kSectBarHtml() + `<div class="bw-host"></div>`; body.dataset.sect = ''; }
