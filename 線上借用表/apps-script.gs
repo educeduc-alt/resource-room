@@ -242,7 +242,7 @@ function rebuild(st, root) {
     docs('usage').forEach(d => (d.entries || []).forEach(e => list.push(e)));
     list.sort((a, b) => String(a.at).localeCompare(String(b.at)));
     rows = list.map((e, i) => [i + 1, e.at, e.shift, e.dept, e.name,
-      [e.pc ? '電腦 ' + e.pc : '', e.print ? '印表機（彩色）' : '', e.copy ? '影印作業' : '', e.scan ? '掃描資料' : ''].filter(String).join('、'),
+      [e.pc ? (e.pc === '使用' ? '電腦' : '電腦 ' + e.pc) : '', e.print ? '印表機（彩色）' : '', e.copy ? '影印作業' : '', e.scan ? '掃描資料' : ''].filter(String).join('、'),
       e.paper || '', e.reason === '其他' ? '其他：' + (e.reasonNote || '') : (e.reason || '')]);
   } else if (root === 'supplies') {
     name = '教材耗材領用';
