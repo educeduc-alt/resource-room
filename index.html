@@ -578,6 +578,7 @@ body.lib-ro #asAdd, body.lib-ro #asImport, body.lib-ro #asCsv{display:none!impor
 body.lib-ro .as-ph:not(.has){font-size:0} body.lib-ro .as-ph:not(.has)::after{content:'無照片';font-size:.72rem}
 body.lib-kiosk #libReset, body.lib-kiosk #catImport, body.lib-kiosk #catRestore, body.lib-kiosk #asImport{display:none!important}
 body.lib-ro .shelfbar{cursor:default}
+body.lib-ro .as-row{cursor:default} body.lib-ro .as-row:hover{border-color:var(--line)} body.lib-ro .as-row .as-ph.has{cursor:zoom-in} body.lib-ro .as-pill[data-asloc]{cursor:pointer}
 .btn.accent{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .btn.accent:hover{filter:brightness(.95)}
 .car-btn{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.88);color:var(--ink);font-size:1.5rem;line-height:30px;text-align:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:3;opacity:0;transition:opacity .15s;user-select:none}
@@ -3424,8 +3425,8 @@ function renderAssets(){
   host.innerHTML = (rows.length ? '' : '<div style="padding:20px;text-align:center;color:var(--ink-soft)">找不到符合的項目</div>') + show.map(a=>{
     const src = asPhotoSrc(a, 300);
     const codes = [a.no ? `<span class="as-code p">財 ${esc(a.no)}</span>` : '', a.code ? `<span class="as-code i">物 ${esc(a.code)}</span>` : '',
-      a.kind==='p' && a.stat ? `<span>${esc(a.stat)}</span>` : '', a.date ? `<span>建檔 ${esc(a.date)}</span>` : ''].filter(Boolean).join('');
-    const meta = [[a.brand,a.model].filter(Boolean).join(' '), a.note].filter(Boolean).join('・');
+      ].filter(Boolean).join('');   // 這頁是用來找位置：不顯示盤點狀態、建檔日期、經費來源
+    const meta = [a.brand,a.model].filter(Boolean).join(' ');
     return `<div class="as-row${a.scrap?' scrap':''}" data-as="${esc(a.id)}">
       <div class="as-ph${src?' has':''}" data-asph="${esc(a.id)}">${src ? `<img src="${esc(src)}" loading="lazy" alt="">` : '＋<br>加照片'}</div>
       <div class="as-main"><div class="as-name">${esc(a.name)}</div><div class="as-codes">${codes}</div>${meta ? `<div class="as-meta" title="${esc(meta)}">${esc(meta)}</div>` : ''}</div>
@@ -3505,7 +3506,7 @@ document.getElementById('panel-asset').addEventListener('click', e=>{
   if(libRO()){
     const r0 = t.closest('[data-as]'); if(!r0) return; const a = asList().find(x=>x.id === r0.dataset.as); if(!a) return;
     if(a.imgId || a.img) openViewer([{src: asPhotoSrc(a,2000), thumb: asPhotoSrc(a,600), dl: a.imgId ? driveDl(a.imgId) : a.img}], 0, {cap: `${a.name}｜${a.loc || '位置未填'}`});
-    else toast(`${a.name}：${a.loc || '位置未填'}`);
+
     return;
   }
   const ph = t.closest('[data-asph]');
