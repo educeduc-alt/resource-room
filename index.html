@@ -3956,7 +3956,7 @@ function renderKSect(body, name, staffMode){
   }
   kMountPanel(body.querySelector('.k-panelhost'), name, ro);
 }
-const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['lib','圖書位置'],['ext','外單位索取']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
+const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['lib','圖書位置'],['asset','財產盤點'],['ext','外單位索取']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
 
 /* ================= 外單位索取（外校參訪等）：前台填申請 → 管理者發放、記錄拿取時間與物品 ================= */
 let extList = [];
@@ -4092,7 +4092,6 @@ function renderKiosk(){
   const body = kioskEl.querySelector('.k-body');
   if(kView === 'browse'){
     kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');
-    if(kSect === 'asset') kSect = 'promo';   // 財產盤點只放在工讀生頁，前台不顯示
     if(kSect === 'ext'){ kUnmountPanels(); kioskEl.querySelector('.k-sub').textContent = '外單位索取申請'; body.dataset.sect = 'ext'; renderExtForm(body); return; }
     if(kSect !== 'promo'){ kioskEl.querySelector('.k-sub').textContent = K_PANELS[kSect]; renderKSect(body, kSect, false); return; }
     kioskEl.querySelector('.k-sub').textContent = '宣導品・文具・團體服　瀏覽庫存';
