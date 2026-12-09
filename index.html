@@ -534,12 +534,12 @@ main .deschint, footer.note{display:none!important}
 .ext .field label{display:block;font-size:.82rem;color:var(--ink-soft);margin:6px 0 4px}
 .ext-h{margin:16px 0 8px;font-size:1rem} .ext-h small{font-weight:400;color:var(--ink-soft);font-size:.8rem;margin-left:6px}
 .ext-q{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-family:inherit;margin-bottom:10px}
-.ext-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ext-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-items:stretch}
 .ext-it{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .ext-it.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-.ext-img{aspect-ratio:1;background:#F1F4F3} .ext-img img{width:100%;height:100%;object-fit:cover;display:block}
-.ext-nm{font-size:.86rem;padding:6px 8px 2px;font-weight:700;min-height:2.6em}
-.ext-step{display:flex;align-items:center;gap:4px;padding:6px 8px 8px}
+.ext-img{position:relative;width:100%;height:0;padding-top:100%;background:#F1F4F3;overflow:hidden} .ext-img img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;display:block}
+.ext-nm{font-size:.86rem;padding:8px 10px 2px;font-weight:700;line-height:1.35;height:calc(2.7em + 10px);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ext-step{display:flex;align-items:center;gap:4px;padding:6px 10px 10px;margin-top:auto}
 .ext-step button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:1.1rem;cursor:pointer;color:var(--primary)}
 .ext-step button[data-d="1"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .ext-step button:disabled{opacity:.35}
