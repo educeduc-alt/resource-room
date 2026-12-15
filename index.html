@@ -3715,7 +3715,7 @@ const kNavState = () => ({k:1, view:kView, from:kFrom});
 function kPush(){ try{ history.pushState(kNavState(), ''); }catch(_){} }
 function kBack(){ if(history.state && history.state.k && history.state.view !== 'browse') history.back(); else kGoUp(); }
 function kGoUp(){
-  if(kView === 'staff' && kFrom){ if(kCart.size && !confirm('還有選好但沒送出的物品，確定要離開嗎？')) return false; kCart.clear(); kFrom = null; kioskEl.querySelector('.k-body').innerHTML = ''; renderKiosk(); window.scrollTo(0,0); return true; }
+  if(kView === 'staff' && kFrom){ if(kCart.size && !confirm('還有選好但沒送出的物品，確定要離開嗎？')) return false; kCart.clear(); kFrom = null; kUnmountPanels(); kioskEl.querySelector('.k-body').innerHTML = ''; renderKiosk(); window.scrollTo(0,0); return true; }
   if(kView === 'staff'){ kCart.clear(); kFrom = null; showKiosk('browse'); return true; }
   return true;
 }
@@ -3736,7 +3736,7 @@ function showKiosk(view, fromHistory){
   if(kView === 'staff' && !kLocal() && !staff){ kSetup(); return; }
   kHeadUser();
   if(!kItems) try{ const c = JSON.parse(localStorage.getItem(kView === 'browse' ? 'rc-browse-cache' : 'rc-kiosk-cache') || 'null'); if(c) kItems = c; }catch(_){}
-  kioskEl.querySelector('.k-body').innerHTML = '';
+  kUnmountPanels(); kioskEl.querySelector('.k-body').innerHTML = '';
   renderKiosk(); kRefresh();
   if(!window._kAuto){   // 拿掉「更新庫存」按鈕後改成自動更新：回到這個分頁時、以及每 2 分鐘
     window._kAuto = true;
