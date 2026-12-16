@@ -723,7 +723,8 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 @media (min-width:700px){ .k-bar .k-mode{flex:0 1 320px} }
 .k-land{max-width:720px;margin:10px auto 0;text-align:center}
 .k-land h2{font-size:1.1rem;color:var(--ink);margin:8px 0 16px}
-.k-locs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.k-locs{display:grid;grid-template-columns:1fr;gap:12px}
+.k-land .k-loc{padding:20px 16px 16px}
 @media (max-width:480px){ .k-locs{grid-template-columns:1fr} }
 .k-loc{display:flex;flex-direction:column;align-items:center;gap:4px;border:none;border-radius:18px;padding:28px 16px 22px;cursor:pointer;font-family:inherit;color:#fff;
   box-shadow:0 4px 14px rgba(0,0,0,.12);transition:transform .12s}
@@ -3870,15 +3871,12 @@ const LOCS = [{k:'room', name:'悅讀書房', sub:'資源教室', icon:''}, {k:'
 function kLandingHtml(){
   const list = kList();
   return `<div class="k-land">
-    <h2>要到哪裡拿東西／放東西／盤點？</h2>
-    <div class="k-locs">${LOCS.map(L=>{
+    <div class="k-locs k-locs2">${LOCS.map(L=>{
       const n = list.filter(it=>kInStock(it, L.k)).length;
       return `<button class="k-loc ${L.k}" data-kfrom="${L.k}"><span class="k-ln">${L.name}</span>${(()=>{ try{ return sessionStorage.getItem('rc-last-loc') === L.k ? '<span class="k-lastloc">上次去過</span>' : ''; }catch(_){ return ''; } })()}
-        <span class="k-ls">${L.sub}・${(!kLocal() && !kItems) ? '載入中…' : n + ' 項有庫存'}</span><span class="k-lgo">進入 →</span></button>`; }).join('')}</div>
-    <h2 style="margin-top:22px">其他</h2>
-    <div class="k-locs k-locs2">
-      <button class="k-loc lib" data-kfrom="lib"><span class="k-ln">📚 圖書位置</span><span class="k-ls">查書在哪一櫃、哪一層；可編輯放置位置</span><span class="k-lgo">進入 →</span></button>
+        <span class="k-ls">${L.sub}・${(!kLocal() && !kItems) ? '載入中…' : n + ' 項有庫存'}</span><span class="k-lgo">進入 →</span></button>`; }).join('')}
       <button class="k-loc asset" data-kfrom="asset"><span class="k-ln">🏷 財產盤點</span><span class="k-ls">財產編號、物品編號、放置位置與照片</span><span class="k-lgo">進入 →</span></button>
+      <button class="k-loc lib" data-kfrom="lib"><span class="k-ln">📚 圖書位置</span><span class="k-ls">查書在哪一櫃、哪一層；可編輯放置位置</span><span class="k-lgo">進入 →</span></button>
     </div></div>`;
 }
 const kBodyHtml = () => `
@@ -3956,7 +3954,7 @@ function renderKSect(body, name, staffMode){
   }
   kMountPanel(body.querySelector('.k-panelhost'), name, ro);
 }
-const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['lib','圖書位置'],['asset','財產盤點'],['ext','外單位索取']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
+const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['asset','財產盤點'],['ext','外單位索取'],['lib','圖書位置']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
 
 /* ================= 外單位索取（外校參訪等）：前台填申請 → 管理者發放、記錄拿取時間與物品 ================= */
 let extList = [];
