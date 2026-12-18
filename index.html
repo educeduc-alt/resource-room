@@ -126,6 +126,11 @@ button.btn.on{background:var(--gold);border-color:#d8ac3c;color:#4a3a09;font-wei
 .sf-checks{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem}
 .sf-checks label{display:flex;align-items:center;gap:5px;color:var(--ink)}
 #printArea{display:none}
+.sl-zones{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px;font-size:.92rem}
+.sl-zones label{display:flex;flex-direction:row;align-items:center;gap:6px;color:var(--ink);margin:0;font-weight:400}
+.sheet .field .sl-zones label,.sheet .field .sf-checks label{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;font-size:.9rem;color:var(--ink)}
+.sheet .field .sl-zones input[type=checkbox],.sheet .field .sf-checks input[type=checkbox]{width:auto;margin:0;padding:0;flex:0 0 auto}
+.sl-zones .sl-map{grid-column:1/-1;font-weight:700;color:var(--primary);margin-top:6px;font-size:.86rem}
 @media print{
   @page{size:A4 portrait;margin:12mm}
   body.printing > *:not(#printArea){display:none!important}
@@ -143,6 +148,28 @@ button.btn.on{background:var(--gold);border-color:#d8ac3c;color:#4a3a09;font-wei
   #printArea table.nophoto tbody.pf-item tr{height:12mm}
   #printArea tr.pf-sz{height:9mm!important}
   #printArea .c-img img{max-width:42mm;max-height:34mm;object-fit:contain;display:block;margin:0 auto}
+  /* 櫃子貼紙 */
+  #printArea .sl-page{display:flex;flex-wrap:wrap;gap:6mm;align-content:flex-start;align-items:flex-start;break-after:page}
+  #printArea .sl-page:last-child{break-after:auto}
+  #printArea .sl{box-sizing:border-box;border:1.2pt dashed #000;padding:4mm 5mm;color:#000;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;break-inside:avoid;overflow:hidden}
+  #printArea .sl.s-a4,#printArea .sl.s-a5{width:100%}
+  #printArea .sl.s-a6{width:calc(50% - 3mm)}
+  #printArea .sl.s-a4 table{font-size:13pt}#printArea .sl.s-a4 .sl-t{font-size:22pt}#printArea .sl.s-a4 .ph img{width:14mm;height:14mm}#printArea .sl.s-a4 .ph{width:15mm}
+  #printArea .sl-h{display:flex;align-items:baseline;justify-content:space-between;gap:4mm;border-bottom:1.5pt solid #000;padding-bottom:2mm;margin-bottom:2mm}
+  #printArea .sl-t{font-size:17pt;font-weight:800;letter-spacing:.04em}
+  #printArea .sl.s-a6 .sl-t{font-size:13pt}
+  #printArea .sl-pl{font-size:9pt}
+  #printArea .sl table{width:100%;min-width:0;border-collapse:collapse;font-size:10.5pt;table-layout:fixed}
+  #printArea .sl thead tr:first-child th{border:.6pt solid #000}
+  #printArea .sl.s-a6 table{font-size:9pt}
+  #printArea .sl th,#printArea .sl td{border:.6pt solid #000;padding:1.2mm 1.5mm;text-align:left;vertical-align:middle;white-space:normal;word-break:break-word}
+  #printArea .sl th{font-size:8.5pt;font-weight:700;background:#fff}
+  #printArea .sl .q{text-align:center;width:16mm;font-weight:700;font-size:11pt}
+  #printArea .sl .bl{width:22mm}
+  #printArea .sl .ph{width:11mm;padding:.6mm;text-align:center}
+  #printArea .sl .ph img{width:10mm;height:10mm;object-fit:cover;display:block}
+  #printArea .sl .sub{font-size:7.5pt;color:#333}
+  #printArea .sl-f{display:flex;justify-content:space-between;font-size:9pt;margin-top:2.5mm}
   #printArea .pf-sub{font-size:10pt}
   #printArea .c-szn{width:13%}
 }
@@ -973,7 +1000,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
   <details class="mapcard" id="unmatched" style="margin-top:12px"><summary>尚未對應品項的照片</summary>
     <div class="hint deschint" style="margin-top:6px">這些照片無法確定是哪個品項，用下拉選單指定後，就會出現在該品項的照片裡。</div>
     <div class="ugrid"></div></details>
-  <div class="inv-bottom"><button class="btn" id="statForm" title="產生可列印的庫存數量統計表（列印／PDF／Word）">📄 產生庫存統計表（列印／PDF／Word）</button></div>
+  <div class="inv-bottom"><button class="btn" id="statForm" title="產生可列印的庫存數量統計表（列印／PDF／Word）">📄 產生庫存統計表（列印／PDF／Word）</button><button class="btn" data-shelflbl>🏷 列印櫃子貼紙</button></div>
 </section>
 
 <!-- ================= 外單位領取 ================= -->
@@ -985,6 +1012,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 
 <!-- ================= 位置圖 ================= -->
 <section class="panel" id="panel-maps">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn" data-shelflbl>🏷 列印櫃子貼紙</button></div>
   <details class="mapcard" id="map-rc" open><summary>資源教室</summary>
     <div class="hint deschint">放在資源教室（不分櫃位）的品項。點名稱看全部品項。</div>
     <div class="simplezones" id="rcFloor"></div>
@@ -4693,6 +4721,77 @@ function openStatForm(){
     try{ await wordStatForm(v); closeSheet(); }catch(err){ console.error(err); toast('⚠ Word 產生失敗：' + (err.message||err)); b.disabled = false; b.textContent = '下載 Word'; } };
 }
 document.getElementById('statForm').onclick = openStatForm;
+
+/* ---------- 櫃子貼紙：盤點完印出來貼在櫃子上（每個櫃位一張：品項、數量、盤點日期） ---------- */
+const SL_KEY = 'rc-shelflabel-opts';
+const SL_MAPS = [['yd','悅讀書房'],['q','Q棟倉庫'],['rc','資源教室']];
+const slField = z => String(z).startsWith('q-') ? 'wh' : 'room';
+const slQty = (it, z) => it.sizes ? it.sizes.reduce((a,x)=>a + (+x[slField(z)]||0), 0) : (+it[slField(z)]||0);
+function slList(z, noZero){
+  return items.filter(it=>!it.pending && !it.archived && qMergeLoc(it.loc||[]).includes(z) && (!noZero || slQty(it, z) > 0));
+}
+function openShelfLabel(){
+  let o = {}; try{ o = JSON.parse(localStorage.getItem(SL_KEY)) || {}; }catch(_){}
+  const zs = ZONES.filter(z=>slList(z.id).length);
+  const chosen = o.zones || zs.filter(z=>z.map === 'yd' && z.id !== 'yd-wall').map(z=>z.id);
+  openSheet(`<h2>列印櫃子貼紙</h2>
+    <div class="field"><label>要印哪些櫃位（每個櫃位一張）</label><div class="sl-zones">${SL_MAPS.map(([m,t])=>{
+      const l = zs.filter(z=>z.map === m); if(!l.length) return '';
+      return `<div class="sl-map">${t}</div>` + l.map(z=>`<label><input type="checkbox" class="sl-z" value="${z.id}" ${chosen.includes(z.id)?'checked':''}> ${esc(z.name)}（${slList(z.id).length} 項）</label>`).join(''); }).join('')}</div></div>
+    <div class="sf-grid">
+      <div class="field"><label>盤點日期</label><input id="sl-date" value="${esc(rocToday())}"></div>
+      <div class="field"><label>盤點人（可留空）</label><input id="sl-who" value="${esc(o.who || '')}"></div>
+      <div class="field"><label>貼紙大小</label><select id="sl-size">
+        <option value="a6" ${o.size==='a6'||!o.size?'selected':''}>小（半張寬）</option>
+        <option value="a5" ${o.size==='a5'?'selected':''}>中（整張寬）</option>
+        <option value="a4" ${o.size==='a4'?'selected':''}>大（整張寬・大字）</option></select></div>
+    </div>
+    <div class="field"><label>選項</label><div class="sf-checks">
+      <label><input type="checkbox" id="sl-photo" ${o.photo!==false?'checked':''}> 放小照片</label>
+      <label><input type="checkbox" id="sl-blank" ${o.blank!==false?'checked':''}> 右邊留一欄空白手寫（領用／補充）</label>
+      <label><input type="checkbox" id="sl-zero" ${o.zero!==false?'checked':''}> 不列出數量為 0 的品項</label>
+      <label><input type="checkbox" id="sl-note" ${o.note!==false?'checked':''}> 顯示備註（顏色、款式）</label>
+    </div></div>
+    <div class="actions"><button class="btn primary" id="sl-print">預覽／列印（可存 PDF）</button></div>`);
+  sheet.querySelector('#sl-print').onclick = ()=>{
+    const v = {zones:[...sheet.querySelectorAll('.sl-z:checked')].map(x=>x.value), date:sheet.querySelector('#sl-date').value.trim(), who:sheet.querySelector('#sl-who').value.trim(),
+      size:sheet.querySelector('#sl-size').value, photo:sheet.querySelector('#sl-photo').checked, blank:sheet.querySelector('#sl-blank').checked,
+      zero:sheet.querySelector('#sl-zero').checked, note:sheet.querySelector('#sl-note').checked};
+    if(!v.zones.length){ toast('請至少選一個櫃位'); return; }
+    try{ localStorage.setItem(SL_KEY, JSON.stringify({zones:v.zones, who:v.who, size:v.size, photo:v.photo, blank:v.blank, zero:v.zero, note:v.note})); }catch(_){}
+    closeSheet(); printShelfLabels(v);
+  };
+}
+function shelfLabelHtml(z, v){
+  const zone = ZONES.find(x=>x.id === z) || {map:''}, place = (SL_MAPS.find(m=>m[0] === zone.map)||[])[1] || '';
+  const list = slList(z, v.zero);
+  const other = it => qMergeLoc(it.loc||[]).filter(x=>x !== z && slField(x) === slField(z)).map(zoneName);
+  const rows = list.map(it=>{
+    const subs = [];
+    if(it.sizes) subs.push(it.sizes.filter(x=>+x[slField(z)]).map(x=>`${x.s} ${+x[slField(z)]}`).join('・'));
+    if(v.note && it.note) subs.push(it.note);
+    const ot = other(it); if(ot.length) subs.push('數量含：' + ot.join('、'));
+    const im = v.photo ? getImg(it) : null;
+    return `<tr>${v.photo ? `<td class="ph">${im ? `<img src="${im}" alt="">` : ''}</td>` : ''}<td>${esc(it.name)}${subs.filter(Boolean).map(x=>`<div class="sub">${esc(x)}</div>`).join('')}</td>
+      <td class="q">${slQty(it, z)}</td>${v.blank ? '<td class="bl"></td>' : ''}</tr>`;
+  }).join('');
+  return `<div class="sl s-${v.size}"><div class="sl-h"><div class="sl-t">${esc(zoneName(z))}</div><div class="sl-pl">${esc(place)}</div></div>
+    <table><thead><tr>${v.photo ? '<th class="ph"></th>' : ''}<th>品項（${list.length}）</th><th class="q">數量</th>${v.blank ? '<th class="bl">領用／補充</th>' : ''}</tr></thead>
+    <tbody>${rows || `<tr><td colspan="4">（目前沒有品項）</td></tr>`}</tbody></table>
+    <div class="sl-f"><span>盤點日期：${esc(v.date)}</span><span>盤點人：${v.who ? esc(v.who) : '＿＿＿＿＿＿'}</span></div></div>`;
+}
+function printShelfLabels(v){
+  let area = document.getElementById('printArea');
+  if(!area){ area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
+  // 貼紙高度跟著品項多寡；排不下會自動換到下一頁，不會被切成兩半
+  area.innerHTML = `<div class="sl-page">${v.zones.map(z=>shelfLabelHtml(z, v)).join('')}</div>`;
+  const imgs = [...area.querySelectorAll('img')];
+  Promise.all(imgs.map(im => im.complete ? 0 : new Promise(r=>{ im.onload = im.onerror = r; }))).then(()=>{
+    document.body.classList.add('printing'); window.print();
+    setTimeout(()=>document.body.classList.remove('printing'), 500);
+  });
+}
+document.addEventListener('click', e=>{ if(e.target.closest('[data-shelflbl]')) openShelfLabel(); });
 
 // 依類別分組；每組一張表
 function sfGroups(v){
