@@ -751,6 +751,8 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 .k-bar .k-mode{flex:1 1 100%}
 @media (min-width:700px){ .k-bar .k-mode{flex:0 1 320px} }
 .k-land{max-width:720px;margin:10px auto 0;text-align:center}
+.k-prints{display:flex;gap:10px;justify-content:center;margin:18px 0 8px;flex-wrap:wrap}
+.k-prints .k-tbtn{padding:10px 16px;font-size:.92rem}
 .k-land h2{font-size:1.1rem;color:var(--ink);margin:8px 0 16px}
 .k-locs{display:grid;grid-template-columns:1fr;gap:12px}
 .k-land .k-loc{padding:20px 16px 16px}
@@ -967,9 +969,12 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
     <button class="btn accent" data-additem>＋ 新增品項</button>
     <button class="btn" id="editToggle" title="直接修改數量、刪除品項">✎ 編輯</button>
     <div class="k-seg invview"><button data-invview="card">圖卡</button><button data-invview="table">表格</button></div>
+    <button class="btn" data-shelflbl title="盤點完印出來貼在櫃子上">🏷 櫃子貼紙</button>
     <div class="exwrap">
       <button class="btn" id="exMenuBtn" aria-haspopup="true">⬇ 匯出／備份 ▾</button>
       <div class="exmenu" id="exMenu" hidden>
+        <button data-shelflbl><b>列印櫃子貼紙</b><small>每個櫃位一張，貼在櫃子上</small></button>
+        <button data-statform2><b>產生庫存統計表</b><small>列印／PDF／Word</small></button>
         <button id="exportCsv"><b>匯出庫存報表</b><small>CSV，可用 Excel 開啟</small></button>
         <button id="exportJson"><b>下載完整備份</b><small>JSON，含品項、照片設定、領用紀錄</small></button>
         <button id="importJson"><b>從備份還原</b><small>選擇之前下載的備份檔</small></button>
@@ -3908,7 +3913,8 @@ function kLandingHtml(){
         <span class="k-ls">${L.sub}・${(!kLocal() && !kItems) ? '載入中…' : n + ' 項有庫存'}</span><span class="k-lgo">進入 →</span></button>`; }).join('')}
       <button class="k-loc asset" data-kfrom="asset"><span class="k-ln">🏷 財產盤點</span><span class="k-ls">財產編號、物品編號、放置位置與照片</span><span class="k-lgo">進入 →</span></button>
       <button class="k-loc lib" data-kfrom="lib"><span class="k-ln">📚 圖書位置</span><span class="k-ls">查書在哪一櫃、哪一層；可編輯放置位置</span><span class="k-lgo">進入 →</span></button>
-    </div></div>`;
+    </div>
+    <div class="k-prints"><button class="k-tbtn" data-shelflbl>🏷 列印櫃子貼紙</button><button class="k-tbtn" data-statform>📄 庫存統計表</button></div></div>`;
 }
 const kBodyHtml = () => `
   <div class="k-bar">
@@ -4689,8 +4695,10 @@ function rocToday(){ const d = new Date(); return `${d.getFullYear()-1911}.${Str
 function rocTerm(){ const d = new Date(), m = d.getMonth()+1, y = d.getFullYear()-1911; return m >= 8 ? `${y}.1` : (m === 1 ? `${y-1}.1` : `${y-1}.2`); }
 const SF_KEY = 'rc-statform-opts';
 function sfOpts(){ try{ return JSON.parse(localStorage.getItem(SF_KEY)) || {}; }catch(_){ return {}; } }
+// 列印用的品項：管理者用自己的資料；工讀生（前台）用從雲端拿到的資料
+const pItems = () => kioskOn ? kList() : items;
 function openStatForm(){
-  const o = sfOpts(), cats = [...new Set(items.map(i=>i.cat))];
+  const o = sfOpts(), cats = [...new Set(pItems().map(i=>i.cat))];
   const chosen = o.cats || cats;
   openSheet(`<h2>產生庫存數量統計表</h2>
     <div class="hint">格式與原本的「資源教室宣導品庫存數量統計」相同：序、圖片、品名（單價）、數量（悅／倉），右邊留兩欄空白給盤點時手寫。</div>
@@ -4699,7 +4707,7 @@ function openStatForm(){
       <div class="field"><label>統計日期</label><input id="sf-date" value="${esc(rocToday())}"></div>
       <div class="field"><label>右側空白欄標題</label><input id="sf-blank" value="${esc(o.blank || '盤點')}" placeholder="例：寒假盤點"></div>
     </div>
-    <div class="field"><label>要包含的類別</label><div class="sf-checks">${cats.map(c=>`<label><input type="checkbox" class="sf-cat" value="${esc(c)}" ${chosen.includes(c)?'checked':''}> ${esc(c)}（${items.filter(i=>i.cat===c).length}）</label>`).join('')}</div></div>
+    <div class="field"><label>要包含的類別</label><div class="sf-checks">${cats.map(c=>`<label><input type="checkbox" class="sf-cat" value="${esc(c)}" ${chosen.includes(c)?'checked':''}> ${esc(c)}（${pItems().filter(i=>i.cat===c).length}）</label>`).join('')}</div></div>
     <div class="field"><label>選項</label><div class="sf-checks">
       <label><input type="checkbox" id="sf-photo" ${o.photo!==false?'checked':''}> 放照片</label>
       <label><input type="checkbox" id="sf-qty" ${o.qty!==false?'checked':''}> 填入目前數量（不勾＝數量欄也空白）</label>
@@ -4721,6 +4729,7 @@ function openStatForm(){
     try{ await wordStatForm(v); closeSheet(); }catch(err){ console.error(err); toast('⚠ Word 產生失敗：' + (err.message||err)); b.disabled = false; b.textContent = '下載 Word'; } };
 }
 document.getElementById('statForm').onclick = openStatForm;
+document.addEventListener('click', e=>{ if(e.target.closest('[data-statform]')) openStatForm(); });
 
 /* ---------- 櫃子貼紙：盤點完印出來貼在櫃子上（每個櫃位一張：品項、數量、盤點日期） ---------- */
 const SL_KEY = 'rc-shelflabel-opts';
@@ -4728,7 +4737,7 @@ const SL_MAPS = [['yd','悅讀書房'],['q','Q棟倉庫'],['rc','資源教室']]
 const slField = z => String(z).startsWith('q-') ? 'wh' : 'room';
 const slQty = (it, z) => it.sizes ? it.sizes.reduce((a,x)=>a + (+x[slField(z)]||0), 0) : (+it[slField(z)]||0);
 function slList(z, noZero){
-  return items.filter(it=>!it.pending && !it.archived && qMergeLoc(it.loc||[]).includes(z) && (!noZero || slQty(it, z) > 0));
+  return pItems().filter(it=>!it.pending && !it.archived && qMergeLoc(it.loc||[]).includes(z) && (!noZero || slQty(it, z) > 0));
 }
 function openShelfLabel(){
   let o = {}; try{ o = JSON.parse(localStorage.getItem(SL_KEY)) || {}; }catch(_){}
@@ -4791,12 +4800,12 @@ function printShelfLabels(v){
     setTimeout(()=>document.body.classList.remove('printing'), 500);
   });
 }
-document.addEventListener('click', e=>{ if(e.target.closest('[data-shelflbl]')) openShelfLabel(); });
+document.addEventListener('click', e=>{ if(e.target.closest('[data-shelflbl]')) openShelfLabel(); else if(e.target.closest('[data-statform2]')) openStatForm(); });
 
 // 依類別分組；每組一張表
 function sfGroups(v){
   return v.cats.map(cat=>{
-    let list = items.filter(i=>i.cat===cat && !i.pending);
+    let list = pItems().filter(i=>i.cat===cat && !i.pending);
     if(v.zero) list = list.filter(i=>totQty(i) > 0);
     return {cat, title:`資源教室${cat}庫存數量統計(${v.term}學期)${v.date}統計`, list};
   }).filter(g=>g.list.length);
