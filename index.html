@@ -4585,9 +4585,35 @@ function p1201Apply(){
   out.push(`補登紙本領取 ${P1201_PAPER.length} 天`);
   return out.join('、');
 }
+// 12/18 悅讀書房櫃子盤點：只改「確定是哪個品項」的；系統數量已經被改過（有人領用）就跳過，避免蓋掉
+const P1218 = 'p1218';
+const P1218_SET = [   // [id, 品名, 盤點前系統的悅讀書房數量, 盤點數量, 備註(可省)]
+  [76, '六角矽膠按摩球', 100, 97, '紫:24、藍:23、粉:25、綠:25'],
+  [29, '手機架鑰匙圈', 87, 86],
+  [28, '日式幾何束口保溫袋', 33, 32],
+  [9,  '軟Q多功能名片手機架', 648, 647],
+  [18, '彩樣兩用按摩器', 8, 81],
+  [39, '環保飲料提袋', 54, 55],
+];
+function p1218Apply(){
+  if(log.some(e=>e.batch === P1218)) return 0;
+  const ts = new Date('2026-12-18T14:30:00+08:00').toISOString(), ok = [], skip = [];
+  P1218_SET.forEach(([id, name, was, cnt, note])=>{
+    const it = byId(id);
+    if(!it || it.name !== name){ skip.push(name + '（找不到）'); return; }
+    if((+it.room||0) !== was){ skip.push(`${name}（系統已變成 ${+it.room||0}）`); return; }
+    it.room = cnt; if(note) it.note = note;
+    log.unshift({ts, itemId:it.id, name:it.name, size:null, from:'room', qty:Math.abs(cnt - was), dir:cnt >= was ? 1 : -1, kind:'count', batch:P1218, person:'', purpose:`12/18 悅讀書房櫃子盤點（原 ${was}）`, by:'管理者', src:'admin', remain:cnt});
+    ok.push(`${name} ${was}→${cnt}`);
+  });
+  if(!ok.length) return 0;
+  log.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
+  return '12/18 盤點更新：' + ok.join('、') + (skip.length ? '；未改：' + skip.join('、') : '');
+}
 async function autoPatch(){
   const msg = [];
   { const r = p1201Apply(); if(r) msg.push(r); }
+  { const r = p1218Apply(); if(r) msg.push(r); }
   // Q棟不分左右貨架：舊的 q-left／q-right／q-cab 併成「Q棟倉庫」
   let qn = 0; items.forEach(it=>{ if((it.loc||[]).some(z=>String(z).startsWith('q-') && z !== 'q-all')){ it.loc = qMergeLoc(it.loc); qn++; } });
   if(qn){ scheduleSave(); invalidate('table','maps'); }
