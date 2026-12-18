@@ -4709,7 +4709,7 @@ function openStatForm(){
     </div>
     <div class="field"><label>要包含的類別</label><div class="sf-checks">${cats.map(c=>`<label><input type="checkbox" class="sf-cat" value="${esc(c)}" ${chosen.includes(c)?'checked':''}> ${esc(c)}（${pItems().filter(i=>i.cat===c).length}）</label>`).join('')}</div></div>
     <div class="field"><label>選項</label><div class="sf-checks">
-      <label><input type="checkbox" id="sf-photo" ${o.photo!==false?'checked':''}> 放照片</label>
+      <label><input type="checkbox" id="sf-photo" ${o.photo===true?'checked':''}> 放照片</label>
       <label><input type="checkbox" id="sf-qty" ${o.qty!==false?'checked':''}> 填入目前數量（不勾＝數量欄也空白）</label>
       <label><input type="checkbox" id="sf-zero" ${o.zero?'checked':''}> 不列出數量為 0 的品項</label>
       <label><input type="checkbox" id="sf-note" ${o.note!==false?'checked':''}> 顯示備註（顏色、款式）</label>
@@ -4756,7 +4756,6 @@ function openShelfLabel(){
         <option value="a4" ${o.size==='a4'?'selected':''}>大（整張寬・大字）</option></select></div>
     </div>
     <div class="field"><label>選項</label><div class="sf-checks">
-      <label><input type="checkbox" id="sl-photo" ${o.photo!==false?'checked':''}> 放小照片</label>
       <label><input type="checkbox" id="sl-blank" ${o.blank!==false?'checked':''}> 右邊留一欄空白手寫（領用／補充）</label>
       <label><input type="checkbox" id="sl-zero" ${o.zero!==false?'checked':''}> 不列出數量為 0 的品項</label>
       <label><input type="checkbox" id="sl-note" ${o.note!==false?'checked':''}> 顯示備註（顏色、款式）</label>
@@ -4764,10 +4763,10 @@ function openShelfLabel(){
     <div class="actions"><button class="btn primary" id="sl-print">預覽／列印（可存 PDF）</button></div>`);
   sheet.querySelector('#sl-print').onclick = ()=>{
     const v = {zones:[...sheet.querySelectorAll('.sl-z:checked')].map(x=>x.value), date:sheet.querySelector('#sl-date').value.trim(), who:sheet.querySelector('#sl-who').value.trim(),
-      size:sheet.querySelector('#sl-size').value, photo:sheet.querySelector('#sl-photo').checked, blank:sheet.querySelector('#sl-blank').checked,
+      size:sheet.querySelector('#sl-size').value, photo:false, blank:sheet.querySelector('#sl-blank').checked,
       zero:sheet.querySelector('#sl-zero').checked, note:sheet.querySelector('#sl-note').checked};
     if(!v.zones.length){ toast('請至少選一個櫃位'); return; }
-    try{ localStorage.setItem(SL_KEY, JSON.stringify({zones:v.zones, who:v.who, size:v.size, photo:v.photo, blank:v.blank, zero:v.zero, note:v.note})); }catch(_){}
+    try{ localStorage.setItem(SL_KEY, JSON.stringify({zones:v.zones, who:v.who, size:v.size, blank:v.blank, zero:v.zero, note:v.note})); }catch(_){}
     closeSheet(); printShelfLabels(v);
   };
 }
