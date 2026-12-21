@@ -87,7 +87,7 @@ main{max-width:1080px;margin:0 auto;padding:16px 14px}
 .inv-filter .chipbar{margin:0}
 #panel-inv .zeronote{border:none;background:none;padding:0;margin:0;font-size:.82rem;color:var(--ink-soft)}
 .linkbtn{border:none;background:none;color:var(--primary);text-decoration:underline;cursor:pointer;font-family:inherit;font-size:inherit;padding:0 2px}
-.inv-bottom{margin:18px 0 4px;display:flex;justify-content:center}
+.inv-bottom{margin:18px 0 4px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .toolbar input[type=search]{
   flex:1 1 200px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius);
   font-family:inherit;font-size:.95rem;background:var(--card);
@@ -126,6 +126,91 @@ button.btn.on{background:var(--gold);border-color:#d8ac3c;color:#4a3a09;font-wei
 .sf-checks{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem}
 .sf-checks label{display:flex;align-items:center;gap:5px;color:var(--ink)}
 #printArea{display:none}
+/* ---------- 3D 位置圖 ---------- */
+.m3host{margin-bottom:14px}
+.m3-listhead{font-weight:700;color:var(--ink-soft);font-size:.9rem;margin:18px 2px 8px}
+.m3{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.m3-top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.m3-scenes{display:flex;background:var(--primary-soft);border-radius:10px;padding:3px;gap:2px}
+.m3-scenes button{border:0;background:transparent;padding:7px 14px;border-radius:8px;font:inherit;font-size:.9rem;color:var(--ink-soft);cursor:pointer}
+.m3-scenes button.on{background:#fff;color:var(--primary);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.m3-cam{display:flex;flex-wrap:wrap;gap:4px}
+.m3-cam button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:.85rem;color:var(--ink);cursor:pointer;min-width:34px}
+.m3-cam button:hover{background:var(--paper)}
+.m3-cam .m3-editbtn{border-color:var(--primary);color:var(--primary);font-weight:700}
+.m3-cam .m3-editbtn.on{background:var(--primary);color:#fff}
+.m3-editnote{background:var(--accent-soft);color:#8A4A22;font-size:.85rem;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.m3-reset{margin-left:auto;border:1px solid #E5B596;background:#fff;color:#8A4A22;border-radius:8px;padding:4px 10px;font:inherit;font-size:.8rem;cursor:pointer}
+.m3-main{display:grid;grid-template-columns:minmax(0,1fr) 300px}
+.m3-stage{position:relative;height:470px;perspective:1700px;perspective-origin:50% 30%;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 40%,#FFFFFF 0%,#EEF3F1 70%,#E3EBE8 100%)}
+.m3-stage:active{cursor:grabbing}
+.m3-world{position:absolute;left:50%;top:56%;transform-style:preserve-3d;transform:translate(-50%,-50%) scale(calc(var(--zoom) * var(--fit, 1))) rotateX(var(--tilt)) rotateZ(var(--cr))}
+.m3-stage.anim .m3-world{transition:transform .4s ease}
+.m3-floor{position:absolute;inset:0;background-color:#FBFAF6;border:2px solid #C9D6D1;border-radius:3px;
+  background-image:linear-gradient(#E6ECE9 1px,transparent 1px),linear-gradient(90deg,#E6ECE9 1px,transparent 1px);background-size:46px 46px;box-shadow:0 0 0 6px rgba(46,111,101,.06)}
+.m3-wall{position:absolute;left:0;top:0;display:block;background:linear-gradient(#DCE6E2,#C9D6D1);opacity:.9}
+.m3-wall.wb{height:18px;transform-origin:0 0;transform:rotateX(90deg)}
+.m3-wall.wl{width:18px;transform-origin:0 0;transform:rotateY(-90deg)}
+.m3-box{position:absolute;transform-style:preserve-3d;transform:rotateZ(var(--br));cursor:pointer;--c1:#F4EADB;--c2:#E3D3B8;--c3:#CDB998}
+.m3-box .f{position:absolute;display:block;box-sizing:border-box;border:1px solid rgba(60,40,20,.18)}
+.m3-box .t{inset:0;background:var(--c1);transform:translateZ(var(--h))}
+.m3-box .bk,.m3-box .fr{left:0;top:0;width:100%;background:var(--c2);transform-origin:0 0;transform:rotateX(90deg)}
+.m3-box .l,.m3-box .r{left:0;top:0;height:100%;background:var(--c3);transform-origin:0 0;transform:rotateY(-90deg)}
+.m3-box.k-cab .fr,.m3-box.k-cab .bk{background:linear-gradient(90deg,transparent 49.3%,rgba(60,40,20,.25) 49.3%,rgba(60,40,20,.25) 50.7%,transparent 50.7%),
+  radial-gradient(circle at 46% 55%,#8B6B45 2px,transparent 2.5px),radial-gradient(circle at 54% 55%,#8B6B45 2px,transparent 2.5px),var(--c2)}
+.m3-box.k-rack{--c1:#E4ECEE;--c2:#CBD7DB;--c3:#B3C2C7}
+.m3-box.k-rack .fr,.m3-box.k-rack .bk,.m3-box.k-shelf .fr,.m3-box.k-shelf .bk{background:repeating-linear-gradient(0deg,var(--c2) 0 22px,rgba(60,60,60,.28) 22px 24px)}
+.m3-box.k-shelf{--c1:#F1E6D3;--c2:#E0CDAF;--c3:#C9B390}
+.m3-box.k-desk{--c1:#EADCC4;--c2:#D4BF9C;--c3:#BFA781}
+.m3-box.k-door{--c1:#C49A6C;--c2:#B08356;--c3:#946B44;cursor:default}
+.m3-box.empty{opacity:.75}
+.m3-box.sel{--c1:#FCE6D3;--c2:#F2C39F;--c3:#E5A77D}
+.m3-box.drop{--c1:#D6EEE7;--c2:#A9D9CB;--c3:#8CC6B6}
+.m3-box.dragging{opacity:.8}
+.editing .m3-box:not(.k-door),.editing .m3-box.k-door{cursor:move}
+.m3-bb{position:absolute;left:50%;top:50%;transform-origin:0 0;
+  transform:translateZ(calc(var(--h) + 10px)) rotateZ(calc(-1 * var(--br))) rotateZ(calc(-1 * var(--cr))) rotateX(calc(-1 * var(--tilt))) scale(var(--inv, 1)) translate(-50%,-100%);
+  background:#fff;border:1.5px solid var(--primary);border-radius:9px;padding:3px 9px;font-size:12.5px;line-height:1.3;white-space:nowrap;text-align:center;
+  box-shadow:0 3px 8px rgba(0,0,0,.12);color:var(--ink)}
+.m3-bb b{display:block;color:var(--primary)}
+.m3-bb small{display:block;font-size:11px;color:var(--ink-soft)}
+.m3-bb.fx{border-color:transparent;background:rgba(255,255,255,.75);box-shadow:none;font-size:11.5px;padding:1px 7px}
+.m3-bb.fx b{color:#7A5A3A;font-weight:600}
+.m3-box.sel .m3-bb{border-color:var(--accent);background:#FFF7F1}
+.m3-box.sel .m3-bb b{color:#B8571F}
+.m3-pulse .m3-bb,button.m3-pulse{animation:m3p .9s ease-out 2}
+@keyframes m3p{0%{box-shadow:0 0 0 0 rgba(224,122,63,.75)}100%{box-shadow:0 0 0 16px rgba(224,122,63,0)}}
+.m3-side{border-left:1px solid var(--line);padding:12px 14px;max-height:470px;overflow:auto;font-size:.92rem}
+.m3-tip{color:var(--ink-soft);font-size:.88rem;line-height:1.6;padding:6px 0}
+.m3-sh{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.m3-sh b{font-size:1.05rem;color:var(--primary)}
+.m3-sh span{font-size:.8rem;color:var(--ink-soft)}
+.m3-lt{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:.8rem;color:var(--ink-soft)}
+.m3-lt .btn{padding:5px 10px;font-size:.82rem}
+.m3-list{list-style:none;margin:0;padding:0}
+.m3-list li{display:flex;align-items:center;gap:6px;padding:7px 2px;border-bottom:1px dashed var(--line)}
+.m3-list li:last-child{border-bottom:0}
+.m3-in{flex:1;min-width:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m3-in:hover{color:var(--primary);text-decoration:underline}
+.m3-list li>b{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.m3-grip{cursor:grab;touch-action:none;color:#9AA5A1;padding:2px 3px;font-size:1.05rem;line-height:1}
+.m3-grip:hover{color:var(--accent)}
+.m3-mv{width:76px;font:inherit;font-size:.78rem;padding:3px 2px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink-soft)}
+.m3-fly{position:fixed;left:0;top:0;z-index:9999;background:var(--accent);color:#fff;padding:5px 11px;border-radius:999px;font-size:.85rem;font-weight:700;
+  box-shadow:0 6px 16px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
+.m3-ghost{opacity:.92}
+@media (max-width:760px){
+  .m3-main{grid-template-columns:1fr}
+  .m3-stage{height:320px}
+  .m3-bb{font-size:11.5px;padding:2px 7px}
+  .m3-bb small{font-size:10px}
+  .m3-side{border-left:0;border-top:1px solid var(--line);max-height:none}
+  .m3-top{padding:8px}
+  .m3-scenes button{padding:6px 10px;font-size:.85rem}
+  .m3-cam button{padding:5px 8px}
+}
+
 .sl-zones{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px;font-size:.92rem}
 .sl-zones label{display:flex;flex-direction:row;align-items:center;gap:6px;color:var(--ink);margin:0;font-weight:400}
 .sheet .field .sl-zones label,.sheet .field .sf-checks label{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;font-size:.9rem;color:var(--ink)}
@@ -382,7 +467,7 @@ tr.addrow td{background:var(--primary-soft);padding:10px 12px}
 @media (max-width:420px){ .ic-grid{grid-template-columns:1fr 1fr;gap:8px} }
 details.maps>summary{display:flex;align-items:center;gap:10px}
 .mapseg{display:inline-flex;margin-left:auto;flex:0 0 auto;padding:2px}
-.simplezones{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:8px;margin-top:8px;align-items:start;overflow-x:auto;padding-bottom:4px}
+.simplezones{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px;align-items:start}
 .sz{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .sz.hl,.sz:target{box-shadow:0 0 0 3px var(--gold)}
 .sz-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 12px;background:#F6F8F7;border-bottom:1px solid var(--line);cursor:pointer}
@@ -574,7 +659,7 @@ main .deschint, footer.note{display:none!important}
 .ext-foot{position:sticky;bottom:0;background:#fff;padding:12px 0 2px;margin-top:10px;display:flex;justify-content:flex-end}
 .ext-ok{text-align:center} .ext-okic{width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;font-size:1.8rem;line-height:56px;margin:4px auto 8px}
 .ext-ok ul{list-style:none;padding:0;margin:8px 0} .ext-ok li{padding:2px 0}
-@media (max-width:640px){ .ext-grid{grid-template-columns:1fr 1fr} .ext-items{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:640px){ .ext-grid{grid-template-columns:1fr 1fr} .ext-grid .field:first-child,.ext-grid .field:nth-child(4){grid-column:1/-1} .ext-items{grid-template-columns:repeat(2,1fr)} }
 .ext-badge{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;font-size:.72rem;padding:0 7px;margin-left:4px;font-weight:700}
 .ext-sec{margin:16px 0 8px;font-size:1rem}
 .ext-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}
@@ -782,6 +867,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 .bw-row .k-seg button.on{background:var(--primary);color:#fff;font-weight:700}
 .bw-bar2{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .bw-cats{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.bw-cats[hidden]{display:none}
 .bw-cats::-webkit-scrollbar{display:none}
 .bw-cats button{border:none;background:none;font-family:inherit;font-size:1rem;color:var(--ink-soft);padding:9px 12px 10px;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
 .bw-cats button small{font-size:.74rem;margin-left:4px;color:#9AA5A2}
@@ -1005,7 +1091,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
   <details class="mapcard" id="unmatched" style="margin-top:12px"><summary>尚未對應品項的照片</summary>
     <div class="hint deschint" style="margin-top:6px">這些照片無法確定是哪個品項，用下拉選單指定後，就會出現在該品項的照片裡。</div>
     <div class="ugrid"></div></details>
-  <div class="inv-bottom"><button class="btn" id="statForm" title="產生可列印的庫存數量統計表（列印／PDF／Word）">📄 產生庫存統計表（列印／PDF／Word）</button><button class="btn" data-shelflbl>🏷 列印櫃子貼紙</button></div>
+  <div class="inv-bottom"><button class="btn" id="statForm" title="產生可列印的庫存數量統計表（列印／PDF／Word）">📄 庫存統計表</button><button class="btn" data-shelflbl>🏷 櫃子貼紙</button></div>
 </section>
 
 <!-- ================= 外單位領取 ================= -->
@@ -1018,16 +1104,18 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 <!-- ================= 位置圖 ================= -->
 <section class="panel" id="panel-maps">
   <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn" data-shelflbl>🏷 列印櫃子貼紙</button></div>
-  <details class="mapcard" id="map-rc" open><summary>資源教室</summary>
+  <div class="m3host" id="m3Host"></div>
+  <div class="m3-listhead">各區清單</div>
+  <details class="mapcard" id="map-rc"><summary>資源教室</summary>
     <div class="hint deschint">放在資源教室（不分櫃位）的品項。點名稱看全部品項。</div>
     <div class="simplezones" id="rcFloor"></div>
   </details>
-  <details class="mapcard maps" id="map-yd" open><summary>悅讀書房位置圖 <span class="k-seg mapseg"><button data-mapview="simple">簡易</button><button data-mapview="plan">平面圖</button></span></summary>
+  <details class="mapcard maps" id="map-yd"><summary>悅讀書房位置圖 <span class="k-seg mapseg"><button data-mapview="simple">簡易</button><button data-mapview="plan">平面圖</button></span></summary>
         <div class="hint deschint">點區域名稱看該區全部品項，點品名看詳細；在庫存總覽點位置標籤也會跳到對應區域。數字為書房的數量。</div>
     <div class="floor yd-floor" id="ydFloor"></div>
     <div style="margin-top:10px"><span class="door">大門</span></div>
   </details>
-  <details class="mapcard maps" id="map-q" open><summary>Q棟倉庫位置圖 <span class="k-seg mapseg"><button data-mapview="simple">簡易</button><button data-mapview="plan">平面圖</button></span></summary>
+  <details class="mapcard maps" id="map-q"><summary>Q棟倉庫位置圖 <span class="k-seg mapseg"><button data-mapview="simple">簡易</button><button data-mapview="plan">平面圖</button></span></summary>
         <div class="hint deschint">點區域名稱看該區全部品項，點品名看詳細。數字為倉庫的數量。</div>
     <div class="floor q-floor" id="qFloor"></div>
     <div style="margin-top:10px"><span class="door">門口</span></div>
@@ -2079,6 +2167,7 @@ function simpleZones(map){
   }).join('');
 }
 function renderMaps(){
+  m3Render(document.getElementById('m3Host'));
   const rc = document.getElementById('rcFloor'); if(rc) rc.innerHTML = simpleZones('rc');
   document.querySelectorAll('[data-mapview]').forEach(b=>b.classList.toggle('on', b.dataset.mapview === mapView));
   if(mapView === 'simple'){
@@ -2114,11 +2203,283 @@ document.querySelectorAll('details.maps').forEach(d=>d.addEventListener('click',
 function gotoZone(zid){
   const z = ZMAP[zid];
   switchTab('maps');
+  if(document.getElementById('m3Host')){ m3Goto(zid); requestAnimationFrame(()=>document.getElementById('m3Host').scrollIntoView({behavior:'smooth', block:'start'})); return; }
   const box = document.getElementById(z.map==='q' ? 'map-q' : z.map==='rc' ? 'map-rc' : 'map-yd'); if(box) box.open = true;
   requestAnimationFrame(()=>{
     const el = document.getElementById('zone-'+zid);
     if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); el.classList.add('hl'); setTimeout(()=>el.classList.remove('hl'),2200); }
   });
+}
+
+/* ============ 3D 立體位置圖 ============
+   每個房間一個場景，櫃子／層架／桌子／門用 CSS 3D 方塊畫出來。
+   - 拖曳空白處旋轉視角，＋／－縮放
+   - 點櫃子看裡面的品項；管理者可以把品項拖到別的櫃子（或用「搬到」選單），會有飛過去的動畫
+   - 「調整配置」：拖曳家具換位置、轉 90°，存到雲端（lib.map3d），工讀生也能調
+   - 品項的位置一有變動（不管在哪裡改的），下次打開地圖會看到它從舊櫃子飛到新櫃子 */
+const M3U = 46;   // 1 格 = 46px
+const M3_SCENES = {
+  yd: {name:'悅讀書房', w:12, d:9, items:[
+    {id:'yd-wall',  kind:'rack',  x:0.4, y:0.25, w:11.2, d:0.55, h:2.3},
+    {id:'yd-lt',    kind:'cab',   x:0.8, y:1.9,  w:3.6,  d:1.1,  h:1.7},
+    {id:'yd-rt',    kind:'cab',   x:7.6, y:1.9,  w:3.6,  d:1.1,  h:1.7},
+    {id:'yd-lb',    kind:'cab',   x:0.8, y:4.3,  w:3.6,  d:1.1,  h:1.7},
+    {id:'yd-rb',    kind:'cab',   x:7.6, y:4.3,  w:3.6,  d:1.1,  h:1.7},
+    {id:'f-desk',   kind:'desk',  x:3.4, y:6.2,  w:5.2,  d:1.3,  h:0.75, label:'桌子'},
+    {id:'yd-shelf', kind:'shelf', x:5.6, y:7.95, w:3.2,  d:0.8,  h:1.3},
+    {id:'f-door',   kind:'door',  x:9.3, y:8.8,  w:1.8,  d:0.18, h:2.2,  label:'大門'},
+  ]},
+  q: {name:'Q棟倉庫', w:10, d:7, items:[
+    {id:'q-all',    kind:'rack',  x:0.6, y:0.5,  w:8.8,  d:1.2,  h:2.3},
+    {id:'f-door',   kind:'door',  x:7.6, y:6.8,  w:1.8,  d:0.18, h:2.2,  label:'門口'},
+  ]},
+  rc: {name:'資源教室', w:10, d:7, items:[
+    {id:'rc-all',   kind:'cab',   x:0.8, y:0.6,  w:4.2,  d:1.1,  h:1.7},
+    {id:'f-desk',   kind:'desk',  x:3,   y:3.2,  w:4,    d:1.6,  h:0.75, label:'桌子'},
+    {id:'f-door',   kind:'door',  x:7.6, y:6.8,  w:1.8,  d:0.18, h:2.2,  label:'門口'},
+  ]},
+};
+const M3_ZSCENE = z => String(z).startsWith('q-') ? 'q' : String(z).startsWith('rc-') ? 'rc' : 'yd';
+const M3_SNAP = 'rc-m3-snap';
+const m3 = {scene:'yd', rot:-28, tilt:56, zoom:1, sel:null, edit:false, host:null, opts:{}, pick:null};
+try{ const v = JSON.parse(localStorage.getItem('rc-m3-view')||'{}'); if(v.scene) m3.scene = v.scene; if(v.rot != null) m3.rot = v.rot; if(v.tilt) m3.tilt = v.tilt; if(v.zoom) m3.zoom = v.zoom; }catch(_){}
+const m3SaveView = () => { try{ localStorage.setItem('rc-m3-view', JSON.stringify({scene:m3.scene, rot:Math.round(m3.rot), tilt:Math.round(m3.tilt), zoom:m3.zoom})); }catch(_){} };
+
+const m3All = () => (kioskOn ? kList() : items).filter(it=>!it.pending && !it.archived);
+const m3Qty = (it, z) => { const f = M3_ZSCENE(z) === 'q' ? 'wh' : 'room';
+  return it.sizes ? it.sizes.reduce((a,x)=>a + (+x[f]||0), 0) : (+it[f]||0); };
+const m3In = z => m3All().filter(it=>qMergeLoc(it.loc||[]).includes(z));
+const m3Name = id => (ZMAP[id] ? zoneName(id) : '') || id;
+function m3Layout(scene){
+  const ov = (lib && lib.map3d && lib.map3d[scene]) || {};
+  return M3_SCENES[scene].items.map(f=>{ const o = ov[f.id] || {}; return Object.assign({}, f, {x:o.x ?? f.x, y:o.y ?? f.y, r:o.r || 0}); });
+}
+const m3CanMove = () => !kioskOn && typeof isAdmin === 'function' && isAdmin();   // 搬品項：只有管理者（數量存在品項資料裡）
+const m3CanLayout = () => !kioskOn || !!staff;                                      // 調整家具：管理者、工讀生
+
+function m3BoxHtml(f){
+  const zone = !f.id.startsWith('f-'), list = zone ? m3In(f.id) : [];
+  const tot = list.reduce((a,it)=>a + m3Qty(it, f.id), 0);
+  const W = f.w*M3U, D = f.d*M3U, H = f.h*M3U;
+  const label = zone ? m3Name(f.id) : f.label;
+  return `<div class="m3-box k-${f.kind}${zone?' zone':''}${m3.sel===f.id?' sel':''}${zone && !list.length?' empty':''}" data-m3id="${f.id}" ${zone?`data-m3z="${f.id}"`:''}
+    style="left:${f.x*M3U}px;top:${f.y*M3U}px;width:${W}px;height:${D}px;--h:${H}px;--br:${f.r}deg">
+    <i class="f t"></i><i class="f bk" style="height:${H}px"></i><i class="f fr" style="top:${D}px;height:${H}px"></i>
+    <i class="f l" style="width:${H}px"></i><i class="f r" style="left:${W}px;width:${H}px"></i>
+    <div class="m3-bb${zone?'':' fx'}" ${zone?`data-m3z="${f.id}"`:''}><b>${esc(label)}</b>${zone ? `<small>${list.length} 項・${tot.toLocaleString()} 件</small>` : ''}</div>
+  </div>`;
+}
+function m3SideHtml(){
+  const z = m3.sel;
+  if(!z) return `<div class="m3-tip">點一個櫃子，看裡面放了什麼${m3CanMove() ? '；可以把品項拖到別的櫃子' : ''}。</div>`;
+  if(z.startsWith('f-')){
+    const f = m3Layout(m3.scene).find(x=>x.id === z);
+    return `<div class="m3-sh"><b>${esc(f ? f.label : '')}</b></div>${m3.edit ? m3LayoutTools(z) : ''}`;
+  }
+  const list = m3In(z).sort((a,b)=>m3Qty(b,z) - m3Qty(a,z));
+  const tot = list.reduce((a,it)=>a + m3Qty(it, z), 0);
+  const zones = ZONES.filter(x=>x.id !== z);
+  return `<div class="m3-sh"><b>${esc(m3Name(z))}</b><span>${esc(M3_SCENES[M3_ZSCENE(z)].name)}・${list.length} 項・${tot.toLocaleString()} 件</span></div>
+    ${m3.edit ? m3LayoutTools(z) : ''}
+    ${list.length ? `<ul class="m3-list">${list.map(it=>`<li data-m3item="${it.id}">
+      ${m3CanMove() ? '<span class="m3-grip" title="拖到別的櫃子">⠿</span>' : ''}
+      <span class="m3-in" data-m3open="${it.id}">${esc(it.name)}</span><b>${m3Qty(it, z)}</b>
+      ${m3CanMove() ? `<select class="m3-mv" data-m3mv="${it.id}" title="搬到別的地方"><option value="">搬到…</option>${
+        ['yd','q','rc'].map(s=>`<optgroup label="${M3_SCENES[s].name}">${zones.filter(x=>M3_ZSCENE(x.id)===s).map(x=>`<option value="${x.id}">${esc(m3Name(x.id))}</option>`).join('')}</optgroup>`).join('')}</select>` : ''}
+    </li>`).join('')}</ul>` : '<div class="m3-tip">這裡目前沒有東西。</div>'}`;
+}
+function m3LayoutTools(id){
+  return `<div class="m3-lt"><button class="btn" data-m3rot="${id}">↻ 轉 90°</button><span>拖曳方塊可以換位置</span></div>`;
+}
+function m3Render(host, opts){
+  if(host) m3.host = host; if(opts) m3.opts = opts;
+  host = m3.host; if(!host || !host.isConnected) return;
+  if(!M3_SCENES[m3.scene]) m3.scene = 'yd';
+  const S = M3_SCENES[m3.scene], lay = m3Layout(m3.scene);
+  if(m3.sel && !lay.some(f=>f.id === m3.sel)) m3.sel = null;
+  const prev = host.querySelector('.m3-stage');
+  const keepScroll = prev ? prev.scrollTop : 0;
+  host.innerHTML = `<div class="m3${m3.edit?' editing':''}">
+    <div class="m3-top">
+      <div class="m3-scenes">${Object.entries(M3_SCENES).map(([k,s])=>`<button data-m3scene="${k}" class="${k===m3.scene?'on':''}">${s.name}</button>`).join('')}</div>
+      <div class="m3-cam"><button data-m3cam="l" title="向左轉">⟲</button><button data-m3cam="r" title="向右轉">⟳</button>
+        <button data-m3cam="out" title="縮小">－</button><button data-m3cam="in" title="放大">＋</button>
+        <button data-m3cam="top" title="從上面看">俯視</button><button data-m3cam="reset" title="回到預設角度">預設</button>
+        ${m3CanLayout() ? `<button class="m3-editbtn${m3.edit?' on':''}" data-m3edit>${m3.edit ? '✓ 完成' : '✎ 調整配置'}</button>` : ''}</div>
+    </div>
+    ${m3.edit ? `<div class="m3-editnote">調整配置中：拖曳櫃子／桌子／門換位置，選取後可「轉 90°」。會自動存到雲端。<button class="m3-reset" data-m3reset>還原預設配置</button></div>` : ''}
+    <div class="m3-main">
+      <div class="m3-stage" style="--cr:${m3.rot}deg;--tilt:${m3.tilt}deg">
+        <div class="m3-world" style="width:${S.w*M3U}px;height:${S.d*M3U}px;--zoom:${m3.zoom}">
+          <div class="m3-floor"></div>
+          <i class="m3-wall wb" style="width:${S.w*M3U}px"></i><i class="m3-wall wl" style="height:${S.d*M3U}px"></i>
+          ${lay.map(m3BoxHtml).join('')}
+        </div>
+      </div>
+      <aside class="m3-side">${m3SideHtml()}</aside>
+    </div></div>`;
+  const st = host.querySelector('.m3-stage'); if(st) st.scrollTop = keepScroll;
+  m3Fit();
+  m3Bind(host);
+  requestAnimationFrame(m3Diff);
+}
+// 依畫面大小自動縮放，讓整個房間放得進來（手機不會被切掉）
+function m3Fit(){
+  const st = m3.host && m3.host.querySelector('.m3-stage'); if(!st || !st.clientWidth) return;
+  const S = M3_SCENES[m3.scene], diag = Math.hypot(S.w, S.d) * M3U;
+  const fit = Math.min(1, (st.clientWidth - 24) / diag, (st.clientHeight - 30) / (diag * .56 + 1.5*M3U));
+  const w = st.querySelector('.m3-world');
+  w.style.setProperty('--fit', fit.toFixed(3));
+  w.style.setProperty('--inv', Math.min(1.7, 1 / (fit * m3.zoom)).toFixed(3));   // 縮小時標籤字不要跟著變太小
+}
+window.addEventListener('resize', debounce(m3Fit, 150));
+function m3Cam(){
+  const st = m3.host && m3.host.querySelector('.m3-stage'); if(!st) return;
+  st.style.setProperty('--cr', m3.rot + 'deg'); st.style.setProperty('--tilt', m3.tilt + 'deg');
+  st.querySelector('.m3-world').style.setProperty('--zoom', m3.zoom);
+  m3Fit();
+}
+/* 位置變動 → 品項從舊櫃子飛到新櫃子 */
+function m3Diff(){
+  const now = {}; m3All().forEach(it=>{ now[it.id] = qMergeLoc(it.loc||[]).slice().sort().join(','); });
+  let old = null; try{ old = JSON.parse(localStorage.getItem(M3_SNAP)); }catch(_){}
+  try{ localStorage.setItem(M3_SNAP, JSON.stringify(now)); }catch(_){}
+  if(!old) return;
+  const moves = [];
+  m3All().forEach(it=>{
+    if(!(it.id in old) || old[it.id] === now[it.id]) return;
+    const a = old[it.id] ? old[it.id].split(',') : [], b = now[it.id] ? now[it.id].split(',') : [];
+    const from = a.filter(x=>!b.includes(x)), to = b.filter(x=>!a.includes(x));
+    if(to.length) moves.push({it, from:from[0] || null, to:to[0]});
+  });
+  moves.slice(0, 8).forEach((m, i)=>setTimeout(()=>m3Fly(m.it, m.from, m.to), i*260));
+}
+function m3Anchor(z){
+  const h = m3.host; if(!h || !z) return null;
+  if(M3_ZSCENE(z) === m3.scene){ const bb = h.querySelector(`.m3-bb[data-m3z="${z}"]`); if(bb) return bb.getBoundingClientRect(); }
+  const tab = h.querySelector(`[data-m3scene="${M3_ZSCENE(z)}"]`); return tab ? tab.getBoundingClientRect() : null;
+}
+function m3Fly(it, from, to, startRect){
+  const a = startRect || m3Anchor(from), b = m3Anchor(to);
+  if(!b || !m3.host || !m3.host.isConnected){ return; }
+  const s = a || {left:b.left + b.width/2 - 40, top:b.top - 120, width:80, height:20};
+  const chip = document.createElement('div'); chip.className = 'm3-fly'; chip.textContent = it.name;
+  document.body.appendChild(chip);
+  const x0 = s.left + s.width/2, y0 = s.top + s.height/2, x1 = b.left + b.width/2, y1 = b.top + b.height/2;
+  const lift = Math.min(160, 60 + Math.hypot(x1-x0, y1-y0) * .35);
+  const kf = [0, .5, 1].map(t=>({transform:`translate(${x0 + (x1-x0)*t}px, ${y0 + (y1-y0)*t - Math.sin(t*Math.PI)*lift}px) translate(-50%,-50%) scale(${t===1?.6:1})`, opacity:t===1?0:1, offset:t}));
+  kf[2].opacity = .2;
+  const an = chip.animate(kf, {duration:900, easing:'cubic-bezier(.4,.1,.3,1)'});
+  an.onfinish = ()=>{ chip.remove();
+    const tb = M3_ZSCENE(to) === m3.scene ? m3.host.querySelector(`.m3-box[data-m3id="${to}"]`) : m3.host.querySelector(`[data-m3scene="${M3_ZSCENE(to)}"]`);
+    if(tb){ tb.classList.remove('m3-pulse'); void tb.offsetWidth; tb.classList.add('m3-pulse'); } };
+}
+function m3MoveItem(id, to, startRect){
+  const it = byId(id), from = m3.sel; if(!it || !to || to === from) return;
+  const was = qMergeLoc(it.loc||[]);
+  const loc = was.filter(x=>x !== from); if(!loc.includes(to)) loc.push(to);
+  // 先記下舊位置，讓 m3Diff 不要重複飛；這裡自己飛
+  try{ const snap = JSON.parse(localStorage.getItem(M3_SNAP)||'{}'); snap[it.id] = loc.slice().sort().join(','); localStorage.setItem(M3_SNAP, JSON.stringify(snap)); }catch(_){}
+  it.loc = loc;
+  scheduleSave(); dirty.table = true; dirty.stats = true; dirty.maps = true; flush();
+  m3Render();
+  m3Fly(it, from, to, startRect);
+  toast(`「${it.name}」搬到 ${m3Name(to)}`);
+}
+function m3SaveLayout(){
+  if(!lib) return;
+  if(kioskOn){ if(staff && !kLocal()) kSaveLib(); return; }
+  store.set(LIB_KEY, JSON.stringify(lib)).catch(()=>{}); markCloudChange();
+}
+function m3SetPos(id, patch){
+  if(!lib) return;
+  lib.map3d = lib.map3d || {}; const sc = lib.map3d[m3.scene] = lib.map3d[m3.scene] || {};
+  sc[id] = Object.assign({}, sc[id] || {}, patch);
+}
+function m3Bind(host){
+  const stage = host.querySelector('.m3-stage'), world = host.querySelector('.m3-world');
+  host.onclick = e=>{
+    const t = e.target;
+    const sc = t.closest('[data-m3scene]'); if(sc){ m3.scene = sc.dataset.m3scene; m3.sel = null; m3SaveView(); m3Render(); return; }
+    const cam = t.closest('[data-m3cam]');
+    if(cam){ const c = cam.dataset.m3cam;
+      if(c === 'l') m3.rot -= 45; if(c === 'r') m3.rot += 45;
+      if(c === 'in') m3.zoom = Math.min(1.8, +(m3.zoom + .15).toFixed(2)); if(c === 'out') m3.zoom = Math.max(.5, +(m3.zoom - .15).toFixed(2));
+      if(c === 'top'){ m3.tilt = m3.tilt > 10 ? 0 : 56; } if(c === 'reset'){ m3.rot = -28; m3.tilt = 56; m3.zoom = 1; }
+      stage.classList.add('anim'); m3Cam(); setTimeout(()=>stage.classList.remove('anim'), 450); m3SaveView(); return; }
+    if(t.closest('[data-m3edit]')){ m3.edit = !m3.edit; m3Render(); return; }
+    if(t.closest('[data-m3reset]')){ if(!confirm(`把「${M3_SCENES[m3.scene].name}」的櫃子位置還原成預設？`)) return;
+      if(lib && lib.map3d) delete lib.map3d[m3.scene]; m3SaveLayout(); m3Render(); return; }
+    const ro = t.closest('[data-m3rot]');
+    if(ro){ const f = m3Layout(m3.scene).find(x=>x.id === ro.dataset.m3rot); if(!f) return; m3SetPos(f.id, {r:((f.r||0) + 90) % 360}); m3SaveLayout(); m3Render(); return; }
+    const op = t.closest('[data-m3open]');
+    if(op){ const it = (kioskOn ? kList() : items).find(x=>String(x.id) === op.dataset.m3open); if(it && typeof openBrowseItem === 'function') openBrowseItem(it); return; }
+  };
+  host.onchange = e=>{ const s = e.target.closest('[data-m3mv]'); if(!s || !s.value) return;
+    const li = s.closest('li'); m3MoveItem(+s.dataset.m3mv, s.value, li && li.getBoundingClientRect()); };
+  /* 拖曳：空白處 → 旋轉；調整配置時拖方塊 → 移動；點一下 → 選取 */
+  let drag = null;
+  stage.onpointerdown = e=>{
+    if(e.button !== 0) return;
+    const box = e.target.closest('.m3-box');
+    drag = {x:e.clientX, y:e.clientY, moved:false, box, rot:m3.rot, tilt:m3.tilt};
+    if(box && m3.edit){ const f = m3Layout(m3.scene).find(x=>x.id === box.dataset.m3id); drag.f = f; drag.fx = f.x; drag.fy = f.y; }
+    stage.setPointerCapture(e.pointerId);
+  };
+  stage.onpointermove = e=>{
+    if(!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if(!drag.moved && Math.hypot(dx, dy) < 5) return;
+    drag.moved = true;
+    if(drag.f){   // 搬家具：螢幕位移換算成地板座標
+      const r = m3.rot * Math.PI/180, ct = Math.max(.35, Math.cos(m3.tilt * Math.PI/180)), k = M3U * m3.zoom * (+getComputedStyle(world).getPropertyValue('--fit') || 1);
+      const sx = dx, sy = dy / ct;
+      const S = M3_SCENES[m3.scene], f = drag.f;
+      const rw = (f.r % 180) ? f.d : f.w, rd = (f.r % 180) ? f.w : f.d;   // 轉 90° 後佔的寬深
+      const off = ((f.r % 180) ? (f.w - f.d)/2 : 0);
+      let nx = drag.fx + ( sx*Math.cos(r) + sy*Math.sin(r)) / k;
+      let ny = drag.fy + (-sx*Math.sin(r) + sy*Math.cos(r)) / k;
+      nx = Math.round(nx * 4) / 4; ny = Math.round(ny * 4) / 4;
+      nx = Math.max(-off, Math.min(S.w - rw - off, nx)); ny = Math.max(off, Math.min(S.d - rd + off, ny));
+      drag.nx = nx; drag.ny = ny;
+      drag.box.style.left = nx*M3U + 'px'; drag.box.style.top = ny*M3U + 'px'; drag.box.classList.add('dragging');
+    } else {
+      m3.rot = drag.rot + dx * .4; m3.tilt = Math.max(0, Math.min(75, drag.tilt - dy * .3)); m3Cam();
+    }
+  };
+  stage.onpointerup = e=>{
+    if(!drag) return; const d = drag; drag = null;
+    if(!d.moved){ if(d.box){ m3.sel = d.box.dataset.m3id; m3Render(); } else if(m3.sel){ m3.sel = null; m3Render(); } return; }
+    if(d.f && d.nx != null){ m3SetPos(d.f.id, {x:d.nx, y:d.ny}); m3.sel = d.f.id; m3SaveLayout(); m3Render(); return; }
+    m3SaveView();
+  };
+  stage.onpointercancel = ()=>{ drag = null; };
+  /* 品項拖到別的櫃子（管理者） */
+  const side = host.querySelector('.m3-side');
+  side.onpointerdown = e=>{
+    const g = e.target.closest('.m3-grip'); if(!g || !m3CanMove()) return;
+    e.preventDefault();
+    const li = g.closest('li'), it = byId(+li.dataset.m3item); if(!it) return;
+    const ghost = document.createElement('div'); ghost.className = 'm3-fly m3-ghost'; ghost.textContent = it.name; document.body.appendChild(ghost);
+    const place = ev=>{ ghost.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%,-50%)`;
+      host.querySelectorAll('.m3-box.drop').forEach(b=>b.classList.remove('drop'));
+      const el = document.elementFromPoint(ev.clientX, ev.clientY), z = el && el.closest('[data-m3z]');
+      if(z && z.dataset.m3z !== m3.sel){ const b = host.querySelector(`.m3-box[data-m3id="${z.dataset.m3z}"]`); if(b) b.classList.add('drop'); } };
+    place(e);
+    const mv = ev=>place(ev);
+    const up = ev=>{ window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+      host.querySelectorAll('.m3-box.drop').forEach(b=>b.classList.remove('drop'));
+      const r = ghost.getBoundingClientRect(); ghost.remove();
+      const el = document.elementFromPoint(ev.clientX, ev.clientY), z = el && el.closest('[data-m3z]');
+      if(z && z.dataset.m3z !== m3.sel) m3MoveItem(it.id, z.dataset.m3z, r);
+      else { const sc = el && el.closest('[data-m3scene]');
+        if(sc && sc.dataset.m3scene !== m3.scene){ const zs = ZONES.filter(x=>M3_ZSCENE(x.id) === sc.dataset.m3scene);
+          if(zs.length === 1) m3MoveItem(it.id, zs[0].id, r); else toast('別的房間有好幾個櫃子，請用「搬到…」選單選擇'); } } };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  };
+}
+function m3Goto(zid){
+  m3.scene = M3_ZSCENE(zid); m3.sel = zid; m3SaveView(); m3Render();
 }
 
 /* ============ Modal ============ */
@@ -2408,7 +2769,7 @@ function renderHist(){
   document.getElementById('zeroGrid').innerHTML = zero.length ? zero.map(it=>{ const src = getImg(it);
     return `<div class="zcard">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" decoding="async" data-zlb="${it.id}">` : '<div class="zimg">無照片</div>'}
       <b>${esc(it.name)}</b><small>${esc(it.cat||'')}${it.price ? `・$${it.price}` : ''}</small>
-      <div class="zbtns"><button class="btn" data-zfill="${it.id}">補數量</button><button class="btn" data-zarch="${it.id}">移入歷史購買清冊</button></div></div>`; }).join('')
+      <div class="zbtns"><button class="btn" data-zfill="${it.id}">補數量</button><button class="btn" data-zarch="${it.id}">移到歷史清冊</button></div></div>`; }).join('')
     : '<div class="hint">目前每個品項都有庫存。</div>';
   document.getElementById('histGrid').innerHTML = arch.map(it=>{ const src = getImg(it);
     return `<div class="harch">${src ? `<img src="${src}"${posAttr(it)} alt="" loading="lazy" data-zlb="${it.id}">` : ''}${esc(it.name)}${it.price ? `<small>$${it.price}</small>` : ''}<button class="linkbtn" data-zunarch="${it.id}">移回</button></div>`; }).join('') + HISTORY.map((h,i)=>{
@@ -3914,7 +4275,7 @@ function kLandingHtml(){
       <button class="k-loc asset" data-kfrom="asset"><span class="k-ln">🏷 財產盤點</span><span class="k-ls">財產編號、物品編號、放置位置與照片</span><span class="k-lgo">進入 →</span></button>
       <button class="k-loc lib" data-kfrom="lib"><span class="k-ln">📚 圖書位置</span><span class="k-ls">查書在哪一櫃、哪一層；可編輯放置位置</span><span class="k-lgo">進入 →</span></button>
     </div>
-    <div class="k-prints"><button class="k-tbtn" data-shelflbl>🏷 列印櫃子貼紙</button><button class="k-tbtn" data-statform>📄 庫存統計表</button></div></div>`;
+    <div class="k-prints"><button class="k-tbtn" data-kfrom="map3d">🧊 3D 位置圖</button><button class="k-tbtn" data-shelflbl>🏷 列印櫃子貼紙</button><button class="k-tbtn" data-statform>📄 庫存統計表</button></div></div>`;
 }
 const kBodyHtml = () => `
   <div class="k-bar">
@@ -4135,6 +4496,15 @@ function renderKiosk(){
     else renderBrowse(body.querySelector('.bw-host'), kList());
     return;
   }
+  if(kFrom === 'map3d'){
+    kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');
+    kioskEl.querySelector('.k-sub').textContent = '3D 位置圖';
+    if(body.dataset.sect !== 'map3d' || !body.querySelector('.m3host')){
+      kUnmountPanels(); body.dataset.sect = 'map3d';
+      body.innerHTML = `<div class="k-sectwrap"><div class="k-bar"><button class="k-back" data-kback>← 換地點</button><div class="k-here"><b>3D 位置圖</b></div></div><div class="m3host"></div></div>`;
+    }
+    m3Render(body.querySelector('.m3host')); return;
+  }
   if(kFrom === 'lib' || kFrom === 'asset'){
     kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');
     kioskEl.querySelector('.k-sub').textContent = K_PANELS[kFrom] + (kEdit ? '・編輯中' : '');
@@ -4269,7 +4639,7 @@ kioskEl.addEventListener('click', e=>{
   const ke = t.closest('[data-kedit]');
   if(ke){ kEdit = ke.dataset.kedit === '1'; renderKiosk(); return; }
   const f = t.closest('[data-kfrom]');
-  if(f && (f.dataset.kfrom === 'lib' || f.dataset.kfrom === 'asset')){ kFrom = f.dataset.kfrom; kEdit = false; kPush(); renderKiosk(); window.scrollTo(0,0); kRefresh(true); return; }
+  if(f && (f.dataset.kfrom === 'lib' || f.dataset.kfrom === 'asset' || f.dataset.kfrom === 'map3d')){ kFrom = f.dataset.kfrom; kEdit = false; kPush(); renderKiosk(); window.scrollTo(0,0); kRefresh(true); return; }
   if(f){ kFrom = f.dataset.kfrom; kCat = ''; kAll = false; try{ sessionStorage.setItem('rc-last-loc', kFrom); }catch(_){} kPush(); kioskEl.querySelector('.k-body').innerHTML = kBodyHtml(); renderKiosk(); window.scrollTo(0,0); return; }
   if(t.closest('[data-kback]')){ kBack(); return; }
   if(t.closest('[data-kall]')){ kAll = !kAll; renderKiosk(); return; }
@@ -4491,6 +4861,7 @@ function drawBrowse(host){
   if(BW.cat && !cats.includes(BW.cat)) BW.cat = '';
   host.querySelectorAll('[data-bwloc]').forEach(b=>b.classList.toggle('on', b.dataset.bwloc === BW.loc));
   host.querySelectorAll('[data-bwview]').forEach(b=>b.classList.toggle('on', b.dataset.bwview === BW.view));
+  host.querySelector('.bw-cats').hidden = cats.length < 2;
   host.querySelector('.bw-cats').innerHTML = ['', ...cats].map(c=>`<button class="${c===BW.cat?'on':''}" data-bwcat="${esc(c)}">${c ? esc(c) : '全部'}<small>${list.filter(i=>!c || i.cat===c).length}</small></button>`).join('');
   const q = BW.q.trim().toLowerCase();
   let shown = list.filter(it => (!BW.cat || it.cat === BW.cat) && (!q || (it.name + ' ' + (it.note||'')).toLowerCase().includes(q))
@@ -4523,7 +4894,8 @@ function drawBrowse(host){
       <div class="bw-body">
         <div class="bw-name">${esc(it.name)}</div>
         <div class="bw-meta">${esc(it.cat||'')}${it.price ? `・$${it.price}` : ''}</div>
-        <div class="bw-spots">${BW.loc !== 'wh' ? spot(roomQty(it),'room','悅讀書房','yd') : ''}${BW.loc !== 'room' ? spot(whQty(it),'wh','Q棟倉庫','q') : ''}</div>
+        <div class="bw-spots">${(()=>{ const sp = [BW.loc !== 'wh' && roomQty(it) ? spot(roomQty(it),'room','悅讀書房','yd') : '', BW.loc !== 'room' && whQty(it) ? spot(whQty(it),'wh','Q棟倉庫','q') : ''].join('');
+          return sp || '<div class="bw-spotb zero">目前沒有庫存</div>'; })()}</div>
         ${it.sizes ? `<div class="bw-sizes">${it.sizes.map(z=>`<span>${esc(z.s)} ${(+z.room||0)+(+z.wh||0)}</span>`).join('')}</div>` : ''}
       </div></button>`; }).join('');
 }
