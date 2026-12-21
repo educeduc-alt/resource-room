@@ -145,41 +145,59 @@ button.btn.on{background:var(--gold);border-color:#d8ac3c;color:#4a3a09;font-wei
 .m3-stage{position:relative;height:470px;perspective:1700px;perspective-origin:50% 30%;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
   background:radial-gradient(ellipse at 50% 40%,#FFFFFF 0%,#EEF3F1 70%,#E3EBE8 100%)}
 .m3-stage:active{cursor:grabbing}
-.m3-world{position:absolute;left:50%;top:56%;transform-style:preserve-3d;transform:translate(-50%,-50%) scale(calc(var(--zoom) * var(--fit, 1))) rotateX(var(--tilt)) rotateZ(var(--cr))}
+.m3-world{position:absolute;left:50%;top:64%;transform-style:preserve-3d;transform:translate(-50%,-50%) scale(calc(var(--zoom) * var(--fit, 1))) rotateX(var(--tilt)) rotateZ(var(--cr))}
 .m3-stage.anim .m3-world{transition:transform .4s ease}
 .m3-floor{position:absolute;inset:0;background-color:#FBFAF6;border:2px solid #C9D6D1;border-radius:3px;
   background-image:linear-gradient(#E6ECE9 1px,transparent 1px),linear-gradient(90deg,#E6ECE9 1px,transparent 1px);background-size:46px 46px;box-shadow:0 0 0 6px rgba(46,111,101,.06)}
 .m3-wall{position:absolute;left:0;top:0;display:block;background:linear-gradient(#DCE6E2,#C9D6D1);opacity:.9}
 .m3-wall.wb{height:18px;transform-origin:0 0;transform:rotateX(90deg)}
 .m3-wall.wl{width:18px;transform-origin:0 0;transform:rotateY(-90deg)}
-.m3-box{position:absolute;transform-style:preserve-3d;transform:rotateZ(var(--br));cursor:pointer;--c1:#F4EADB;--c2:#E3D3B8;--c3:#CDB998}
-.m3-box .f{position:absolute;display:block;box-sizing:border-box;border:1px solid rgba(60,40,20,.18)}
-.m3-box .t{inset:0;background:var(--c1);transform:translateZ(var(--h))}
-.m3-box .bk,.m3-box .fr{left:0;top:0;width:100%;background:var(--c2);transform-origin:0 0;transform:rotateX(90deg)}
-.m3-box .l,.m3-box .r{left:0;top:0;height:100%;background:var(--c3);transform-origin:0 0;transform:rotateY(-90deg)}
-.m3-box.k-cab .fr,.m3-box.k-cab .bk{background:linear-gradient(90deg,transparent 49.3%,rgba(60,40,20,.25) 49.3%,rgba(60,40,20,.25) 50.7%,transparent 50.7%),
-  radial-gradient(circle at 46% 55%,#8B6B45 2px,transparent 2.5px),radial-gradient(circle at 54% 55%,#8B6B45 2px,transparent 2.5px),var(--c2)}
-.m3-box.k-rack{--c1:#E4ECEE;--c2:#CBD7DB;--c3:#B3C2C7}
-.m3-box.k-rack .fr,.m3-box.k-rack .bk,.m3-box.k-shelf .fr,.m3-box.k-shelf .bk{background:repeating-linear-gradient(0deg,var(--c2) 0 22px,rgba(60,60,60,.28) 22px 24px)}
-.m3-box.k-shelf{--c1:#F1E6D3;--c2:#E0CDAF;--c3:#C9B390}
-.m3-box.k-desk{--c1:#EADCC4;--c2:#D4BF9C;--c3:#BFA781}
-.m3-box.k-door{--c1:#C49A6C;--c2:#B08356;--c3:#946B44;cursor:default}
-.m3-box.empty{opacity:.75}
-.m3-box.sel{--c1:#FCE6D3;--c2:#F2C39F;--c3:#E5A77D}
-.m3-box.drop{--c1:#D6EEE7;--c2:#A9D9CB;--c3:#8CC6B6}
+.m3-box{position:absolute;transform-style:preserve-3d;transform:rotateZ(var(--br));cursor:pointer}
+.m3-tier{position:absolute;inset:0;transform-style:preserve-3d;transform:translateZ(var(--b));--c1:#F4EADB;--c2:#E3D3B8;--c3:#CDB998}
+.m3-tier .f{position:absolute;display:block;box-sizing:border-box;border:1px solid rgba(60,40,20,.2)}
+.m3-tier .t{inset:0;background:var(--c1);transform:translateZ(var(--h))}
+.m3-tier .bk,.m3-tier .fr{left:0;top:0;width:100%;background:var(--c2);transform-origin:0 0;transform:rotateX(90deg)}
+.m3-tier .l,.m3-tier .r{left:0;top:0;height:100%;background:var(--c3);transform-origin:0 0;transform:rotateY(-90deg)}
+.m3-tier.t-cab .fr,.m3-tier.t-cab .bk{background:linear-gradient(90deg,transparent 49.4%,rgba(60,40,20,.28) 49.4%,rgba(60,40,20,.28) 50.6%,transparent 50.6%),
+  radial-gradient(circle at 46% 50%,#8B6B45 2px,transparent 2.5px),radial-gradient(circle at 54% 50%,#8B6B45 2px,transparent 2.5px),var(--c2)}
+.m3-tier.t-rack{--c1:#E4ECEE;--c2:#CBD7DB;--c3:#B3C2C7}
+.m3-tier.t-rack .fr,.m3-tier.t-rack .bk,.m3-tier.t-shelf .fr,.m3-tier.t-shelf .bk{background:repeating-linear-gradient(0deg,var(--c2) 0 22px,rgba(60,60,60,.28) 22px 24px)}
+.m3-tier.t-shelf{--c1:#F1E6D3;--c2:#E0CDAF;--c3:#C9B390}
+.m3-tier.t-desk{--c1:#EADCC4;--c2:#D4BF9C;--c3:#BFA781}
+.m3-tier.t-door{--c1:#C49A6C;--c2:#B08356;--c3:#946B44}
+.m3-tier.t-cloth{--c1:#C9D6EA;--c2:#AFC3E0;--c3:#97AED3}
+.m3-tier.t-cloth .f{border-color:rgba(40,60,100,.22)}
+.m3-tier.t-cloth .fr,.m3-tier.t-cloth .bk,.m3-tier.t-cloth .l,.m3-tier.t-cloth .r{background:repeating-linear-gradient(0deg,#7F9CC7 0 5px,#D6E0EE 5px 7px,#D58E74 7px 12px,#EEE5DA 12px 14px,#6E9D8F 14px 19px,#E3ECE9 19px 21px)}
+.m3-tier.t-cloth .t{background:repeating-linear-gradient(90deg,#9DB4D8 0 14px,#D9A08A 14px 28px,#8DB7A9 28px 42px,#E7D7A8 42px 56px)}
+.m3-box.k-door{cursor:default}
+.m3-tier.empty{opacity:.78}
+.m3-tier.sel{--c1:#FCE6D3;--c2:#F2C39F;--c3:#E5A77D}
+.m3-tier.t-cloth.sel .f{filter:sepia(.5) saturate(1.6) hue-rotate(-20deg)}
+.m3-tier.drop{--c1:#D6EEE7;--c2:#A9D9CB;--c3:#8CC6B6}
+.editing .m3-box{cursor:move}
+.editing .m3-box.usel .f{border-color:var(--accent);border-width:2px}
 .m3-box.dragging{opacity:.8}
-.editing .m3-box:not(.k-door),.editing .m3-box.k-door{cursor:move}
 .m3-bb{position:absolute;left:50%;top:50%;transform-origin:0 0;
-  transform:translateZ(calc(var(--h) + 10px)) rotateZ(calc(-1 * var(--br))) rotateZ(calc(-1 * var(--cr))) rotateX(calc(-1 * var(--tilt))) scale(var(--inv, 1)) translate(-50%,-100%);
+  transform:translateZ(calc(var(--th) + 10px)) rotateZ(calc(-1 * var(--br))) rotateZ(calc(-1 * var(--cr))) rotateX(calc(-1 * var(--tilt))) scale(var(--inv, 1)) translate(-50%,-100%);
   background:#fff;border:1.5px solid var(--primary);border-radius:9px;padding:3px 9px;font-size:12.5px;line-height:1.3;white-space:nowrap;text-align:center;
   box-shadow:0 3px 8px rgba(0,0,0,.12);color:var(--ink)}
 .m3-bb b{display:block;color:var(--primary)}
 .m3-bb small{display:block;font-size:11px;color:var(--ink-soft)}
 .m3-bb.fx{border-color:transparent;background:rgba(255,255,255,.75);box-shadow:none;font-size:11.5px;padding:1px 7px}
 .m3-bb.fx b{color:#7A5A3A;font-weight:600}
-.m3-box.sel .m3-bb{border-color:var(--accent);background:#FFF7F1}
-.m3-box.sel .m3-bb b{color:#B8571F}
-.m3-pulse .m3-bb,button.m3-pulse{animation:m3p .9s ease-out 2}
+.m3-bb.on{border-color:var(--accent);background:#FFF7F1}
+.m3-bb.on b{color:#B8571F}
+.m3-bb.multi{padding:4px 5px 5px;text-align:left}
+.m3-bb.multi>b{text-align:center;font-size:12px;margin-bottom:3px}
+.m3-row{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:2px 6px;border-radius:6px;cursor:pointer}
+.m3-row+.m3-row{border-top:1px dashed var(--line)}
+.m3-row span{font-weight:600}
+.m3-row small{display:inline;font-size:10.5px}
+.m3-row:hover{background:var(--primary-soft)}
+.m3-row.on{background:#FCE6D3}
+.m3-row.on span{color:#B8571F}
+.m3-row.drop,.m3-bb.drop{background:#D6EEE7}
+.m3-pulse{animation:m3p .9s ease-out 2}
 @keyframes m3p{0%{box-shadow:0 0 0 0 rgba(224,122,63,.75)}100%{box-shadow:0 0 0 16px rgba(224,122,63,0)}}
 .m3-side{border-left:1px solid var(--line);padding:12px 14px;max-height:470px;overflow:auto;font-size:.92rem}
 .m3-tip{color:var(--ink-soft);font-size:.88rem;line-height:1.6;padding:6px 0}
@@ -205,6 +223,7 @@ button.btn.on{background:var(--gold);border-color:#d8ac3c;color:#4a3a09;font-wei
   .m3-stage{height:320px}
   .m3-bb{font-size:11.5px;padding:2px 7px}
   .m3-bb small{font-size:10px}
+  .m3-row small{font-size:9.5px}
   .m3-side{border-left:0;border-top:1px solid var(--line);max-height:none}
   .m3-top{padding:8px}
   .m3-scenes button{padding:6px 10px;font-size:.85rem}
@@ -1289,11 +1308,12 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
 /* ============ 區域定義 ============ */
 const ZONES = [
   // 悅讀書房
-  {id:'yd-wall',  map:'yd', name:'牆面掛架（團體服）'},
-  {id:'yd-lt',    map:'yd', name:'左上 櫃區'},
-  {id:'yd-rt',    map:'yd', name:'右上 櫃區'},
-  {id:'yd-lb',    map:'yd', name:'左下 櫃區'},
-  {id:'yd-rb',    map:'yd', name:'右下 櫃區'},
+  // 兩個大櫃子，各分上下層；團體服放在兩個櫃子上面
+  {id:'yd-lt',    map:'yd', name:'左櫃上層'},
+  {id:'yd-lb',    map:'yd', name:'左櫃下層'},
+  {id:'yd-rt',    map:'yd', name:'右櫃上層'},
+  {id:'yd-rb',    map:'yd', name:'右櫃下層'},
+  {id:'yd-wall',  map:'yd', name:'櫃子上面（團體服）'},
   {id:'yd-shelf', map:'yd', name:'大門旁層架'},
   // Q棟
   {id:'q-all',    map:'q', name:'Q棟倉庫'},
@@ -2218,30 +2238,33 @@ function gotoZone(zid){
    - 「調整配置」：拖曳家具換位置、轉 90°，存到雲端（lib.map3d），工讀生也能調
    - 品項的位置一有變動（不管在哪裡改的），下次打開地圖會看到它從舊櫃子飛到新櫃子 */
 const M3U = 46;   // 1 格 = 46px
+// 每個家具是一個「單位」，可以有好幾層（tiers，由下往上疊）；每層可以對應一個存放區
 const M3_SCENES = {
-  yd: {name:'悅讀書房', w:12, d:9, items:[
-    {id:'yd-wall',  kind:'rack',  x:0.4, y:0.25, w:11.2, d:0.55, h:2.3},
-    {id:'yd-lt',    kind:'cab',   x:0.8, y:1.9,  w:3.6,  d:1.1,  h:1.7},
-    {id:'yd-rt',    kind:'cab',   x:7.6, y:1.9,  w:3.6,  d:1.1,  h:1.7},
-    {id:'yd-lb',    kind:'cab',   x:0.8, y:4.3,  w:3.6,  d:1.1,  h:1.7},
-    {id:'yd-rb',    kind:'cab',   x:7.6, y:4.3,  w:3.6,  d:1.1,  h:1.7},
-    {id:'f-desk',   kind:'desk',  x:3.4, y:6.2,  w:5.2,  d:1.3,  h:0.75, label:'桌子'},
-    {id:'yd-shelf', kind:'shelf', x:5.6, y:7.95, w:3.2,  d:0.8,  h:1.3},
-    {id:'f-door',   kind:'door',  x:9.3, y:8.8,  w:1.8,  d:0.18, h:2.2,  label:'大門'},
+  yd: {name:'悅讀書房', w:12, d:8, items:[
+    {id:'u-left',  kind:'cab', label:'左櫃', x:0.8, y:0.8, w:4.6, d:1.3, tiers:[
+      {z:'yd-lb', h:1.15, label:'下層'}, {z:'yd-lt', h:1.15, label:'上層'}, {z:'yd-wall', h:0.5, kind:'cloth', label:'團體服'}]},
+    {id:'u-right', kind:'cab', label:'右櫃', x:6.6, y:0.8, w:4.6, d:1.3, tiers:[
+      {z:'yd-rb', h:1.15, label:'下層'}, {z:'yd-rt', h:1.15, label:'上層'}, {z:'yd-wall', h:0.5, kind:'cloth', label:'團體服'}]},
+    {id:'f-desk',   kind:'desk',  label:'桌子', x:3.4, y:4.2, w:5.2, d:1.3, h:0.75},
+    {id:'yd-shelf', kind:'shelf', x:5.6, y:6.95, w:3.2, d:0.8, h:1.3},
+    {id:'f-door',   kind:'door',  label:'大門', x:9.3, y:7.8, w:1.8, d:0.18, h:2.2},
   ]},
   q: {name:'Q棟倉庫', w:10, d:7, items:[
-    {id:'q-all',    kind:'rack',  x:0.6, y:0.5,  w:8.8,  d:1.2,  h:2.3},
-    {id:'f-door',   kind:'door',  x:7.6, y:6.8,  w:1.8,  d:0.18, h:2.2,  label:'門口'},
+    {id:'q-all',  kind:'rack', x:0.6, y:0.5, w:8.8, d:1.2, h:2.3},
+    {id:'f-door', kind:'door', label:'門口', x:7.6, y:6.8, w:1.8, d:0.18, h:2.2},
   ]},
   rc: {name:'資源教室', w:10, d:7, items:[
-    {id:'rc-all',   kind:'cab',   x:0.8, y:0.6,  w:4.2,  d:1.1,  h:1.7},
-    {id:'f-desk',   kind:'desk',  x:3,   y:3.2,  w:4,    d:1.6,  h:0.75, label:'桌子'},
-    {id:'f-door',   kind:'door',  x:7.6, y:6.8,  w:1.8,  d:0.18, h:2.2,  label:'門口'},
+    {id:'rc-all', kind:'cab',  x:0.8, y:0.6, w:4.2, d:1.1, h:1.7},
+    {id:'f-desk', kind:'desk', label:'桌子', x:3, y:3.2, w:4, d:1.6, h:0.75},
+    {id:'f-door', kind:'door', label:'門口', x:7.6, y:6.8, w:1.8, d:0.18, h:2.2},
   ]},
 };
+// 沒寫 tiers 的家具＝一層；id 是存放區代號的就對應那個區
+const m3Tiers = f => f.tiers || [{z: ZMAP[f.id] ? f.id : null, h: f.h, kind: f.kind}];
+const m3H = f => m3Tiers(f).reduce((a,t)=>a + t.h, 0);
 const M3_ZSCENE = z => String(z).startsWith('q-') ? 'q' : String(z).startsWith('rc-') ? 'rc' : 'yd';
 const M3_SNAP = 'rc-m3-snap';
-const m3 = {scene:'yd', rot:-28, tilt:56, zoom:1, sel:null, edit:false, host:null, opts:{}, pick:null};
+const m3 = {scene:'yd', rot:-28, tilt:56, zoom:1, sel:null, selU:null, edit:false, host:null, opts:{}, pick:null};
 try{ const v = JSON.parse(localStorage.getItem('rc-m3-view')||'{}'); if(v.scene) m3.scene = v.scene; if(v.rot != null) m3.rot = v.rot; if(v.tilt) m3.tilt = v.tilt; if(v.zoom) m3.zoom = v.zoom; }catch(_){}
 const m3SaveView = () => { try{ localStorage.setItem('rc-m3-view', JSON.stringify({scene:m3.scene, rot:Math.round(m3.rot), tilt:Math.round(m3.tilt), zoom:m3.zoom})); }catch(_){} };
 
@@ -2257,30 +2280,41 @@ function m3Layout(scene){
 const m3CanMove = () => !kioskOn && typeof isAdmin === 'function' && isAdmin();   // 搬品項：只有管理者（數量存在品項資料裡）
 const m3CanLayout = () => !kioskOn || !!staff;                                      // 調整家具：管理者、工讀生
 
+function m3Faces(W, D, H, top = true){
+  return `${top ? '<i class="f t"></i>' : ''}<i class="f bk" style="height:${H}px"></i><i class="f fr" style="top:${D}px;height:${H}px"></i>
+    <i class="f l" style="width:${H}px"></i><i class="f r" style="left:${W}px;width:${H}px"></i>`;
+}
+function m3ZoneSum(z){ const list = m3In(z); return {n:list.length, q:list.reduce((a,it)=>a + m3Qty(it, z), 0)}; }
 function m3BoxHtml(f){
-  const zone = !f.id.startsWith('f-'), list = zone ? m3In(f.id) : [];
-  const tot = list.reduce((a,it)=>a + m3Qty(it, f.id), 0);
-  const W = f.w*M3U, D = f.d*M3U, H = f.h*M3U;
-  const label = zone ? m3Name(f.id) : f.label;
-  return `<div class="m3-box k-${f.kind}${zone?' zone':''}${m3.sel===f.id?' sel':''}${zone && !list.length?' empty':''}" data-m3id="${f.id}" ${zone?`data-m3z="${f.id}"`:''}
-    style="left:${f.x*M3U}px;top:${f.y*M3U}px;width:${W}px;height:${D}px;--h:${H}px;--br:${f.r}deg">
-    <i class="f t"></i><i class="f bk" style="height:${H}px"></i><i class="f fr" style="top:${D}px;height:${H}px"></i>
-    <i class="f l" style="width:${H}px"></i><i class="f r" style="left:${W}px;width:${H}px"></i>
-    <div class="m3-bb${zone?'':' fx'}" ${zone?`data-m3z="${f.id}"`:''}><b>${esc(label)}</b>${zone ? `<small>${list.length} 項・${tot.toLocaleString()} 件</small>` : ''}</div>
-  </div>`;
+  const W = f.w*M3U, D = f.d*M3U, tiers = m3Tiers(f), zoned = tiers.filter(t=>t.z);
+  let base = 0;
+  const tierHtml = tiers.map((t, ti)=>{ const H = t.h*M3U, b = base; base += H;
+    const z = t.z, emp = z && !m3In(z).length;
+    return `<div class="m3-tier t-${t.kind || f.kind}${z?' zone':''}${z && m3.sel===z?' sel':''}${emp?' empty':''}" ${z?`data-m3z="${z}"`:''} style="--b:${b}px;--h:${H}px">${m3Faces(W, D, H, ti === tiers.length - 1)}</div>`;
+  }).join('');
+  let bb;
+  if(zoned.length > 1){   // 有好幾層：一個標籤、每層一列（由上往下）
+    bb = `<div class="m3-bb multi"><b>${esc(f.label || '')}</b>${zoned.slice().reverse().map(t=>{ const s = m3ZoneSum(t.z);
+      return `<div class="m3-row${m3.sel===t.z?' on':''}" data-m3z="${t.z}"><span>${esc(t.label || m3Name(t.z))}</span><small>${s.n} 項・${s.q.toLocaleString()} 件</small></div>`; }).join('')}</div>`;
+  } else if(zoned.length === 1){
+    const s = m3ZoneSum(zoned[0].z);
+    bb = `<div class="m3-bb${m3.sel===zoned[0].z?' on':''}" data-m3z="${zoned[0].z}"><b>${esc(m3Name(zoned[0].z))}</b><small>${s.n} 項・${s.q.toLocaleString()} 件</small></div>`;
+  } else bb = `<div class="m3-bb fx"><b>${esc(f.label || '')}</b></div>`;
+  return `<div class="m3-box k-${f.kind}${m3.selU===f.id?' usel':''}" data-m3id="${f.id}"
+    style="left:${f.x*M3U}px;top:${f.y*M3U}px;width:${W}px;height:${D}px;--br:${f.r}deg;--th:${base}px">${tierHtml}${bb}</div>`;
 }
 function m3SideHtml(){
   const z = m3.sel;
-  if(!z) return `<div class="m3-tip">點一個櫃子，看裡面放了什麼${m3CanMove() ? '；可以把品項拖到別的櫃子' : ''}。</div>`;
-  if(z.startsWith('f-')){
-    const f = m3Layout(m3.scene).find(x=>x.id === z);
-    return `<div class="m3-sh"><b>${esc(f ? f.label : '')}</b></div>${m3.edit ? m3LayoutTools(z) : ''}`;
+  const u = m3.selU && m3Layout(m3.scene).find(x=>x.id === m3.selU);
+  if(!z){
+    if(u) return `<div class="m3-sh"><b>${esc(u.label || m3Name(u.id))}</b></div>${m3.edit ? m3LayoutTools(u.id) : ''}`;
+    return `<div class="m3-tip">點一個櫃子（或標籤上的「上層／下層」），看裡面放了什麼${m3CanMove() ? '；可以把品項拖到別的櫃子' : ''}。</div>`;
   }
   const list = m3In(z).sort((a,b)=>m3Qty(b,z) - m3Qty(a,z));
   const tot = list.reduce((a,it)=>a + m3Qty(it, z), 0);
   const zones = ZONES.filter(x=>x.id !== z);
   return `<div class="m3-sh"><b>${esc(m3Name(z))}</b><span>${esc(M3_SCENES[M3_ZSCENE(z)].name)}・${list.length} 項・${tot.toLocaleString()} 件</span></div>
-    ${m3.edit ? m3LayoutTools(z) : ''}
+    ${m3.edit && u ? m3LayoutTools(u.id) : ''}
     ${list.length ? `<ul class="m3-list">${list.map(it=>`<li data-m3item="${it.id}">
       ${m3CanMove() ? '<span class="m3-grip" title="拖到別的櫃子">⠿</span>' : ''}
       <span class="m3-in" data-m3open="${it.id}">${esc(it.name)}</span><b>${m3Qty(it, z)}</b>
@@ -2289,14 +2323,16 @@ function m3SideHtml(){
     </li>`).join('')}</ul>` : '<div class="m3-tip">這裡目前沒有東西。</div>'}`;
 }
 function m3LayoutTools(id){
-  return `<div class="m3-lt"><button class="btn" data-m3rot="${id}">↻ 轉 90°</button><span>拖曳方塊可以換位置</span></div>`;
+  const f = m3Layout(m3.scene).find(x=>x.id === id);
+  return `<div class="m3-lt"><button class="btn" data-m3rot="${id}">↻ 轉 90°</button><span>${esc(f && f.tiers ? (f.label||'') + '整個' : '')}拖曳可以換位置</span></div>`;
 }
 function m3Render(host, opts){
   if(host) m3.host = host; if(opts) m3.opts = opts;
   host = m3.host; if(!host || !host.isConnected) return;
   if(!M3_SCENES[m3.scene]) m3.scene = 'yd';
   const S = M3_SCENES[m3.scene], lay = m3Layout(m3.scene);
-  if(m3.sel && !lay.some(f=>f.id === m3.sel)) m3.sel = null;
+  if(m3.sel && !lay.some(f=>m3Tiers(f).some(t=>t.z === m3.sel))) m3.sel = null;
+  if(m3.selU && !lay.some(f=>f.id === m3.selU)) m3.selU = null;
   const prev = host.querySelector('.m3-stage');
   const keepScroll = prev ? prev.scrollTop : 0;
   host.innerHTML = `<div class="m3${m3.edit?' editing':''}">
@@ -2327,7 +2363,7 @@ function m3Render(host, opts){
 function m3Fit(){
   const st = m3.host && m3.host.querySelector('.m3-stage'); if(!st || !st.clientWidth) return;
   const S = M3_SCENES[m3.scene], diag = Math.hypot(S.w, S.d) * M3U;
-  const fit = Math.min(1, (st.clientWidth - 24) / diag, (st.clientHeight - 30) / (diag * .56 + 1.5*M3U));
+  const fit = Math.min(1, (st.clientWidth - 24) / diag, (st.clientHeight - 30) / (diag * .56 + 1.8*M3U));
   const w = st.querySelector('.m3-world');
   w.style.setProperty('--fit', fit.toFixed(3));
   w.style.setProperty('--inv', Math.min(1.7, 1 / (fit * m3.zoom)).toFixed(3));   // 縮小時標籤字不要跟著變太小
@@ -2356,7 +2392,7 @@ function m3Diff(){
 }
 function m3Anchor(z){
   const h = m3.host; if(!h || !z) return null;
-  if(M3_ZSCENE(z) === m3.scene){ const bb = h.querySelector(`.m3-bb[data-m3z="${z}"]`); if(bb) return bb.getBoundingClientRect(); }
+  if(M3_ZSCENE(z) === m3.scene){ const bb = h.querySelector(`.m3-row[data-m3z="${z}"], .m3-bb[data-m3z="${z}"]`); if(bb) return bb.getBoundingClientRect(); }
   const tab = h.querySelector(`[data-m3scene="${M3_ZSCENE(z)}"]`); return tab ? tab.getBoundingClientRect() : null;
 }
 function m3Fly(it, from, to, startRect){
@@ -2371,7 +2407,7 @@ function m3Fly(it, from, to, startRect){
   kf[2].opacity = .2;
   const an = chip.animate(kf, {duration:900, easing:'cubic-bezier(.4,.1,.3,1)'});
   an.onfinish = ()=>{ chip.remove();
-    const tb = M3_ZSCENE(to) === m3.scene ? m3.host.querySelector(`.m3-box[data-m3id="${to}"]`) : m3.host.querySelector(`[data-m3scene="${M3_ZSCENE(to)}"]`);
+    const tb = M3_ZSCENE(to) === m3.scene ? m3.host.querySelector(`.m3-row[data-m3z="${to}"], .m3-bb[data-m3z="${to}"]`) : m3.host.querySelector(`[data-m3scene="${M3_ZSCENE(to)}"]`);
     if(tb){ tb.classList.remove('m3-pulse'); void tb.offsetWidth; tb.classList.add('m3-pulse'); } };
 }
 function m3MoveItem(id, to, startRect){
@@ -2400,7 +2436,7 @@ function m3Bind(host){
   const stage = host.querySelector('.m3-stage'), world = host.querySelector('.m3-world');
   host.onclick = e=>{
     const t = e.target;
-    const sc = t.closest('[data-m3scene]'); if(sc){ m3.scene = sc.dataset.m3scene; m3.sel = null; m3SaveView(); m3Render(); return; }
+    const sc = t.closest('[data-m3scene]'); if(sc){ m3.scene = sc.dataset.m3scene; m3.sel = null; m3.selU = null; m3SaveView(); m3Render(); return; }
     const cam = t.closest('[data-m3cam]');
     if(cam){ const c = cam.dataset.m3cam;
       if(c === 'l') m3.rot -= 45; if(c === 'r') m3.rot += 45;
@@ -2422,7 +2458,7 @@ function m3Bind(host){
   stage.onpointerdown = e=>{
     if(e.button !== 0) return;
     const box = e.target.closest('.m3-box');
-    drag = {x:e.clientX, y:e.clientY, moved:false, box, rot:m3.rot, tilt:m3.tilt};
+    drag = {x:e.clientX, y:e.clientY, moved:false, box, target:e.target, rot:m3.rot, tilt:m3.tilt};
     if(box && m3.edit){ const f = m3Layout(m3.scene).find(x=>x.id === box.dataset.m3id); drag.f = f; drag.fx = f.x; drag.fy = f.y; }
     stage.setPointerCapture(e.pointerId);
   };
@@ -2449,8 +2485,15 @@ function m3Bind(host){
   };
   stage.onpointerup = e=>{
     if(!drag) return; const d = drag; drag = null;
-    if(!d.moved){ if(d.box){ m3.sel = d.box.dataset.m3id; m3Render(); } else if(m3.sel){ m3.sel = null; m3Render(); } return; }
-    if(d.f && d.nx != null){ m3SetPos(d.f.id, {x:d.nx, y:d.ny}); m3.sel = d.f.id; m3SaveLayout(); m3Render(); return; }
+    if(!d.moved){
+      if(d.box){ const zEl = d.target && d.target.closest('[data-m3z]');
+        const f = m3Layout(m3.scene).find(x=>x.id === d.box.dataset.m3id), zs = f ? m3Tiers(f).filter(t=>t.z) : [];
+        m3.selU = d.box.dataset.m3id;
+        m3.sel = zEl ? zEl.dataset.m3z : zs.length === 1 ? zs[0].z : (zs.length ? zs[zs.length > 1 ? zs.length - 2 : 0].z : null);
+        m3Render(); }
+      else if(m3.sel || m3.selU){ m3.sel = null; m3.selU = null; m3Render(); }
+      return; }
+    if(d.f && d.nx != null){ m3SetPos(d.f.id, {x:d.nx, y:d.ny}); m3.selU = d.f.id; m3SaveLayout(); m3Render(); return; }
     m3SaveView();
   };
   stage.onpointercancel = ()=>{ drag = null; };
@@ -2462,13 +2505,13 @@ function m3Bind(host){
     const li = g.closest('li'), it = byId(+li.dataset.m3item); if(!it) return;
     const ghost = document.createElement('div'); ghost.className = 'm3-fly m3-ghost'; ghost.textContent = it.name; document.body.appendChild(ghost);
     const place = ev=>{ ghost.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%,-50%)`;
-      host.querySelectorAll('.m3-box.drop').forEach(b=>b.classList.remove('drop'));
+      host.querySelectorAll('.drop').forEach(b=>b.classList.remove('drop'));
       const el = document.elementFromPoint(ev.clientX, ev.clientY), z = el && el.closest('[data-m3z]');
-      if(z && z.dataset.m3z !== m3.sel){ const b = host.querySelector(`.m3-box[data-m3id="${z.dataset.m3z}"]`); if(b) b.classList.add('drop'); } };
+      if(z && z.dataset.m3z !== m3.sel) host.querySelectorAll(`[data-m3z="${z.dataset.m3z}"]`).forEach(b=>b.classList.add('drop')); };
     place(e);
     const mv = ev=>place(ev);
     const up = ev=>{ window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
-      host.querySelectorAll('.m3-box.drop').forEach(b=>b.classList.remove('drop'));
+      host.querySelectorAll('.drop').forEach(b=>b.classList.remove('drop'));
       const r = ghost.getBoundingClientRect(); ghost.remove();
       const el = document.elementFromPoint(ev.clientX, ev.clientY), z = el && el.closest('[data-m3z]');
       if(z && z.dataset.m3z !== m3.sel) m3MoveItem(it.id, z.dataset.m3z, r);
@@ -2479,7 +2522,7 @@ function m3Bind(host){
   };
 }
 function m3Goto(zid){
-  m3.scene = M3_ZSCENE(zid); m3.sel = zid; m3SaveView(); m3Render();
+  m3.scene = M3_ZSCENE(zid); m3.sel = zid; m3.selU = (m3Layout(m3.scene).find(f=>m3Tiers(f).some(t=>t.z === zid))||{}).id || null; m3SaveView(); m3Render();
 }
 
 /* ============ Modal ============ */
