@@ -199,6 +199,7 @@ button.btn.on{background:var(--gold);border-color:#d8ac3c;color:#4a3a09;font-wei
 .m3-row.drop,.m3-bb.drop{background:#D6EEE7}
 .m3-pulse{animation:m3p .9s ease-out 2}
 @keyframes m3p{0%{box-shadow:0 0 0 0 rgba(224,122,63,.75)}100%{box-shadow:0 0 0 16px rgba(224,122,63,0)}}
+.logact-mv{color:var(--primary);font-weight:700}
 .m3-side{border-left:1px solid var(--line);padding:12px 14px;max-height:470px;overflow:auto;font-size:.92rem}
 .m3-tip{color:var(--ink-soft);font-size:.88rem;line-height:1.6;padding:6px 0}
 .m3-sh{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
@@ -2187,7 +2188,7 @@ function simpleZones(map){
   }).join('');
 }
 function renderMaps(){
-  m3Render(document.getElementById('m3Host'));
+  m3Render(document.getElementById('m3Host'), {});
   const rc = document.getElementById('rcFloor'); if(rc) rc.innerHTML = simpleZones('rc');
   document.querySelectorAll('[data-mapview]').forEach(b=>b.classList.toggle('on', b.dataset.mapview === mapView));
   if(mapView === 'simple'){
@@ -2268,7 +2269,8 @@ const m3 = {scene:'yd', rot:-28, tilt:56, zoom:1, sel:null, selU:null, edit:fals
 try{ const v = JSON.parse(localStorage.getItem('rc-m3-view')||'{}'); if(v.scene) m3.scene = v.scene; if(v.rot != null) m3.rot = v.rot; if(v.tilt) m3.tilt = v.tilt; if(v.zoom) m3.zoom = v.zoom; }catch(_){}
 const m3SaveView = () => { try{ localStorage.setItem('rc-m3-view', JSON.stringify({scene:m3.scene, rot:Math.round(m3.rot), tilt:Math.round(m3.tilt), zoom:m3.zoom})); }catch(_){} };
 
-const m3All = () => (kioskOn ? kList() : items).filter(it=>!it.pending && !it.archived);
+const m3All = () => (kioskOn ? kList() : items).filter(it=>!it.pending && !it.archived && (!m3.opts.pub || audOf(it) === 'out'));
+const m3Item = id => (kioskOn ? kList() : items).find(x=>String(x.id) === String(id));
 const m3Qty = (it, z) => { const f = M3_ZSCENE(z) === 'q' ? 'wh' : 'room';
   return it.sizes ? it.sizes.reduce((a,x)=>a + (+x[f]||0), 0) : (+it[f]||0); };
 const m3In = z => m3All().filter(it=>qMergeLoc(it.loc||[]).includes(z));
@@ -2277,8 +2279,9 @@ function m3Layout(scene){
   const ov = (lib && lib.map3d && lib.map3d[scene]) || {};
   return M3_SCENES[scene].items.map(f=>{ const o = ov[f.id] || {}; return Object.assign({}, f, {x:o.x ?? f.x, y:o.y ?? f.y, r:o.r || 0}); });
 }
-const m3CanMove = () => !kioskOn && typeof isAdmin === 'function' && isAdmin();   // 搬品項：只有管理者（數量存在品項資料裡）
-const m3CanLayout = () => !kioskOn || !!staff;                                      // 調整家具：管理者、工讀生
+// 瀏覽頁（opts.ro）只能看；工讀生、管理者可以搬品項、調整家具
+const m3CanMove = () => !m3.opts.ro && (kioskOn ? !!staff && !kLocal() : typeof isAdmin === 'function' && isAdmin());
+const m3CanLayout = () => !m3.opts.ro && (!kioskOn || !!staff);
 
 function m3Faces(W, D, H, top = true){
   return `${top ? '<i class="f t"></i>' : ''}<i class="f bk" style="height:${H}px"></i><i class="f fr" style="top:${D}px;height:${H}px"></i>
@@ -2327,7 +2330,7 @@ function m3LayoutTools(id){
   return `<div class="m3-lt"><button class="btn" data-m3rot="${id}">↻ 轉 90°</button><span>${esc(f && f.tiers ? (f.label||'') + '整個' : '')}拖曳可以換位置</span></div>`;
 }
 function m3Render(host, opts){
-  if(host) m3.host = host; if(opts) m3.opts = opts;
+  if(host){ m3.host = host; m3.opts = opts || {}; if(m3.opts.ro) m3.edit = false; }
   host = m3.host; if(!host || !host.isConnected) return;
   if(!M3_SCENES[m3.scene]) m3.scene = 'yd';
   const S = M3_SCENES[m3.scene], lay = m3Layout(m3.scene);
@@ -2411,13 +2414,26 @@ function m3Fly(it, from, to, startRect){
     if(tb){ tb.classList.remove('m3-pulse'); void tb.offsetWidth; tb.classList.add('m3-pulse'); } };
 }
 function m3MoveItem(id, to, startRect){
-  const it = byId(id), from = m3.sel; if(!it || !to || to === from) return;
+  const it = m3Item(id), from = m3.sel; if(!it || !to || to === from) return;
   const was = qMergeLoc(it.loc||[]);
   const loc = was.filter(x=>x !== from); if(!loc.includes(to)) loc.push(to);
-  // 先記下舊位置，讓 m3Diff 不要重複飛；這裡自己飛
-  try{ const snap = JSON.parse(localStorage.getItem(M3_SNAP)||'{}'); snap[it.id] = loc.slice().sort().join(','); localStorage.setItem(M3_SNAP, JSON.stringify(snap)); }catch(_){}
+  const setSnap = l => { try{ const snap = JSON.parse(localStorage.getItem(M3_SNAP)||'{}'); snap[it.id] = l.slice().sort().join(','); localStorage.setItem(M3_SNAP, JSON.stringify(snap)); }catch(_){} };
+  const why = `${m3Name(from)} → ${m3Name(to)}`;
+  setSnap(loc);   // 自己飛，不要讓 m3Diff 再飛一次
   it.loc = loc;
-  scheduleSave(); dirty.table = true; dirty.stats = true; dirty.maps = true; flush();
+  if(kioskOn){   // 工讀生：先在畫面上搬，再存到雲端；失敗就搬回來
+    m3Render(); m3Fly(it, from, to, startRect);
+    kApi('move', {id:it.id, loc, by: staff ? staff.name : '', purpose:why}).then(j=>{
+      if(j.state && Array.isArray(j.state.items)){ kItems = j.state.items; try{ localStorage.setItem('rc-kiosk-cache', JSON.stringify(kItems)); }catch(_){} }
+      toast(`「${it.name}」搬到 ${m3Name(to)}，已存到雲端`);
+    }).catch(err=>{
+      it.loc = was; setSnap(was); m3Render(); toast('⚠ ' + needUpdate(err).message);
+    });
+    return;
+  }
+  log.unshift({ts:new Date().toISOString(), itemId:it.id, name:it.name, size:null, from:'', qty:0, dir:0, kind:'move', loc:loc.slice(), prevLoc:was,
+    person:'', purpose:why, by:'管理者', src:'admin', remain:null});
+  scheduleSave(); dirty.table = true; dirty.stats = true; dirty.maps = true; dirty.log = true; flush();
   m3Render();
   m3Fly(it, from, to, startRect);
   toast(`「${it.name}」搬到 ${m3Name(to)}`);
@@ -2449,7 +2465,7 @@ function m3Bind(host){
     const ro = t.closest('[data-m3rot]');
     if(ro){ const f = m3Layout(m3.scene).find(x=>x.id === ro.dataset.m3rot); if(!f) return; m3SetPos(f.id, {r:((f.r||0) + 90) % 360}); m3SaveLayout(); m3Render(); return; }
     const op = t.closest('[data-m3open]');
-    if(op){ const it = (kioskOn ? kList() : items).find(x=>String(x.id) === op.dataset.m3open); if(it && typeof openBrowseItem === 'function') openBrowseItem(it); return; }
+    if(op){ const it = m3Item(op.dataset.m3open); if(it && typeof openBrowseItem === 'function') openBrowseItem(it); return; }
   };
   host.onchange = e=>{ const s = e.target.closest('[data-m3mv]'); if(!s || !s.value) return;
     const li = s.closest('li'); m3MoveItem(+s.dataset.m3mv, s.value, li && li.getBoundingClientRect()); };
@@ -2502,7 +2518,7 @@ function m3Bind(host){
   side.onpointerdown = e=>{
     const g = e.target.closest('.m3-grip'); if(!g || !m3CanMove()) return;
     e.preventDefault();
-    const li = g.closest('li'), it = byId(+li.dataset.m3item); if(!it) return;
+    const li = g.closest('li'), it = m3Item(li.dataset.m3item); if(!it) return;
     const ghost = document.createElement('div'); ghost.className = 'm3-fly m3-ghost'; ghost.textContent = it.name; document.body.appendChild(ghost);
     const place = ev=>{ ghost.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%,-50%)`;
       host.querySelectorAll('.drop').forEach(b=>b.classList.remove('drop'));
@@ -2728,6 +2744,7 @@ function doTake(direction){
 function undoLog(idx){
   const e = log[idx]; if(!e) return;
   if(e.kind === 'paper'){ log.splice(idx,1); afterStockChange(); toast('已刪除這筆紙本紀錄（庫存不變）'); return; }
+  if(e.kind === 'move'){ const m = byId(e.itemId); if(m && Array.isArray(e.prevLoc)) m.loc = e.prevLoc.slice(); log.splice(idx,1); dirty.maps = true; afterStockChange(); toast('已把位置搬回去'); return; }
   const it = byId(e.itemId);
   if(!it){ toast('找不到原品項，無法復原'); return; }
   const obj = (e.size!=null && it.sizes) ? it.sizes[e.size] : it;
@@ -2762,9 +2779,9 @@ function renderLog(){
     const e = log[i];
     return `<tr>
       <td style="white-space:nowrap">${fmtTs(e.ts)}</td>
-      <td>${esc(e.name)}<div class="itemnote">${e.from==='room'?'悅讀書房':'Q棟倉庫'}</div></td>
-      <td class="${e.dir<0?'logact-out':'logact-in'}">${e.kind==='count'?'盤點'+(e.dir<0?'−':'＋'):e.kind==='add'?'新增品項':e.kind==='paper'?'領用（紙本）':(e.dir<0?'領用':'入庫')}</td>
-      <td class="num">${e.qty}</td>
+      <td>${esc(e.name)}<div class="itemnote">${e.kind==='move'?'':e.from==='room'?'悅讀書房':'Q棟倉庫'}</div></td>
+      <td class="${e.kind==='move'?'logact-mv':e.dir<0?'logact-out':'logact-in'}">${e.kind==='move'?'搬位置':e.kind==='count'?'盤點'+(e.dir<0?'−':'＋'):e.kind==='add'?'新增品項':e.kind==='paper'?'領用（紙本）':(e.dir<0?'領用':'入庫')}</td>
+      <td class="num">${e.kind==='move'?'—':e.qty}</td>
       <td class="num"><b>${e.remain ?? '—'}</b></td>
       <td>${esc(e.person||'—')}${e.by?`<div class="itemnote">${e.src==='staff'?'工讀生 ':''}${esc(e.by)} 登記</div>`:''}</td>
       <td>${esc(e.purpose||'—')}</td>
@@ -2788,7 +2805,7 @@ $t('t-logcsv').onclick = ()=>{
   const rows=[['時間','品名','地點','動作','數量','剩餘(該地點)','領用人','用途','登記人']];
   for(const e of log){
     rows.push([new Date(e.ts).toLocaleString('zh-TW'), e.name,
-      e.from==='room'?'悅讀書房':'Q棟倉庫', e.kind==='count'?'盤點調整':e.kind==='add'?'新增品項':(e.dir<0?'領用':'入庫'),
+      e.kind==='move'?'':e.from==='room'?'悅讀書房':'Q棟倉庫', e.kind==='move'?'搬位置':e.kind==='count'?'盤點調整':e.kind==='add'?'新增品項':(e.dir<0?'領用':'入庫'),
       e.qty, e.remain, e.person||'', e.purpose||'', e.by||'']);
   }
   download(`領用紀錄_${today()}.csv`, toCsv(rows), 'text/csv');
@@ -4202,7 +4219,7 @@ async function kRefresh(quiet){
       kItems = j.state.items || []; kLoadedAt = new Date();
       try{ localStorage.setItem('rc-browse-cache', JSON.stringify(kItems)); }catch(_){}
       kAdoptLib(j.state.lib);
-      if(kSect === 'promo') renderKiosk(); else if(kSect === 'ext' && !document.querySelector('.ext-it')) renderKiosk();
+      if(kSect === 'promo' || kSect === 'map') renderKiosk(); else if(kSect === 'ext' && !document.querySelector('.ext-it')) renderKiosk();
     }catch(err){
       const host = kioskEl.querySelector('.bw-host');
       if(host && !kItems) host.innerHTML = `<div class="k-empty">${/代碼錯誤/.test(err.message) ? '瀏覽頁需要管理者更新雲端程式後才能使用。<br>工讀生請按左上「工讀生」登入。' : '⚠ 無法載入庫存：' + esc(err.message)}</div>`;
@@ -4395,7 +4412,7 @@ function renderKSect(body, name, staffMode){
   }
   kMountPanel(body.querySelector('.k-panelhost'), name, ro);
 }
-const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['asset','財產盤點'],['ext','外單位索取'],['lib','圖書位置']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
+const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['asset','財產盤點'],['ext','外單位索取'],['map','位置圖'],['lib','圖書位置']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
 
 /* ================= 外單位索取（外校參訪等）：前台填申請 → 管理者發放、記錄拿取時間與物品 ================= */
 let extList = [];
@@ -4532,6 +4549,13 @@ function renderKiosk(){
   if(kView === 'browse'){
     kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');
     if(kSect === 'ext'){ kUnmountPanels(); kioskEl.querySelector('.k-sub').textContent = '外單位索取申請'; body.dataset.sect = 'ext'; renderExtForm(body); return; }
+    if(kSect === 'map'){
+      kioskEl.querySelector('.k-sub').textContent = '位置圖';
+      if(body.dataset.sect !== 'map' || !body.querySelector('.m3host')){ kUnmountPanels(); body.dataset.sect = 'map'; body.innerHTML = kSectBarHtml() + '<div class="m3host"></div>'; }
+      if(!kLocal() && !kItems) body.querySelector('.m3host').innerHTML = '<div class="k-empty">載入中…</div>';
+      else m3Render(body.querySelector('.m3host'), {ro:true, pub:!staff});
+      return;
+    }
     if(kSect !== 'promo'){ kioskEl.querySelector('.k-sub').textContent = K_PANELS[kSect]; renderKSect(body, kSect, false); return; }
     kioskEl.querySelector('.k-sub').textContent = '宣導品・文具・團體服　瀏覽庫存';
     if(!body.querySelector('.bw-host')){ kUnmountPanels(); body.innerHTML = kSectBarHtml() + `<div class="bw-host"></div>`; body.dataset.sect = ''; }
@@ -4546,7 +4570,7 @@ function renderKiosk(){
       kUnmountPanels(); body.dataset.sect = 'map3d';
       body.innerHTML = `<div class="k-sectwrap"><div class="k-bar"><button class="k-back" data-kback>← 換地點</button><div class="k-here"><b>3D 位置圖</b></div></div><div class="m3host"></div></div>`;
     }
-    m3Render(body.querySelector('.m3host')); return;
+    m3Render(body.querySelector('.m3host'), {}); return;
   }
   if(kFrom === 'lib' || kFrom === 'asset'){
     kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');

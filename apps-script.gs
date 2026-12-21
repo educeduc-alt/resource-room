@@ -61,6 +61,8 @@ function handle_(p){
         return out_(extSet_(s, p));
       case 'libsave':  // 工讀生／管理者在前台編輯圖書位置、財產盤點
         return out_(libSave_(s, p));
+      case 'move':     // 工讀生／管理者在位置圖把品項搬到別的櫃子
+        return out_(move_(s, p, role));
     }
     return out_({ok:false, err:'未知的操作'});
   }catch(err){
@@ -199,6 +201,22 @@ function count_(s, p, role){
   return {ok:true, ver:s.ver, n:entries.length, state: view_(s, role)};
 }
 
+/* ---------- 搬位置：改品項的存放區（工讀生與管理者都可），記一筆 kind:'move' 讓管理者儲存時不會蓋掉 ---------- */
+function move_(s, p, role){
+  if(!s.items) return {ok:false, err:'雲端還沒有庫存資料'};
+  const it = s.items.filter(function(x){ return x.id == p.id; })[0];
+  if(!it) return {ok:false, err:'找不到品項（可能已被管理者刪除）'};
+  const loc = (Array.isArray(p.loc) ? p.loc : []).map(String).filter(function(z){ return /^[a-z]+-[a-z0-9]+$/.test(z); }).slice(0, 12);
+  const prev = Array.isArray(it.loc) ? it.loc.slice() : [];
+  it.loc = loc;
+  s.ver++;
+  const e = {ts:new Date().toISOString(), itemId:it.id, name:it.name, size:null, from:'', qty:0, dir:0, kind:'move', loc:loc, prevLoc:prev,
+             person:'', purpose:String(p.purpose || '').slice(0,120), by:String(p.by || '').slice(0,30), src:role, remain:null, ver:s.ver};
+  s.log = [e].concat(s.log);
+  write_(s);
+  return {ok:true, ver:s.ver, state: view_(s, role)};
+}
+
 /* ---------- 新增品項（工讀生與管理者都可） ---------- */
 function addItem_(s, p, role){
   if(!s.items) return {ok:false, err:'雲端還沒有庫存資料'};
@@ -245,6 +263,7 @@ function save_(s, p){
   });
   missed.slice().reverse().forEach(function(e){
     const it = st.items.filter(function(x){ return x.id == e.itemId; })[0]; if(!it) return;
+    if(e.kind === 'move'){ if(Array.isArray(e.loc)) it.loc = e.loc.slice(); return; }   // 工讀生搬過位置
     const obj = (e.size != null && it.sizes) ? it.sizes[e.size] : it; if(!obj) return;
     obj[e.from] = Math.max(0, (Number(obj[e.from]) || 0) + e.dir * e.qty);
   });
