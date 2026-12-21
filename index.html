@@ -199,6 +199,7 @@ button.btn.on{background:var(--gold);border-color:#d8ac3c;color:#4a3a09;font-wei
 .m3-row.drop,.m3-bb.drop{background:#D6EEE7}
 .m3-pulse{animation:m3p .9s ease-out 2}
 @keyframes m3p{0%{box-shadow:0 0 0 0 rgba(224,122,63,.75)}100%{box-shadow:0 0 0 16px rgba(224,122,63,0)}}
+.lib-hidden .lib-entry{display:none!important}
 .logact-mv{color:var(--primary);font-weight:700}
 .m3-side{border-left:1px solid var(--line);padding:12px 14px;max-height:470px;overflow:auto;font-size:.92rem}
 .m3-tip{color:var(--ink-soft);font-size:.88rem;line-height:1.6;padding:6px 0}
@@ -1052,7 +1053,7 @@ body.kiosk-mode{padding-bottom:0;background:#F7F9F8}
   <div class="sub">資＝資源教室、悅＝悅讀書房、倉＝Q棟地下室倉庫</div>
   <nav class="tabs">
     <button data-tab="inv" data-group="promo" class="active">宣導品</button>
-    <button data-tab="lib">圖書</button>
+    <button data-tab="lib" class="lib-entry">圖書</button>
     <button data-tab="asset">財產盤點</button>
   </nav>
 </header>
@@ -2874,7 +2875,11 @@ document.getElementById('editToggle').onclick=function(){
   this.textContent = editMode?'✓ 完成':'✎ 編輯'; document.getElementById('editHint').hidden = !editMode;
   renderTable(); dirty.table=false;
 };
+// 圖書相關先隱藏（資料都保留）；要恢復把這裡改成 false
+const LIB_HIDDEN = true;
+if(LIB_HIDDEN) document.documentElement.classList.add('lib-hidden');
 function switchTab(t){
+  if(LIB_HIDDEN && t === 'lib') t = 'inv';
   currentTab = t;
   const promo = ['inv','maps','take','ext','hist'].includes(t);
   if(t === 'ext') renderExtAdmin();
@@ -4333,7 +4338,7 @@ function kLandingHtml(){
       return `<button class="k-loc ${L.k}" data-kfrom="${L.k}"><span class="k-ln">${L.name}</span>${(()=>{ try{ return sessionStorage.getItem('rc-last-loc') === L.k ? '<span class="k-lastloc">上次去過</span>' : ''; }catch(_){ return ''; } })()}
         <span class="k-ls">${L.sub}・${(!kLocal() && !kItems) ? '載入中…' : n + ' 項有庫存'}</span><span class="k-lgo">進入 →</span></button>`; }).join('')}
       <button class="k-loc asset" data-kfrom="asset"><span class="k-ln">🏷 財產盤點</span><span class="k-ls">財產編號、物品編號、放置位置與照片</span><span class="k-lgo">進入 →</span></button>
-      <button class="k-loc lib" data-kfrom="lib"><span class="k-ln">📚 圖書位置</span><span class="k-ls">查書在哪一櫃、哪一層；可編輯放置位置</span><span class="k-lgo">進入 →</span></button>
+      <button class="k-loc lib lib-entry" data-kfrom="lib"><span class="k-ln">📚 圖書位置</span><span class="k-ls">查書在哪一櫃、哪一層；可編輯放置位置</span><span class="k-lgo">進入 →</span></button>
     </div>
     <div class="k-prints"><button class="k-tbtn" data-kfrom="map3d">🧊 3D 位置圖</button><button class="k-tbtn" data-shelflbl>🏷 列印櫃子貼紙</button><button class="k-tbtn" data-statform>📄 庫存統計表</button></div></div>`;
 }
@@ -4354,6 +4359,7 @@ const kBodyHtml = () => `
 /* ================= 前台／工讀生：圖書位置、財產盤點（借用管理頁的畫面） =================
    前台：只能看。工讀生：可切換「瀏覽／編輯」。資料從雲端拿，工讀生修改用 libsave 存回雲端 */
 let kSect = 'promo', kEdit = false, kLibRev = null;
+const kLibOff = () => { if(typeof LIB_HIDDEN !== 'undefined' && LIB_HIDDEN){ if(kSect === 'lib') kSect = 'promo'; if(kFrom === 'lib') kFrom = null; } };
 const K_PANELS = {lib:'圖書位置', asset:'財產盤點'};
 const libRO = () => document.body.classList.contains('lib-ro');
 function kUnmountPanels(){
@@ -4412,7 +4418,7 @@ function renderKSect(body, name, staffMode){
   }
   kMountPanel(body.querySelector('.k-panelhost'), name, ro);
 }
-const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['asset','財產盤點'],['ext','外單位索取'],['map','位置圖'],['lib','圖書位置']].map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
+const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['asset','財產盤點'],['ext','外單位索取'],['map','位置圖'],['lib','圖書位置']].filter(x=>!(LIB_HIDDEN && x[0] === 'lib')).map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
 
 /* ================= 外單位索取（外校參訪等）：前台填申請 → 管理者發放、記錄拿取時間與物品 ================= */
 let extList = [];
@@ -4545,6 +4551,7 @@ document.addEventListener('click', e=>{
 });
 
 function renderKiosk(){
+  kLibOff();
   const body = kioskEl.querySelector('.k-body');
   if(kView === 'browse'){
     kioskEl.querySelector('.k-cart').hidden = true; kioskEl.classList.remove('restock','counting');
