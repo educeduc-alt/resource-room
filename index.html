@@ -708,6 +708,9 @@ body.lib-ro #libAddBatch, body.lib-ro #libReset, body.lib-ro #libCsv, body.lib-r
 body.lib-ro .bgrip, body.lib-ro [data-pgrip], body.lib-ro .rowedit, body.lib-ro .rowdel, body.lib-ro #libResults [data-bk], body.lib-ro #libDetail .booklist input[type=checkbox],
 body.lib-ro .seg .grip, body.lib-ro [data-segdel], body.lib-ro .lib-edithint,
 body.lib-ro #asAdd, body.lib-ro #asImport, body.lib-ro #asCsv{display:none!important}
+body.lib-ro.as-canedit #asAdd{display:inline-flex!important}
+.as-editbtn{flex:0 0 auto;margin-left:4px;border:1px solid var(--primary);background:#fff;color:var(--primary);border-radius:999px;padding:7px 14px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.as-editbtn:hover{background:var(--primary);color:#fff}
 body.lib-ro .as-ph:not(.has){font-size:0} body.lib-ro .as-ph:not(.has)::after{content:'無照片';font-size:.72rem}
 body.lib-kiosk #libReset, body.lib-kiosk #catImport, body.lib-kiosk #catRestore, body.lib-kiosk #asImport{display:none!important}
 body.lib-ro .shelfbar{cursor:default}
@@ -805,7 +808,7 @@ body.lib-ro .as-row{cursor:default} body.lib-ro .as-row:hover{border-color:var(-
 .as-edit .as-bigph{width:100%;max-height:260px;border-radius:12px;border:2px dashed #C9D3CF;display:flex;align-items:center;justify-content:center;min-height:140px;color:var(--ink-soft);margin-bottom:10px;overflow:hidden;cursor:pointer;background:#F7F9F8}
 .as-edit .as-bigph img{max-width:100%;max-height:260px;display:block}
 .as-edit .as-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-@media (max-width:640px){ .as-row{flex-wrap:wrap;row-gap:4px} .as-ph{flex-basis:60px;height:60px} .as-main{flex-basis:calc(100% - 72px)} .as-loc{flex-basis:100%;max-width:none;text-align:left;padding-left:72px} .as-code{font-size:1rem;padding:3px 8px} .as-edit .as-grid{grid-template-columns:1fr} }
+@media (max-width:640px){ .as-row{flex-wrap:wrap;row-gap:4px} .as-ph{flex-basis:60px;height:60px} .as-main{flex-basis:calc(100% - 72px)} .as-loc{flex:1 1 0;max-width:none;text-align:left;padding-left:72px} .as-editbtn{align-self:center;padding:6px 12px} .as-code{font-size:1rem;padding:3px 8px} .as-edit .as-grid{grid-template-columns:1fr} }
 
 .pooltools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pooltools input[type=search]{flex:1 1 260px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:.9rem}
@@ -3847,8 +3850,9 @@ function asMigrate(){
 }
 const asTags = () => { const c = {}; asList().forEach(a=>{ if(!a.scrap && a.loc) c[a.loc] = (c[a.loc]||0)+1; }); return Object.entries(c).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0],'zh-Hant')); };
 const asPill = a => a.loc ? `<span class="as-pill${a.loc==='待確認'?' chk':''}" data-asloc="${esc(a.loc)}">📍 ${esc(a.loc)}</span>` : '<span class="as-pill none">位置未填</span>';
+const asCanEdit = () => document.body.classList.contains('as-canedit');
 function asSave(msg){
-  if(libRO()){ renderAssets(); return; }
+  if(libRO() && !asCanEdit()){ renderAssets(); return; }
   store.set(LIB_KEY, JSON.stringify(lib)).then(()=>{ if(msg) toast(msg); libCloudChange(); }).catch(()=>toast('⚠ 儲存失敗'));
   renderAssets();
 }
@@ -3893,7 +3897,7 @@ function renderAssets(){
     return `<div class="as-row${a.scrap?' scrap':''}" data-as="${esc(a.id)}">
       <div class="as-ph${src?' has':''}" data-asph="${esc(a.id)}">${src ? `<img src="${esc(src)}" loading="lazy" alt="">` : '＋<br>加照片'}</div>
       <div class="as-main"><div class="as-name">${esc(a.name)}</div><div class="as-codes">${codes}</div>${meta ? `<div class="as-meta" title="${esc(meta)}">${esc(meta)}</div>` : ''}</div>
-      <div class="as-loc">${asPill(a)}${a.locNote ? `<div class="as-locd">${esc(a.locNote)}</div>` : ''}</div></div>`;
+      <div class="as-loc">${asPill(a)}${a.locNote ? `<div class="as-locd">${esc(a.locNote)}</div>` : ''}</div>${asCanEdit() ? `<button class="as-editbtn" data-asedit="${esc(a.id)}">✎ 編輯</button>` : ''}</div>`;
   }).join('') + (rows.length > asLimit ? `<div class="as-more"><button class="btn" data-asmore>再顯示 ${Math.min(120, rows.length-asLimit)} 筆（共 ${rows.length} 筆）</button></div>` : '');
 }
 function asPickPhoto(a, done){
@@ -3966,6 +3970,8 @@ document.getElementById('panel-asset').addEventListener('click', e=>{
   const k = t.closest('[data-askind]'); if(k){ asKind = k.dataset.askind; asLimit = 120; renderAssets(); return; }
   const l = t.closest('[data-asloc]'); if(l){ asLoc = asLoc === l.dataset.asloc ? '' : l.dataset.asloc; asLimit = 120; renderAssets(); window.scrollTo({top: document.getElementById('panel-asset').offsetTop - 60, behavior:'smooth'}); return; }
   if(t.closest('[data-asmore]')){ asLimit += 120; renderAssets(); return; }
+  const ed = t.closest('[data-asedit]');
+  if(ed){ const a = asList().find(x=>x.id === ed.dataset.asedit); if(a) asEdit(a); return; }
   if(libRO()){
     const r0 = t.closest('[data-as]'); if(!r0) return; const a = asList().find(x=>x.id === r0.dataset.as); if(!a) return;
     if(a.imgId || a.img) openViewer([{src: asPhotoSrc(a,2000), thumb: asPhotoSrc(a,600), dl: a.imgId ? driveDl(a.imgId) : a.img}], 0, {cap: `${a.name}｜${a.loc || '位置未填'}`});
@@ -4367,7 +4373,7 @@ function kPanel(n){ if(!kPanel.m) kPanel.m = {lib: document.getElementById('pane
 function kUnmountPanels(){
   const main = document.querySelector('main');
   ['lib','asset'].forEach(n=>{ const p = kPanel(n); if(p && p.parentElement !== main){ p.classList.remove('show'); main.appendChild(p); } });
-  document.body.classList.remove('lib-ro', 'lib-kiosk');
+  document.body.classList.remove('lib-ro', 'lib-kiosk', 'as-canedit');
 }
 function kMountPanel(host, name, ro){
   const p = kPanel(name); if(!p) return;
@@ -4398,26 +4404,30 @@ async function kSaveLib(){
   }finally{ kLibSaving = false; }
 }
 const libCloudChange = () => {
-  if(libRO()) return;
+  if(libRO() && !asCanEdit()) return;
   if(kioskOn && staff && !kLocal()) kSaveLib(); else markCloudChange();
 };
 function kSectHtml(name, staffMode){
   return `<div class="k-sectwrap">
     ${staffMode ? `<div class="k-bar"><button class="k-back" data-kback>← 換地點</button><div class="k-here"><b>${K_PANELS[name]}</b></div>
-      <button class="k-editbtn${kEdit?' on':''}" data-kedit="${kEdit?'0':'1'}">${kEdit ? '✓ 完成編輯' : '✎ 編輯'}</button></div>
-      ${kEdit ? '<div class="k-editnote">編輯中：修改會自動存到雲端，管理者那邊也會看到。</div>' : ''}` : ''}
+      ${name === 'asset' ? '' : `<button class="k-editbtn${kEdit?' on':''}" data-kedit="${kEdit?'0':'1'}">${kEdit ? '✓ 完成編輯' : '✎ 編輯'}</button>`}</div>
+      ${kEdit && name !== 'asset' ? '<div class="k-editnote">編輯中：修改會自動存到雲端，管理者那邊也會看到。</div>' : ''}` : ''}
     <div class="k-panelhost"></div></div>`;
 }
 function renderKSect(body, name, staffMode){
-  const ro = !(staffMode && kEdit);
-  if(!body.querySelector('.k-panelhost') || body.dataset.sect !== name + (staffMode ? '-s' + (kEdit?1:0) : '')){
+  // 財產盤點：工讀生不用切換編輯模式，每一筆右邊有「✎ 編輯」
+  const rowEdit = staffMode && name === 'asset';
+  const ro = rowEdit || !(staffMode && kEdit);
+  const key = name + (staffMode ? '-s' + (rowEdit ? 'r' : kEdit?1:0) : '');
+  if(!body.querySelector('.k-panelhost') || body.dataset.sect !== key){
     kUnmountPanels();
     body.innerHTML = (staffMode ? '' : kSectBarHtml()) + kSectHtml(name, staffMode);
-    body.dataset.sect = name + (staffMode ? '-s' + (kEdit?1:0) : '');
+    body.dataset.sect = key;
   }
   if(!lib || (name === 'asset' && !Array.isArray(lib.assets) && kLibRev === null)){
     body.querySelector('.k-panelhost').innerHTML = '<div class="k-empty">載入中…</div>';
   }
+  document.body.classList.toggle('as-canedit', !!rowEdit);
   kMountPanel(body.querySelector('.k-panelhost'), name, ro);
 }
 const kSectBarHtml = () => `<div class="k-sectbar">${[['promo','宣導品'],['asset','財產盤點'],['ext','外單位索取'],['map','位置圖'],['lib','圖書位置']].filter(x=>!(LIB_HIDDEN && x[0] === 'lib')).map(([k,t])=>`<button data-ksect="${k}" class="${kSect===k?'on':''}">${t}</button>`).join('')}</div>`;
