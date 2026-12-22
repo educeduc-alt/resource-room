@@ -455,7 +455,7 @@ function itemType(r){
 function clsGender(r){const rows=(DB.clsRows||{})[r.sem];if(!rows)return null;const k=normFill(r.活動名稱);let best=null;
   for(const x of rows){let sc=diceFill(k,normFill(x.name));if(r.start&&x.start){const dd=Math.abs((new Date(r.start)-new Date(x.start))/864e5);sc+=dd===0?.25:dd>7?-.2:0}if(!best||sc>best.sc)best={sc,x}}
   if(!best||best.sc<.55)return null;const x=best.x;if(x.L===''&&x.M==='')return null;
-  if(r.start&&x.start&&r.start!==x.start&&/[、,，~]|-\s*\d/.test(x.date))return null; // 多日期合併成一列時，只帶入第一場return {m:x.L===''?0:num(x.L),f:x.M===''?0:num(x.M),row:x.row}}
+  if(r.start&&x.start&&r.start!==x.start&&/[、,，~]|-\s*\d/.test(x.date))return null;return {m:x.L===''?0:num(x.L),f:x.M===''?0:num(x.M),row:x.row}}
 function genderOf(r){const o=OV[r.id]||{};if(o.m!=null||o.f!=null)return {m:o.m??'',f:o.f??'',src:'手動'};
   if(r.hasGender)return {m:r.教師男+r.學生男+r.其他男,f:r.教師女+r.學生女+r.其他女,src:'活動總表'};
   const g=clsGender(r);if(g)return {m:g.m,f:g.f,src:'資教總表'};return {m:'',f:'',src:''}}
