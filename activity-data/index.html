@@ -67,6 +67,7 @@ tr.off td{opacity:.4}
 .src{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:.82rem;background:#fff}
 .src b{display:block;font-size:.95rem}
 .tab{display:none}.tab.active{display:block}
+.srcstrip{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:#f7faf9;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:.92rem}.hint.ok{background:#e9f6ec;border-left-color:#5aa56e}
 body.simple aside{display:none}body.simple .shell{grid-template-columns:1fr}body.simple header.top{display:none}body.simple main{max-width:1060px;margin:0 auto;width:100%;padding-top:26px}
 #flowbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 #flowbar .back{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;cursor:pointer;font-weight:700;color:var(--brand)}#flowbar .ftitle{font-size:1.35rem}.fpick{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.sem.sm{padding:6px 12px;font-size:.95rem}
@@ -451,6 +452,13 @@ function itemType(r){
   if(/手作/.test(r.活動名稱))return '手作';
   return '活動';
 }
+function clsGender(r){const rows=(DB.clsRows||{})[r.sem];if(!rows)return null;const k=normFill(r.活動名稱);let best=null;
+  for(const x of rows){let sc=diceFill(k,normFill(x.name));if(r.start&&x.start){const dd=Math.abs((new Date(r.start)-new Date(x.start))/864e5);sc+=dd===0?.25:dd>7?-.2:0}if(!best||sc>best.sc)best={sc,x}}
+  if(!best||best.sc<.55)return null;const x=best.x;if(x.L===''&&x.M==='')return null;
+  if(r.start&&x.start&&r.start!==x.start&&/[、,，~]|-\s*\d/.test(x.date))return null; // 多日期合併成一列時，只帶入第一場return {m:x.L===''?0:num(x.L),f:x.M===''?0:num(x.M),row:x.row}}
+function genderOf(r){const o=OV[r.id]||{};if(o.m!=null||o.f!=null)return {m:o.m??'',f:o.f??'',src:'手動'};
+  if(r.hasGender)return {m:r.教師男+r.學生男+r.其他男,f:r.教師女+r.學生女+r.其他女,src:'活動總表'};
+  const g=clsGender(r);if(g)return {m:g.m,f:g.f,src:'資教總表'};return {m:'',f:'',src:''}}
 const inSchool=r=>{const o=OV[r.id]||{};if(o.m!=null||o.f!=null)return [num(o.m),num(o.f)];return [r.教師男+r.學生男+r.其他男,r.教師女+r.學生女+r.其他女]};
 
 /* ---------- 共用：表格 / Word ---------- */
@@ -518,14 +526,15 @@ function t74Rows(){return bySem(effective(),$('#sem').value).filter(r=>!isISP(r)
 function renderT74(){
   const rows=t74Rows();
   if(!rows.length){$('#t74Table').innerHTML=semDone()||'<div class="empty">這個學期沒有可填報的活動</div>';$('#t74Warn').innerHTML='';return}
-  const miss=rows.filter(r=>!(OV[r.id]?.t74off)&&!r.hasGender&&OV[r.id]?.m==null&&OV[r.id]?.f==null);
-  $('#t74Warn').innerHTML=miss.length?`<div class="hint">有 ${miss.length} 筆來自「活動辦理列表」，沒有男女人數，請在下表直接填（會記住）。總表填好後重新匯入就會自動帶入。</div>`:'';
-  $('#t74Table').innerHTML=`<table><thead><tr><th>填報</th><th>活動主題</th><th>活動類別</th><th>日期(起)</th><th class="n">本校男</th><th class="n">本校女</th><th class="n">總人次</th><th>來源</th></tr></thead><tbody>${rows.map(r=>{const o=OV[r.id]||{},[m,f]=inSchool(r),d=r.start.replace(/-/g,'/');
+  const miss=rows.filter(r=>!(OV[r.id]?.t74off)&&!genderOf(r).src);
+  const sem=$('#sem').value,cr=(DB.clsRows||{})[sem],crN=cr?cr.filter(x=>x.L!==''||x.M!=='').length:0;
+  $('#t74Warn').innerHTML=`<div class="srcstrip"><b>男女人數從哪裡來：</b><span>① 活動總表（雲端）${rows.some(r=>r.hasGender)?'✓':'— 這學期還沒有'}</span><span>② 資教活動總表（你電腦裡）${cr?`✓ 已開啟，有 ${crN} 筆男女`:'<button class="btn secondary" data-t74-open>開啟資教活動總表</button>'}</span><span>③ 直接在下表填</span></div>`+(miss.length?`<div class="hint">還有 ${miss.length} 筆沒有男女人數。${cr?'可以到「補填資教活動總表」填 L、M 欄（男、女）後存回，這裡會自動帶入；或直接在下表填。':'先開啟資教活動總表，有填的會自動帶入；沒填的直接在下表填。'}</div>`:'<div class="hint ok">✓ 每一筆都有男女人數，可以下載了。</div>');
+  $('#t74Table').innerHTML=`<table><thead><tr><th>填報</th><th>活動主題</th><th>活動類別</th><th>日期(起)</th><th class="n">本校男</th><th class="n">本校女</th><th class="n">總人次</th><th>男女來源</th></tr></thead><tbody>${rows.map(r=>{const o=OV[r.id]||{},g=genderOf(r),d=r.start.replace(/-/g,'/');
     return `<tr class="${o.t74off?'off':''}"><td><input type="checkbox" data-ov="t74off" data-id="${esc(r.id)}" ${o.t74off?'':'checked'}></td><td>${esc(r.活動名稱)}</td><td><select data-ov="cat" data-id="${esc(r.id)}">${CATS.map(c=>`<option ${c===(o.cat||autoCat(r))?'selected':''}>${c}</option>`).join('')}</select></td><td>${d}</td>
-    <td class="n"><input type="number" min="0" data-ov="m" data-id="${esc(r.id)}" value="${r.hasGender&&o.m==null?m:(o.m??'')}"></td><td class="n"><input type="number" min="0" data-ov="f" data-id="${esc(r.id)}" value="${r.hasGender&&o.f==null?f:(o.f??'')}"></td><td class="n">${r.參與總計}</td><td><span class="pill ${r.src==='列表'?'warn':''}">${r.src}</span></td></tr>`}).join('')}</tbody></table>`;
+    <td class="n"><input type="number" min="0" class="${g.src?'':'missing'}" data-ov="m" data-id="${esc(r.id)}" value="${g.m}"></td><td class="n"><input type="number" min="0" class="${g.src?'':'missing'}" data-ov="f" data-id="${esc(r.id)}" value="${g.f}"></td><td class="n">${r.參與總計}</td><td>${g.src?`<span class="pill ${g.src==='手動'?'':'done'}">${g.src}</span>`:'<span class="pill warn">缺</span>'}</td></tr>`}).join('')}</tbody></table>`;
 }
-function t74Data(){return t74Rows().filter(r=>!(OV[r.id]?.t74off)).map(r=>{const o=OV[r.id]||{},[m,f]=inSchool(r);const a=r.start?r.start.split('-').map(Number):null;
-  const serial=a?Math.round((Date.UTC(a[0],a[1]-1,a[2])-Date.UTC(1899,11,30))/864e5):'';return [$('#unit').value||'資源教室',r.活動名稱,o.cat||autoCat(r),serial,(r.hasGender||o.m!=null)?m:'',(r.hasGender||o.f!=null)?f:'']})}
+function t74Data(){return t74Rows().filter(r=>!(OV[r.id]?.t74off)).map(r=>{const o=OV[r.id]||{},g=genderOf(r);const a=r.start?r.start.split('-').map(Number):null;
+  const serial=a?Math.round((Date.UTC(a[0],a[1]-1,a[2])-Date.UTC(1899,11,30))/864e5):'';return [$('#unit').value||'資源教室',r.活動名稱,o.cat||autoCat(r),serial,g.m===''?'':num(g.m),g.f===''?'':num(g.f)]})}
 const T74_HEAD=['單位','活動主題','活動類別','活動日期(起)(請填YYYY/MM/DD，如：2019/4/9)','本校參與人數(男)\n不含校外人士','本校參與人數(女)\n不含校外人士'];
 function writeT74(wb,ws){
   const data=t74Data(),keepEx=$('#keepEx').checked;
@@ -748,7 +757,7 @@ function parseCls(m,sheet){
   const out=[];m.slice(1).forEach(r=>{const name=clean(r[iN]),ind=clean(r[iI]).split(' ')[0];if(!name||name==='活動名稱'||!INDS.includes(ind))return;
     out.push({key:normName(name),ind,cat:clean(r[iC]),target:String(r[iT]||'').replace(/\s+/g,''),fund:fundTagOf(name)})});
   const iD=h.indexOf('活動日期'),iH=h.indexOf('人數');const sem=`${sheet.slice(0,3)}.${sheet.slice(3)}`;
-  DB.clsRows=DB.clsRows||{};DB.clsRows[sem]=[];m.slice(1).forEach((r,ri)=>{const name=clean(r[iN]);if(!name||name==='活動名稱')return;const d=firstDate(r[iD]);DB.clsRows[sem].push({row:ri+2,name,date:rocText(r[iD]),start:ymdStr(d),H:String(r[iH]??'').trim()})});
+  DB.clsRows=DB.clsRows||{};DB.clsRows[sem]=[];m.slice(1).forEach((r,ri)=>{const name=clean(r[iN]);if(!name||name==='活動名稱')return;const d=firstDate(r[iD]);DB.clsRows[sem].push({row:ri+2,name,date:rocText(r[iD]),start:ymdStr(d),H:String(r[iH]??'').trim(),L:h[11]==='總人數'?String(r[11]??'').trim():'',M:h[11]==='總人數'?String(r[12]??'').trim():''})});
   return out;
 }
 function clsRows(){return bySem(effective(),$('#sem').value)}
@@ -926,28 +935,29 @@ const normFill=s=>String(s||'').replace(/[（(][^)）]*[)）]/g,'').replace(/[\s
 function diceFill(a,b){const g=s=>{const o=new Set();for(let i=0;i<s.length-1;i++)o.add(s.slice(i,i+2));return o.size?o:new Set([s])};const A=g(a),B=g(b);let n=0;A.forEach(x=>B.has(x)&&n++);return 2*n/(A.size+B.size)}
 const WD='日一二三四五六';
 function rocWd(ymd){const [y,m,d]=ymd.split('-').map(Number);const dt=new Date(y,m-1,d);return `${y-1911}/${pad(m)}/${pad(d)}(${WD[dt.getDay()]})`}
-async function fillOpen(useInput){
+async function fillOpen(useInput,stay){
   try{
     let file,handle=null;
     if(!useInput&&window.showOpenFilePicker){[handle]=await window.showOpenFilePicker({types:[{description:'Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]});file=await handle.getFile()}
-    else{return $('#fillFile').click()}
-    await fillLoad(file,handle);
+    else{FILL_STAY=!!stay;return $('#fillFile').click()}
+    await fillLoad(file,handle,stay);
   }catch(e){if(e.name!=='AbortError')toast('開啟失敗：'+e.message)}
 }
-async function fillLoad(file,handle){
+let FILL_STAY=false;
+async function fillLoad(file,handle,stay){stay=stay||FILL_STAY;FILL_STAY=false;
   const buf=await file.arrayBuffer(),wb=XLSX.read(buf,{cellDates:false});
   const sheets=wb.SheetNames.filter(n=>/^\d{4}$/.test(n));
   if(!sheets.length)throw Error('這不是資教活動總表（找不到 1151 這類工作表）');
   const keepSheet=FILL&&FILL.name===file.name?FILL.sheet:null,keepSort=FILL?FILL.sort:undefined;FILL=null;
   await importFiles([file],true); // 同步更新分類與待填檢查
   FILL={name:file.name,buf,handle,wb,sheets,sheet:keepSheet&&sheets.includes(keepSheet)?keepSheet:sheets.slice().sort().pop(),sort:keepSort};
-  fillBuild();setTab('fill');toast(`已開啟 ${file.name}`);
+  fillBuild();if(stay)refresh();else setTab('fill');toast(`已開啟 ${file.name}`);
 }
 function fillBuild(){
   const ws=FILL.wb.Sheets[FILL.sheet],m=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
   const sem=`${FILL.sheet.slice(0,3)}.${FILL.sheet.slice(3)}`;
   const rows=[];m.forEach((r,i)=>{const name=clean(r[3]);if(!name||name==='活動名稱'||i<1)return;const d=firstDate(r[5]);
-    rows.push({row:i+1,name,dateText:String(r[5]??'').trim(),start:ymdStr(d),H:r[7],I:r[8],J:r[9],K:r[10],auto:{}})});
+    rows.push({row:i+1,name,dateText:String(r[5]??'').trim(),start:ymdStr(d),H:r[7],I:r[8],J:r[9],K:r[10],L:r[11],M:r[12],auto:{}})});
   // 列表資料（資源教室、同學期），同名多筆合併
   const staff=rcStaff(),agg=new Map();
   DB.rows.filter(r=>r.src==='列表'&&r.sem===sem&&isRC(r,staff)).forEach(r=>{const k=normFill(r.活動名稱);const a=agg.get(k)||{k,r,start:r.start,n:0,hasN:false,sats:[]};
@@ -986,7 +996,7 @@ function renderFill(){
     <div class="stats" style="margin-top:12px"><div class="stat"><b>${rs.length}</b><span>現有活動</span></div><div class="stat"><b>${autoN}</b><span>從列表自動帶入的格子</span></div><div class="stat"><b>${addN}</b><span>要新增的活動</span></div><div class="stat"><b>${blank}</b><span>已辦完但人數還空白</span></div></div></div>
   ${FILL.newRows.length?`<div class="card"><h2>列表有、總表沒有的活動</h2><div class="scroll"><table><thead><tr><th>加入</th><th>日期</th><th>活動名稱</th><th>活動項目</th><th class="n">人數</th><th class="n">滿意度%</th></tr></thead><tbody>${FILL.newRows.map((x,i)=>`<tr class="${x.add?'':'off'}"><td><input type="checkbox" data-newadd="${i}" ${x.add?'checked':''}></td><td>${esc(x.F)}</td><td><input type="text" data-newk="D" data-new="${i}" value="${esc(x.D)}" style="width:100%;min-width:260px"></td><td><select data-newk="B" data-new="${i}">${INDS.map(k=>`<option ${k===x.B?'selected':''}>${k}</option>`).join('')}</select></td><td class="n"><input type="number" data-newk="n" data-new="${i}" value="${x.n}"></td><td class="n"><input type="number" step="any" data-newk="sat" data-new="${i}" value="${x.sat??''}"></td></tr>`).join('')}</tbody></table></div></div>`:''}
   <div class="card"><h2>${FILL.sheet} 工作表</h2><div class="row"><span class="pill autofill">黃底＝從列表帶入</span><span class="pill missing">紅框＝已辦完但人數空白</span></div>
-  <div class="scroll" style="max-height:620px"><table><thead><tr><th>列</th><th>日期</th><th>活動名稱</th><th class="n">人數</th><th class="n">經費</th><th class="n">時數</th><th class="n">滿意度%</th></tr></thead><tbody>${rs.map(s=>`<tr><td>${s.row}</td><td>${esc(s.dateText)}</td><td>${esc(s.name)}${s.match&&normFill(s.match)!==normFill(s.name)?`<br><span class="muted" style="font-size:.78rem">列表：${esc(s.match)}</span>`:''}</td><td class="n">${inp(s,'H')}</td><td class="n">${inp(s,'I')}</td><td class="n">${inp(s,'J')}</td><td class="n">${inp(s,'K',true)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  <div class="scroll" style="max-height:620px"><table><thead><tr><th>列</th><th>日期</th><th>活動名稱</th><th class="n">人數</th><th class="n">本校男</th><th class="n">本校女</th><th class="n">經費</th><th class="n">時數</th><th class="n">滿意度%</th></tr></thead><tbody>${rs.map(s=>`<tr><td>${s.row}</td><td>${esc(s.dateText)}</td><td>${esc(s.name)}${s.match&&normFill(s.match)!==normFill(s.name)?`<br><span class="muted" style="font-size:.78rem">列表：${esc(s.match)}</span>`:''}</td><td class="n">${inp(s,'H')}</td><td class="n">${inp(s,'L')}</td><td class="n">${inp(s,'M')}</td><td class="n">${inp(s,'I')}</td><td class="n">${inp(s,'J')}</td><td class="n">${inp(s,'K',true)}</td></tr>`).join('')}</tbody></table></div></div>`;
   $('#fillSheet').onchange=e=>{FILL.sheet=e.target.value;fillBuild()};$('#fillSort').onchange=e=>FILL.sort=e.target.checked;
   if($('#fillSave'))$('#fillSave').onclick=()=>fillSave(true);$('#fillDl').onclick=()=>fillSave(false);$('#fillClose').onclick=()=>{FILL=null;renderFill()};
 }
@@ -1004,7 +1014,7 @@ async function fillSave(toHandle){
     const out=await xlsxPatch();
     if(toHandle&&FILL.handle){const w=await FILL.handle.createWritable();await w.write(out);await w.close();toast('已存回原檔')}
     else{download(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),FILL.name);toast('已下載，請用它覆蓋原檔')}
-    const f=new File([out],FILL.name);await fillLoad(f,FILL.handle);
+    const f=new File([out],FILL.name);await fillLoad(f,FILL.handle,true);
   }catch(e){toast(/lock|modif|NoModification|InvalidState/i.test(e.name+e.message)?'檔案正在 Excel 開著，請先關閉再存':'存檔失敗：'+e.message);console.error(e)}
 }
 async function xlsxPatch(){
@@ -1029,7 +1039,7 @@ async function xlsxPatch(){
     else{c.setAttribute('t','inlineStr');const is=doc.createElementNS(NS,'is'),t=doc.createElementNS(NS,'t');t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');t.textContent=String(val);is.appendChild(t);c.appendChild(is)}
   }
   // 1) 現有列：自動帶入＋手動修改
-  for(const s of FILL.rows){for(const k of ['H','I','J','K']){
+  for(const s of FILL.rows){for(const k of ['H','I','J','K','L','M']){
     const changed=FILL.edits[s.row]?.[k]!==undefined||s.auto[k]!==undefined;if(!changed)continue;
     const v=fv(s,k);if(String(v??'')===String(s[k]??''))continue;setCell(s.row,k,v===''?'':Number(v))}}
   // 2) 新增列：複製最後一列的格式
@@ -1145,6 +1155,7 @@ document.addEventListener('click',e=>{const t=e.target;
   const py=t.closest('[data-pick-year]');if(py){$('#year').value=py.dataset.pickYear;store.set('rcYear',py.dataset.pickYear);refresh();return}
   const ls=t.closest('[data-life-scope]');if(ls){store.set('rcLifeScope',ls.dataset.lifeScope);renderLifeFlow();return}
 });
+document.addEventListener('click',e=>{if(e.target.closest('[data-t74-open]'))fillOpen(false,true)});
 document.addEventListener('change',e=>{if(e.target.matches('[data-pick-more]')&&e.target.value)pickSem(e.target.value)});
 
 /* ---------- 選單／分頁 ---------- */
