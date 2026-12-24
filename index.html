@@ -786,6 +786,12 @@ body.lib-ro .as-row{cursor:default} body.lib-ro .as-row:hover{border-color:var(-
 .as-pill.chk{background:#FDECEC;color:#B23B3B;border-color:#F2C4C4}
 .as-locd{font-size:.76rem;color:var(--ink-soft);margin-top:3px}
 .as-tags{display:flex;flex-wrap:wrap;gap:6px;max-height:168px;overflow:auto;padding:2px;margin-bottom:8px}
+.as-sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:0}
+.as-sugg .as-pill{font-weight:400;font-size:.84rem;padding:4px 11px;background:#F1F6F4}
+.as-moreinfo{margin:4px 0 12px;border-top:1px solid var(--line);padding-top:8px}
+.as-moreinfo summary{cursor:pointer;color:var(--ink-soft);font-size:.9rem;padding:4px 0;list-style-position:inside}
+.as-moreinfo[open] summary{margin-bottom:8px}
+.as-scrap{display:flex;gap:8px;align-items:center;margin:2px 0 4px;font-size:.9rem}
 .as-tags .as-pill{font-weight:400;font-size:.84rem;padding:4px 11px}
 .as-tags .as-pill.on{background:var(--primary);color:#fff;font-weight:700}
 .as-list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
@@ -805,6 +811,7 @@ body.lib-ro .as-row{cursor:default} body.lib-ro .as-row:hover{border-color:var(-
 .as-meta{font-size:.76rem;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .as-loc{flex:0 0 auto;max-width:36%;text-align:right}
 .as-more{text-align:center;margin:8px 0}
+.as-edit .as-bigph:not(:has(img)){min-height:72px!important}
 .as-edit .as-bigph{width:100%;max-height:260px;border-radius:12px;border:2px dashed #C9D3CF;display:flex;align-items:center;justify-content:center;min-height:140px;color:var(--ink-soft);margin-bottom:10px;overflow:hidden;cursor:pointer;background:#F7F9F8}
 .as-edit .as-bigph img{max-width:100%;max-height:260px;display:block}
 .as-edit .as-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
@@ -3930,21 +3937,29 @@ function asEdit(a){
   const draw = ()=>{
     const src = asPhotoSrc(a, 1200);
     openSheet(`<div class="as-edit"><h2>${isNew ? '新增一筆' : esc(a.name)}</h2>
-      <div class="as-bigph" id="asBig">${src ? `<img src="${esc(src)}" alt="">` : '＋ 點這裡加照片（拍放置的位置或物品本身）'}</div>
+      <div class="as-bigph" id="asBig">${src ? `<img src="${esc(src)}" alt="">` : '＋ 加照片'}</div>
       ${src ? `<div class="actions" style="margin:-4px 0 10px;justify-content:flex-start"><button class="btn" id="asRePh">換照片</button><button class="btn" id="asViewPh">看大圖</button><button class="btn warn" id="asDelPh">移除照片</button></div>` : ''}
       ${f('name','名稱')}
-      <div class="field"><label>放置位置（點一個標籤，或在下面輸入新位置）</label>
-        <div class="as-tags" id="asTagPick">${asTags().map(([t])=>`<span class="as-pill${a.loc===t?' on':''}" data-pick="${esc(t)}">${esc(t)}</span>`).join('')}</div>
-        <input data-af="loc" id="asLocIn" value="${esc(a.loc||'')}" placeholder="位置標籤，例如：大鐵櫃"></div>
-      ${f('locNote','位置細節','例如：上層左邊、門後第二格')}
-      <div class="as-grid">${f('no','財產編號（10 碼）')}${f('code','物品編號（L106…）')}${a.kind==='p' ? f('brand','廠牌') + f('model','型號') : f('date','建檔日期')}</div>
-      ${f('note','備註')}
-      <label style="display:flex;gap:8px;align-items:center;margin:6px 0 12px;font-size:.9rem"><input type="checkbox" data-af="scrap" ${a.scrap?'checked':''}> 已報廢（平常不顯示）</label>
+      <div class="field"><label>放置位置</label>
+        <input data-af="loc" id="asLocIn" value="${esc(a.loc||'')}" placeholder="輸入或選擇位置" autocomplete="off">
+        <div class="as-sugg" id="asTagPick"></div></div>
+      ${f('locNote','位置細節','例如：上層左邊')}
+      <details class="as-moreinfo"${isNew ? ' open' : ''}><summary>其他資料（編號、備註）</summary>
+        <div class="as-grid">${f('no','財產編號')}${f('code','物品編號')}${a.kind==='p' ? f('brand','廠牌') + f('model','型號') : f('date','建檔日期')}</div>
+        ${f('note','備註')}
+        <label class="as-scrap"><input type="checkbox" data-af="scrap" ${a.scrap?'checked':''}> 已報廢</label>
+      </details>
       <div class="actions">${isNew ? '' : '<button class="btn warn" id="asDel" style="margin-right:auto">刪除這筆</button>'}<button class="btn" id="asCancel">取消</button><button class="btn primary" id="asOk">儲存</button></div></div>`);
     const collect = ()=>{ sheet.querySelectorAll('[data-af]').forEach(i=>{ const k = i.dataset.af; if(i.type === 'checkbox'){ if(i.checked) a[k] = true; else delete a[k]; } else a[k] = i.value.trim(); }); };
+    // 位置：只列出跟輸入的字相符的幾個（沒輸入時列最常用的），不再一次攤開全部標籤
+    const allTags = asTags().map(([t])=>t);
+    const sugg = ()=>{ const v = sheet.querySelector('#asLocIn').value.trim();
+      const list = (v ? allTags.filter(t=>t !== v && t.toLowerCase().includes(v.toLowerCase())) : allTags.filter(t=>t !== a.loc)).slice(0, 6);
+      sheet.querySelector('#asTagPick').innerHTML = list.map(t=>`<span class="as-pill" data-pick="${esc(t)}">${esc(t)}</span>`).join(''); };
+    sugg();
     sheet.querySelector('#asTagPick').onclick = e=>{ const p = e.target.closest('[data-pick]'); if(!p) return;
-      sheet.querySelector('#asLocIn').value = p.dataset.pick; sheet.querySelectorAll('#asTagPick .as-pill').forEach(x=>x.classList.toggle('on', x === p)); };
-    sheet.querySelector('#asLocIn').oninput = e=>{ const v = e.target.value.trim(); sheet.querySelectorAll('#asTagPick .as-pill').forEach(x=>x.classList.toggle('on', x.dataset.pick === v)); };
+      sheet.querySelector('#asLocIn').value = p.dataset.pick; sugg(); };
+    sheet.querySelector('#asLocIn').oninput = sugg;
     const pick = ()=>{ collect(); asPickPhoto(a, ()=>{ if(isNew && !asList().includes(a)) return; draw(); }); };
     sheet.querySelector('#asBig').onclick = ()=> src ? openViewer([{src: asPhotoSrc(a,2000), thumb: asPhotoSrc(a,600), dl: a.imgId ? driveDl(a.imgId) : a.img}], 0, {cap: a.name}) : pick();
     const re = sheet.querySelector('#asRePh'); if(re) re.onclick = pick;
