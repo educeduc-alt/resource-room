@@ -778,7 +778,15 @@ body.lib-ro .as-row{cursor:default} body.lib-ro .as-row:hover{border-color:var(-
 /* 財產位置 */
 .as-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .as-tools input{flex:1 1 240px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:.95rem}
-.as-locs{display:flex;align-items:center;gap:8px;margin:4px 0 6px;font-size:.86rem;color:var(--ink-soft)}
+.as-locs{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:4px 0 6px;font-size:.86rem;color:var(--ink-soft)}
+.as-areas{display:flex;gap:6px;flex-wrap:wrap}
+.as-areas .chip small{opacity:.7;margin-left:2px}
+.as-locsel{display:flex;align-items:center;gap:8px}
+.as-areahead{display:flex;align-items:baseline;gap:10px;margin:18px 2px 6px;padding-bottom:5px;border-bottom:2px solid var(--primary);font-weight:800;font-size:1.05rem;color:var(--primary)}
+.as-areahead span{font-size:.8rem;font-weight:400;color:var(--ink-soft)}
+.as-areahead:first-child{margin-top:4px}
+.as-lochead{display:flex;align-items:baseline;gap:8px;margin:10px 4px 5px;font-weight:700;font-size:.9rem;color:var(--ink)}
+.as-lochead span{font-size:.78rem;font-weight:400;color:var(--ink-soft)}
 .as-locs select{flex:0 1 320px;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-family:inherit;font-size:.9rem;background:#fff;color:var(--ink)}
 .as-pill{display:inline-block;border-radius:999px;padding:5px 12px;background:#E3F0EC;color:var(--primary);font-weight:700;font-size:.88rem;white-space:nowrap;cursor:pointer;border:1px solid #C5DDD5}
 .as-pill:hover{background:var(--primary);color:#fff}
@@ -3830,7 +3838,19 @@ function renderLib(){ renderLibMap(); renderLibResults(); renderLibBatches(); re
    財產位置：學校財產（財產編號）＋單位自管物品（物品編號），含位置與照片
    資料放在 lib.assets（只有管理者看得到，跟圖書位置一起同步到雲端）
    ================================================================ */
-let asKind = 'all', asLoc = '', asLimit = 120;
+let asKind = 'all', asLoc = '', asLimit = 120, asAreaSel = '';
+// 相似的位置歸成同一區，清單分區顯示（規則由上往下比對，第一個符合的算數）
+const AS_AREAS = [
+  ['學生區',       l => /^學生(?!借用)/.test(l)],
+  ['辦公座位',     l => /座位|工讀桌|辦公區|老師後方|後面櫃子/.test(l)],
+  ['課輔室',       l => /^課輔|^學習/.test(l)],
+  ['櫃子／收納',   l => /鐵櫃|櫃子|器材櫃|防潮箱|隔間櫃/.test(l)],
+  ['資源教室公共區', l => /門口|冰箱|影印機|窗邊|碎紙機|大桌/.test(l)],
+  ['其他空間',     l => /悅讀書房|諮輔|住宿組|抒壓室|Q棟/.test(l)],
+  ['待確認／借出', l => true],
+];
+const asArea = loc => !loc ? '待確認／借出' : AS_AREAS.find(([, t])=>t(loc))[0];
+const asAreaIdx = n => AS_AREAS.findIndex(x=>x[0] === n);
 const asList = () => (lib && Array.isArray(lib.assets)) ? lib.assets : [];
 // 位置＝一個膠囊標籤（loc）＋細節說明（locNote）；舊資料的長位置文字自動拆成標籤＋細節
 const AS_PEOPLE = '微姍|家銘|曉臻|梅青|雨欣|心榆|望謙|佳瑩|偉芳|儀芳|翔鴻|博瑜|婉柔|以珊|昭宏';
@@ -3870,6 +3890,7 @@ function asMatch(a, q){
   if(asKind === 'nophoto' && (a.imgId || a.img)) return false;
   if(asKind === 'scrap'){ if(!a.scrap) return false; } else if(a.scrap) return false;
   if(asLoc && (asLoc === '（未填）' ? a.loc : a.loc !== asLoc)) return false;
+  if(asAreaSel && asArea(a.loc) !== asAreaSel) return false;
   if(!q) return true;
   return [a.name,a.no,a.code,a.loc,a.locNote,a.note,a.brand,a.model].some(v=>String(v||'').toLowerCase().includes(q));
 }
@@ -3887,16 +3908,34 @@ function renderAssets(){
   const kinds = [['all','全部'],['p','財產編號'],['i','物品編號'],['nophoto','還沒有照片'],['scrap','已報廢']];
   document.getElementById('asKind').innerHTML = kinds.map(([k,t])=>`<button class="chip${asKind===k?' on':''}" data-askind="${k}">${t}</button>`).join('');
   const tags = asTags(), noLoc = live.filter(a=>!a.loc).length;
-  document.getElementById('asLocs').innerHTML = all.length ? `<span>依位置</span><select id="asLocSel"><option value="">全部位置（${tags.length} 個）</option>` +
-    tags.map(([l,n])=>`<option value="${esc(l)}"${asLoc===l?' selected':''}>${esc(l)}（${n}）</option>`).join('') +
-    (noLoc ? `<option value="（未填）"${asLoc==='（未填）'?' selected':''}>位置未填（${noLoc}）</option>` : '') + `</select>` +
-    (asLoc ? `<button class="chip on" data-asloc="${esc(asLoc)}">✕ 清除</button>` : '') : '';
+  const areaN = {}; live.forEach(a=>{ const ar = asArea(a.loc); areaN[ar] = (areaN[ar]||0) + 1; });
+  const areaTags = ar => tags.filter(([l])=>asArea(l) === ar);
+  document.getElementById('asLocs').innerHTML = all.length ? `<div class="as-areas"><button class="chip${!asAreaSel?' on':''}" data-asarea="">全部區域</button>${
+      AS_AREAS.filter(([ar])=>areaN[ar]).map(([ar])=>`<button class="chip${asAreaSel===ar?' on':''}" data-asarea="${esc(ar)}">${esc(ar)} <small>${areaN[ar]}</small></button>`).join('')}</div>
+    <div class="as-locsel"><select id="asLocSel"><option value="">${asAreaSel ? esc(asAreaSel) + '的全部位置' : '全部位置'}</option>` +
+    AS_AREAS.map(([ar])=>{ if(asAreaSel && asAreaSel !== ar) return ''; const ts = areaTags(ar); if(!ts.length) return '';
+      return `<optgroup label="${esc(ar)}">${ts.map(([l,n])=>`<option value="${esc(l)}"${asLoc===l?' selected':''}>${esc(l)}（${n}）</option>`).join('')}</optgroup>`; }).join('') +
+    (noLoc && (!asAreaSel || asAreaSel === '待確認／借出') ? `<option value="（未填）"${asLoc==='（未填）'?' selected':''}>位置未填（${noLoc}）</option>` : '') + `</select>` +
+    (asLoc ? `<button class="chip on" data-asloc="${esc(asLoc)}">✕ 清除</button>` : '') + `</div>` : '';
   if(!all.length){
     host.innerHTML = `<div class="k-empty" style="padding:30px 10px;text-align:center;color:var(--ink-soft)">${kioskOn ? '財產資料還沒有開放到這裡。<br>需要管理者把雲端程式（Apps Script）更新成新版本。' : '還沒有財產資料。<br>請按上方「匯入清冊檔」，選擇「財產清冊.json」。'}</div>`; return;
   }
-  const rows = all.filter(a=>asMatch(a,q));
+  // 依區域 → 位置排序，分區顯示
+  const rows = all.filter(a=>asMatch(a,q)).map((a,i)=>({a,i})).sort((x,y)=>
+    asAreaIdx(asArea(x.a.loc)) - asAreaIdx(asArea(y.a.loc)) || (x.a.loc ? 0 : 1) - (y.a.loc ? 0 : 1) ||
+    String(x.a.loc||'').localeCompare(String(y.a.loc||''), 'zh-Hant') || x.i - y.i).map(x=>x.a);
   const show = rows.slice(0, asLimit);
-  host.innerHTML = (rows.length ? '' : '<div style="padding:20px;text-align:center;color:var(--ink-soft)">找不到符合的項目</div>') + show.map(a=>{
+  const cntArea = {}, cntLoc = {}; rows.forEach(a=>{ const ar = asArea(a.loc); cntArea[ar] = (cntArea[ar]||0) + 1; const lk = ar + '|' + (a.loc||''); cntLoc[lk] = (cntLoc[lk]||0) + 1; });
+  let lastAr = null, lastLoc = null;
+  host.innerHTML = (rows.length ? '' : `<div style="padding:20px;text-align:center;color:var(--ink-soft)">找不到符合的項目${asAreaSel || asLoc ? `<div style="margin-top:10px"><button class="btn" data-asarea="">搜尋全部區域</button></div>` : ''}</div>`) + show.map(a=>{
+    const ar = asArea(a.loc); let head = '';
+    if(ar !== lastAr){ head += `<div class="as-areahead">${esc(ar)}<span>${cntArea[ar]} 筆</span></div>`; lastAr = ar; lastLoc = null; }
+    if((a.loc||'') !== lastLoc){ lastLoc = a.loc||''; head += `<div class="as-lochead">📍 ${esc(a.loc || '位置未填')}<span>${cntLoc[ar + '|' + lastLoc]}</span></div>`; }
+    return head + asRowHtml(a);
+  }).join('') + (rows.length > asLimit ? `<div class="as-more"><button class="btn" data-asmore>再顯示 ${Math.min(120, rows.length-asLimit)} 筆（共 ${rows.length} 筆）</button></div>` : '');
+}
+function asRowHtml(a){
+  {
     const src = asPhotoSrc(a, 300);
     const codes = [a.no ? `<span class="as-code p">財 ${esc(a.no)}</span>` : '', a.code ? `<span class="as-code i">物 ${esc(a.code)}</span>` : '',
       ].filter(Boolean).join('');   // 這頁是用來找位置：不顯示盤點狀態、建檔日期、經費來源
@@ -3904,8 +3943,8 @@ function renderAssets(){
     return `<div class="as-row${a.scrap?' scrap':''}" data-as="${esc(a.id)}">
       <div class="as-ph${src?' has':''}" data-asph="${esc(a.id)}">${src ? `<img src="${esc(src)}" loading="lazy" alt="">` : '＋<br>加照片'}</div>
       <div class="as-main"><div class="as-name">${esc(a.name)}</div><div class="as-codes">${codes}</div>${meta ? `<div class="as-meta" title="${esc(meta)}">${esc(meta)}</div>` : ''}</div>
-      <div class="as-loc">${asPill(a)}${a.locNote ? `<div class="as-locd">${esc(a.locNote)}</div>` : ''}</div>${asCanEdit() ? `<button class="as-editbtn" data-asedit="${esc(a.id)}">✎ 編輯</button>` : ''}</div>`;
-  }).join('') + (rows.length > asLimit ? `<div class="as-more"><button class="btn" data-asmore>再顯示 ${Math.min(120, rows.length-asLimit)} 筆（共 ${rows.length} 筆）</button></div>` : '');
+      <div class="as-loc">${a.locNote ? `<div class="as-locd">${esc(a.locNote)}</div>` : ''}</div>${asCanEdit() ? `<button class="as-editbtn" data-asedit="${esc(a.id)}">✎ 編輯</button>` : ''}</div>`;
+  }
 }
 function asPickPhoto(a, done){
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
@@ -3983,6 +4022,7 @@ document.getElementById('asQ').addEventListener('input', debounce(()=>{ asLimit 
 document.getElementById('panel-asset').addEventListener('click', e=>{
   const t = e.target;
   const k = t.closest('[data-askind]'); if(k){ asKind = k.dataset.askind; asLimit = 120; renderAssets(); return; }
+  const ac = t.closest('[data-asarea]'); if(ac){ asAreaSel = ac.dataset.asarea; asLoc = ''; asLimit = 120; renderAssets(); return; }
   const l = t.closest('[data-asloc]'); if(l){ asLoc = asLoc === l.dataset.asloc ? '' : l.dataset.asloc; asLimit = 120; renderAssets(); window.scrollTo({top: document.getElementById('panel-asset').offsetTop - 60, behavior:'smooth'}); return; }
   if(t.closest('[data-asmore]')){ asLimit += 120; renderAssets(); return; }
   const ed = t.closest('[data-asedit]');
