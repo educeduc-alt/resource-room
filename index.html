@@ -4315,19 +4315,23 @@ const recentNames = () => { try{ return JSON.parse(lsGet(SK_NAMES) || '[]'); }ca
 lsSet('rc-staff-code', ''); lsSet('rc-staff-auto', '');   // 清掉舊版存過的代碼
 function rememberStaff(code, name){
   lsSet(SK_NAMES, JSON.stringify([name, ...recentNames().filter(n=>n !== name)].slice(0, 6)));
+  lsSet('rc-staff-code', code);
 }
+// 工讀生登入只要填名字：代碼自動帶入（雲端程式的 STAFF_CODE）；只有雲端代碼被改過、對不上時才會請他輸入
+const K_STAFF_CODE = '1234';
 const kApi = (op, data) => api(op, data, {key:'', code: staff && staff.code});   // 工讀生畫面一律用工讀生身分
 function kSetup(msg){
-  const pre = (()=>{ try{ return sessionStorage.getItem('rc-staff-prefill') || ''; }catch(_){ return ''; } })() || '';
+  const pre = (()=>{ try{ return sessionStorage.getItem('rc-staff-prefill') || localStorage.getItem('rc-staff-code') || ''; }catch(_){ return ''; } })() || K_STAFF_CODE;
+  const askCode = /代碼/.test(msg || '');
   const names = recentNames();
   kHeadUser();
   kioskEl.querySelector('.k-sub').textContent = '請先登入';
   kioskEl.querySelector('.k-body').innerHTML = `<div class="k-setup">
     <h2>工讀生登入</h2>
-    <p>${pre ? '代碼已自動帶入，' : '請輸入管理者給你的<b>工讀生代碼</b>，並'}填上你的名字。</p>
+    <p>${askCode ? '請輸入管理者給你的<b>工讀生代碼</b>，並填上你的名字。' : '填上你的名字就可以開始。'}</p>
     ${msg ? `<p class="bad">${esc(msg)}</p>` : ''}
     <form id="k-form" class="k-form" autocomplete="off" novalidate>
-    <input id="k-code" inputmode="numeric" placeholder="工讀生代碼" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(pre)}">
+    <input id="k-code" inputmode="numeric" placeholder="工讀生代碼" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${askCode ? '' : esc(pre)}" ${askCode ? '' : 'hidden'}>
     <input id="k-name" placeholder="你的名字（登記人）" autocomplete="name">
     ${names.length ? `<div class="k-names"><span>最近登入：</span>${names.map(n=>`<button type="button" data-kname="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
     <div class="kc-err" id="k-err" hidden></div>
@@ -4344,20 +4348,26 @@ function kSetup(msg){
     // 全形數字、空白、輸入法殘留都轉成一般半形再比對
     const code = kioskEl.querySelector('#k-code').value.normalize('NFKC').replace(/\s+/g,'');
     const name = kioskEl.querySelector('#k-name').value.trim();
-    if(!code){ showErr('請輸入工讀生代碼'); kioskEl.querySelector('#k-code').focus(); return; }
+    if(!code){ const ci = kioskEl.querySelector('#k-code'); ci.hidden = false; showErr('請輸入工讀生代碼'); ci.focus(); return; }
     if(!name){ showErr('請輸入你的名字'); kioskEl.querySelector('#k-name').focus(); return; }
     showErr(''); busy = true;
     const btn = kioskEl.querySelector('#k-start'); btn.disabled = true; btn.textContent = '登入中…';
     try{ await api('auth', {}, {key:'', code}); }
     catch(err){ busy = false; btn.disabled = false; btn.textContent = '登入';
-      showErr(/代碼錯誤/.test(err.message) ? '工讀生代碼不正確，請確認後再試' : err.message); return; }
+      if(/代碼錯誤/.test(err.message)){
+        try{ localStorage.removeItem('rc-staff-code'); }catch(_){}
+        const ci = kioskEl.querySelector('#k-code');
+        if(ci.hidden){ ci.hidden = false; ci.value = ''; showErr('需要工讀生代碼，請向管理者詢問後輸入'); ci.focus(); return; }
+        showErr('工讀生代碼不正確，請確認後再試'); return; }
+      showErr(err.message); return; }
     setStaff({code, name, last: Date.now()}); rememberStaff(code, name);
     kFrom = null; kCart.clear();
     kItems = null; showKiosk('staff', true);
   };
   kioskEl.querySelector('#k-form').addEventListener('submit', e=>{ e.preventDefault(); document.activeElement && document.activeElement.blur(); go(); });
   kioskEl.querySelector('#k-cancel').onclick = ()=>kBack();
-  kioskEl.querySelectorAll('[data-kname]').forEach(b=>b.onclick = ()=>{ kioskEl.querySelector('#k-name').value = b.dataset.kname; if(kioskEl.querySelector('#k-code').value.trim()) go(); else kioskEl.querySelector('#k-code').focus(); });
+  kioskEl.querySelectorAll('[data-kname]').forEach(b=>b.onclick = ()=>{ kioskEl.querySelector('#k-name').value = b.dataset.kname; if(kioskEl.querySelector('#k-code').value.trim()) go(); else { const ci = kioskEl.querySelector('#k-code'); ci.hidden = false; ci.focus(); } });
+  setTimeout(()=>{ const ni = kioskEl.querySelector('#k-name'); if(ni && !askCode) ni.focus(); }, 50);
 }
 function kHeadUser(){
   const b = document.getElementById('k-logout');
