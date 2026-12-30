@@ -1258,13 +1258,13 @@ function colModel(){
   F('start','活動日期（起）','date');F('end','（迄）','date');F('extra','其他日期','text',null,96);F('lecturer','講師','text',null,110);
   C.push({k:'_H',path:['人數'],t:'calc',g:'rc'});F('fee','活動經費','num');F('hours','時數','num');F('sat','滿意度(%)','num');
   C.push({k:'_L',path:['總人數','男'],t:'calc',g:'rc'},{k:'_M',path:['總人數','女'],t:'calc',g:'rc'},{k:'_N',path:['學生人數合計','男'],t:'calc',g:'rc'},{k:'_O',path:['學生人數合計','女'],t:'calc',g:'rc'});
+  const G=(k,l,t,o,w)=>C.push({k,path:[l],t,o,w,g:'list'});
+  G('fund','經費來源','sel',FUNDS,96);G('target','活動對象','sel',TARGETS,96);G('topic','主題類別','sel',TOPICS,74);G('way','活動方式','sel',WAYS,130);G('sessions','場次','num');
+  G('loc','活動地點','text',null,110);G('owner','活動承辦人','sel',OWNERS,90);G('est','預估參與人數','num');
   COLLEGES.forEach(col=>{if(!OPEN_COL.has(col)){C.push({k:'_S|'+col+'|0',path:[col,'小計','男'],t:'calc',g:'cnt',toggle:col},{k:'_S|'+col+'|1',path:[col,'小計','女'],t:'calc',g:'cnt',toggle:col});return}
     DEPTS.filter(d=>d[0]===col).forEach(([,dn,s])=>SUBS.forEach(([sn,o])=>{C.push({fc:shift(s,o),path:[col,dn,sn,'男'],t:'cnt',g:'cnt',toggle:col},{fc:shift(s,o+1),path:[col,dn,sn,'女'],t:'cnt',g:'cnt',toggle:col})}))});
   EXTRA_GROUPS.forEach(gp=>{if(!OPEN_COL.has(gp.title)){C.push({k:'_X|'+gp.title+'|0',path:[gp.title,'小計','男'],t:'calc',g:'cnt',toggle:gp.title},{k:'_X|'+gp.title+'|1',path:[gp.title,'小計','女'],t:'calc',g:'cnt',toggle:gp.title});return}
     gp.rows.forEach(([rn,c])=>{C.push({fc:c,path:[gp.title,rn,'男'],t:'cnt',g:'cnt',toggle:gp.title},{fc:shift(c,1),path:[gp.title,rn,'女'],t:'cnt',g:'cnt',toggle:gp.title})})});
-  const G=(k,l,t,o,w)=>C.push({k,path:[l],t,o,w,g:'list'});
-  G('fund','經費來源','sel',FUNDS,96);G('target','活動對象','sel',TARGETS,96);G('topic','主題類別','sel',TOPICS,74);G('way','活動方式','sel',WAYS,130);G('sessions','場次','num');
-  G('loc','活動地點','text',null,110);G('owner','活動承辦人','sel',OWNERS,90);G('est','預估參與人數','num');
   C.forEach(c=>{c.vid=c.toggle?'g:'+c.toggle:c.k==='_L'||c.k==='_M'?'f:_LM':c.k==='_N'||c.k==='_O'?'f:_NO':'f:'+(c.k||c.fc)});
   return C}
 function calcVal(f,k){const t=formTotals(f),hc=hasCounts(f);
@@ -1330,9 +1330,9 @@ function colChooser(){
   const C=colModel(),seen=new Map();C.forEach(c=>{if(!seen.has(c.vid))seen.set(c.vid,{vid:c.vid,g:c.g,l:c.toggle||(c.vid==='f:_LM'?'總人數 男女':c.vid==='f:_NO'?'學生人數合計':c.path[0])})});
   const all=[{vid:'f:name',g:'rc',l:'活動名稱'},...seen.values()],grp=g=>all.filter(x=>x.g===g);
   const box=(title,list)=>`<div class="colgrp"><b>${title}</b>${list.map(x=>`<label><input type="checkbox" data-colvis="${esc(x.vid)}" ${HIDE_COL.has(x.vid)?'':'checked'}> ${esc(x.l)}</label>`).join('')}</div>`;
-  return `<div class="xnav"><span class="muted">跳到：</span><button class="btn ghost sm" data-jump="rc">資教活動總表</button><button class="btn ghost sm" data-jump="cnt">各學院人數</button><button class="btn ghost sm" data-jump="list">中心活動辦理列表</button><button class="btn ghost sm" data-jumpdir="-1">◀</button><button class="btn ghost sm" data-jumpdir="1">▶</button>
+  return `<div class="xnav"><span class="muted">跳到：</span><button class="btn ghost sm" data-jump="rc">資教活動總表</button><button class="btn ghost sm" data-jump="list">中心活動辦理列表</button><button class="btn ghost sm" data-jump="cnt">各學院人數</button><button class="btn ghost sm" data-jumpdir="-1">◀</button><button class="btn ghost sm" data-jumpdir="1">▶</button>
     <span class="sp"></span><button class="btn ${COLPANEL?'':'ghost'} sm" data-colpanel>顯示欄位 ▾${HIDE_COL.size?`（已隱藏 ${HIDE_COL.size}）`:''}</button></div>
-  ${COLPANEL?`<div class="colpanel"><div class="btns"><button class="btn ghost sm" data-colpreset="all">全部顯示</button><button class="btn ghost sm" data-colpreset="rc">只看資教活動總表</button><button class="btn ghost sm" data-colpreset="cnt">只看人數</button><button class="btn ghost sm" data-colpreset="list">只看中心活動辦理列表</button></div><div class="colgrps">${box('資教活動總表',grp('rc'))}${box('各學院人數',grp('cnt'))}${box('中心活動辦理列表',grp('list'))}</div></div>`:''}`}
+  ${COLPANEL?`<div class="colpanel"><div class="btns"><button class="btn ghost sm" data-colpreset="all">全部顯示</button><button class="btn ghost sm" data-colpreset="rc">只看資教活動總表</button><button class="btn ghost sm" data-colpreset="cnt">只看人數</button><button class="btn ghost sm" data-colpreset="list">只看中心活動辦理列表</button></div><div class="colgrps">${box('資教活動總表',grp('rc'))}${box('中心活動辦理列表',grp('list'))}${box('各學院人數',grp('cnt'))}</div></div>`:''}`}
 function updateRowCalc(i){const it=FITEMS[i],f=iv2(it),tr=document.querySelector(`#tab-form tr[data-row="${i}"]`);if(!tr)return;
   const MAPK={n:'_H',m:'_L',f:'_M'},hc=hasCounts(f);
   if(hc)tr.querySelectorAll('input[data-k="n"],input[data-k="m"],input[data-k="f"]').forEach(inp=>{const td=inp.closest('td');td.className='calc';td.dataset.calc=MAPK[inp.dataset.k];td.innerHTML=''});
