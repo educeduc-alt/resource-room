@@ -67,6 +67,13 @@ tr.off td{opacity:.4}
 .src{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:.82rem;background:#fff}
 .src b{display:block;font-size:.95rem}
 .tab{display:none}.tab.active{display:block}
+.formgrid2{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.formside .sticky{position:sticky;top:16px}
+.ffgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.ff{display:grid;gap:5px}.ff.wide{grid-column:1/-1}.ff span{font-size:.84rem;font-weight:700;color:var(--brand)}
+.ff input,.ff select,.ff textarea{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff;width:100%;font:inherit}.ff textarea{min-height:90px;resize:vertical}
+details.cnt{border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#fff}details.cnt>summary{cursor:pointer;padding:10px 14px;display:flex;gap:10px;align-items:center;list-style:none}details.cnt>summary::before{content:'▸';color:var(--brand2)}details.cnt[open]>summary::before{content:'▾'}details.cnt>summary .pill{margin-left:auto}details.cnt>div,details.cnt>table,details.cnt>.ffgrid{margin:0 12px 12px}
+table.cnttbl th,table.cnttbl td{padding:4px 6px;text-align:center;white-space:nowrap}table.cnttbl td:first-child{text-align:left;font-weight:600}table.cnttbl input{width:54px;padding:4px 5px;text-align:center}
+.dest{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line)}.dest:first-of-type{border-top:0}.dest span{font-size:.85rem;color:var(--muted)}.dest .btn{justify-self:start;margin-top:4px}
+@media(max-width:900px){.formgrid2{grid-template-columns:1fr}.ffgrid{grid-template-columns:1fr}}
 .srcstrip{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:#f7faf9;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:.92rem}.hint.ok{background:#e9f6ec;border-left-color:#5aa56e}
 body.simple aside{display:none}body.simple .shell{grid-template-columns:1fr}body.simple header.top{display:none}body.simple main{max-width:1060px;margin:0 auto;width:100%;padding-top:26px}
 #flowbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
@@ -165,6 +172,7 @@ h3{font-size:.95rem;margin:16px 0 8px}
   <section class="tab" id="tab-lifeflow"><div id="lifeflowBody"></div></section>
   <section class="tab" id="tab-winter"><div id="winterBody"></div></section>
 
+  <section class="tab" id="tab-form"><div id="formBody"></div></section>
   <section class="tab" id="tab-fill">
     <div id="fillBody"></div>
     <input type="file" id="fillFile" accept=".xlsx" hidden>
@@ -437,7 +445,10 @@ function isRC(r,staff){
 function effective(ignoreOwner){ // 每學期擇一來源：總表優先
   const masterSems=new Set(DB.rows.filter(r=>r.src==='總表').map(r=>r.sem));
   const staff=rcStaff(),scope=$('#scope').value,own=ignoreOwner||scope!=='rc'?'':$('#owner').value;
-  return DB.rows.filter(r=>(r.src==='總表'||!masterSems.has(r.sem))&&(scope==='all'||isRC(r,staff))&&(!own||(ownerOf(r).k||'未分類')===own));
+  const base=DB.rows.filter(r=>(r.src==='總表'||!masterSems.has(r.sem))&&(scope==='all'||isRC(r,staff)));
+  // 填報單上有、列表／總表還沒有的活動也算進來
+  const extra=(typeof FORMS!=='undefined'?FORMS:[]).filter(f=>f.name&&f.start).map(formAsRow).filter(fr=>!base.some(r=>r.sem===fr.sem&&diceFill(normFill(r.活動名稱),normFill(fr.活動名稱))+(r.start===fr.start?.25:-.1)>=.6));
+  return base.concat(extra).filter(r=>!own||(ownerOf(r).k||'未分類')===own);
 }
 const bySem=(rows,sem)=>rows.filter(r=>r.sem===sem).sort((a,b)=>(a.start||'9').localeCompare(b.start||'9'));
 function allSems(){return [...new Set(DB.rows.map(r=>r.sem))].sort((a,b)=>Number(b)-Number(a))}
@@ -457,6 +468,7 @@ function clsGender(r){const rows=(DB.clsRows||{})[r.sem];if(!rows)return null;co
   if(!best||best.sc<.55)return null;const x=best.x;if(x.L===''&&x.M==='')return null;
   if(r.start&&x.start&&r.start!==x.start&&/[、,，~]|-\s*\d/.test(x.date))return null;return {m:x.L===''?0:num(x.L),f:x.M===''?0:num(x.M),row:x.row}}
 function genderOf(r){const o=OV[r.id]||{};if(o.m!=null||o.f!=null)return {m:o.m??'',f:o.f??'',src:'手動'};
+  {const fr=formRecFor(r);if(fr){const t=formTotals(fr);if(t.total)return {m:t.inM,f:t.inF,src:'填報單'}}}
   if(r.hasGender)return {m:r.教師男+r.學生男+r.其他男,f:r.教師女+r.學生女+r.其他女,src:'活動總表'};
   const g=clsGender(r);if(g)return {m:g.m,f:g.f,src:'資教總表'};return {m:'',f:'',src:''}}
 const inSchool=r=>{const o=OV[r.id]||{};if(o.m!=null||o.f!=null)return [num(o.m),num(o.f)];return [r.教師男+r.學生男+r.其他男,r.教師女+r.學生女+r.其他女]};
@@ -957,7 +969,7 @@ function fillBuild(){
   const ws=FILL.wb.Sheets[FILL.sheet],m=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
   const sem=`${FILL.sheet.slice(0,3)}.${FILL.sheet.slice(3)}`;
   const rows=[];m.forEach((r,i)=>{const name=clean(r[3]);if(!name||name==='活動名稱'||i<1)return;const d=firstDate(r[5]);
-    rows.push({row:i+1,name,dateText:String(r[5]??'').trim(),start:ymdStr(d),H:r[7],I:r[8],J:r[9],K:r[10],L:r[11],M:r[12],auto:{}})});
+    rows.push({row:i+1,name,dateText:String(r[5]??'').trim(),start:ymdStr(d),H:r[7],I:r[8],J:r[9],K:r[10],L:r[11],M:r[12],orig:r,auto:{}})});
   // 列表資料（資源教室、同學期），同名多筆合併
   const staff=rcStaff(),agg=new Map();
   DB.rows.filter(r=>r.src==='列表'&&r.sem===sem&&isRC(r,staff)).forEach(r=>{const k=normFill(r.活動名稱);const a=agg.get(k)||{k,r,start:r.start,n:0,hasN:false,sats:[]};
@@ -975,10 +987,25 @@ function fillBuild(){
       A:clsTarget(a.r),B:indicatorOf(a.r).v,C:clsCat(a.r),D:a.r.活動名稱+(fundTag(a.r)&&!fundTagOf(a.r.活動名稱)?`(${fundTag(a.r)})`:''),
       F:/[-、~]/.test(a.r.日期原文)?rocText(a.r.日期原文):(a.start?rocWd(a.start):''),G:a.r.講師||'資源教室'});
   }
+  // 活動填報單：資料最完整，優先使用
+  for(const f of formsForSem(sem)){
+    const t=formTotals(f),au=formAuto(f),k=normFill(f.name);
+    const counts={};Object.entries(f.c||{}).forEach(([c,v])=>{if(v!==''&&v!=null)counts[c]=Number(v)});
+    if(t.total){counts.L=t.m;counts.M=t.f;counts.N=t.stuM;counts.O=t.stuF}
+    let best=null;for(const s of rows){let sc=diceFill(k,normFill(s.name));if(f.start&&s.start){const dd=Math.abs((new Date(f.start)-new Date(s.start))/864e5);sc+=dd===0?.25:dd>7?-.2:0}if(!best||sc>best.sc)best={sc,s}}
+    if(best&&best.sc>=.55){const s=best.s;s.form=f.name;const blank=c=>String(fv(s,c)??'')==='';
+      const put=(c,v)=>{if(v===''||v==null||isNaN(v))return;if(String((c in s?s[c]:(s.orig?s.orig[ci2(c)-1]:''))??'')==='')s.auto[c]=v};
+      put('H',t.total||'');put('I',f.fee===''?'':Number(f.fee));put('J',f.hours===''?'':Number(f.hours));put('K',f.sat===''?'':Number(f.sat)/100);
+      Object.entries(counts).forEach(([c,v])=>put(c,v));continue}
+    const i=newRows.findIndex(x=>diceFill(k,normFill(x.r?.活動名稱||x.D))>=.6);if(i>=0)newRows.splice(i,1);
+    const tag=f.ftag&&f.ftag!=='（不加註）'&&!fundTagOf(f.name)?`(${f.ftag})`:'';
+    newRows.push({add:true,form:true,start:f.start,n:t.total||'',sat:f.sat===''?null:Number(f.sat),fee:f.fee,hours:f.hours,counts,
+      A:f.targetRC||au.targetRC,B:f.ind||au.ind,C:f.cat||au.cat,D:f.name+tag,F:formDateText(f,'/'),G:f.lecturer||'資源教室'});
+  }
   FILL.rows=rows;FILL.newRows=newRows.sort((x,y)=>(x.start||'').localeCompare(y.start||''));FILL.edits={};
   renderFill();
 }
-const fv=(s,k)=>FILL.edits[s.row]?.[k]!==undefined?FILL.edits[s.row][k]:(s.auto[k]!==undefined?s.auto[k]:s[k]);
+const fv=(s,k)=>FILL.edits[s.row]?.[k]!==undefined?FILL.edits[s.row][k]:(s.auto[k]!==undefined?s.auto[k]:(k in s?s[k]:(s.orig?s.orig[ci2(k)-1]:'')));
 function renderFill(){
   const el=$('#fillBody');if(!el)return;
   if(!FILL){el.innerHTML=`<div class="card"><h2>開啟資教活動總表</h2><div class="row"><button class="btn" id="fillOpenBtn">開啟檔案（可直接存回原檔）</button><button class="btn ghost" id="fillOpenInput">用選檔方式開啟</button></div><div class="drop" id="fillDrop" style="margin-top:10px"><strong>或把「14-資教活動總表 (全)_1.xlsx」拖進來</strong></div></div>`;
@@ -994,7 +1021,7 @@ function renderFill(){
     <label class="sub" style="margin:0"><input type="checkbox" id="fillSort" ${FILL.sort!==false?'checked':''}> 依日期排序</label>
     <div class="btns">${FILL.handle?'<button class="btn" id="fillSave">存回原檔</button>':''}<button class="btn ${FILL.handle?'ghost':''}" id="fillDl">下載同名檔案</button><button class="btn ghost" id="fillClose">關閉</button></div></div>
     <div class="stats" style="margin-top:12px"><div class="stat"><b>${rs.length}</b><span>現有活動</span></div><div class="stat"><b>${autoN}</b><span>從列表自動帶入的格子</span></div><div class="stat"><b>${addN}</b><span>要新增的活動</span></div><div class="stat"><b>${blank}</b><span>已辦完但人數還空白</span></div></div></div>
-  ${FILL.newRows.length?`<div class="card"><h2>列表有、總表沒有的活動</h2><div class="scroll"><table><thead><tr><th>加入</th><th>日期</th><th>活動名稱</th><th>活動項目</th><th class="n">人數</th><th class="n">滿意度%</th></tr></thead><tbody>${FILL.newRows.map((x,i)=>`<tr class="${x.add?'':'off'}"><td><input type="checkbox" data-newadd="${i}" ${x.add?'checked':''}></td><td>${esc(x.F)}</td><td><input type="text" data-newk="D" data-new="${i}" value="${esc(x.D)}" style="width:100%;min-width:260px"></td><td><select data-newk="B" data-new="${i}">${INDS.map(k=>`<option ${k===x.B?'selected':''}>${k}</option>`).join('')}</select></td><td class="n"><input type="number" data-newk="n" data-new="${i}" value="${x.n}"></td><td class="n"><input type="number" step="any" data-newk="sat" data-new="${i}" value="${x.sat??''}"></td></tr>`).join('')}</tbody></table></div></div>`:''}
+  ${FILL.newRows.length?`<div class="card"><h2>列表有、總表沒有的活動</h2><div class="scroll"><table><thead><tr><th>加入</th><th>日期</th><th>活動名稱</th><th>活動項目</th><th class="n">人數</th><th class="n">滿意度%</th></tr></thead><tbody>${FILL.newRows.map((x,i)=>`<tr class="${x.add?'':'off'}"><td><input type="checkbox" data-newadd="${i}" ${x.add?'checked':''}></td><td>${esc(x.F)}${x.form?'<br><span class="pill done">填報單</span>':''}</td><td><input type="text" data-newk="D" data-new="${i}" value="${esc(x.D)}" style="width:100%;min-width:260px"></td><td><select data-newk="B" data-new="${i}">${INDS.map(k=>`<option ${k===x.B?'selected':''}>${k}</option>`).join('')}</select></td><td class="n"><input type="number" data-newk="n" data-new="${i}" value="${x.n}"></td><td class="n"><input type="number" step="any" data-newk="sat" data-new="${i}" value="${x.sat??''}"></td></tr>`).join('')}</tbody></table></div></div>`:''}
   <div class="card"><h2>${FILL.sheet} 工作表</h2><div class="row"><span class="pill autofill">黃底＝從列表帶入</span><span class="pill missing">紅框＝已辦完但人數空白</span></div>
   <div class="scroll" style="max-height:620px"><table><thead><tr><th>列</th><th>日期</th><th>活動名稱</th><th class="n">人數</th><th class="n">本校男</th><th class="n">本校女</th><th class="n">經費</th><th class="n">時數</th><th class="n">滿意度%</th></tr></thead><tbody>${rs.map(s=>`<tr><td>${s.row}</td><td>${esc(s.dateText)}</td><td>${esc(s.name)}${s.match&&normFill(s.match)!==normFill(s.name)?`<br><span class="muted" style="font-size:.78rem">列表：${esc(s.match)}</span>`:''}</td><td class="n">${inp(s,'H')}</td><td class="n">${inp(s,'L')}</td><td class="n">${inp(s,'M')}</td><td class="n">${inp(s,'I')}</td><td class="n">${inp(s,'J')}</td><td class="n">${inp(s,'K',true)}</td></tr>`).join('')}</tbody></table></div></div>`;
   $('#fillSheet').onchange=e=>{FILL.sheet=e.target.value;fillBuild()};$('#fillSort').onchange=e=>FILL.sort=e.target.checked;
@@ -1039,7 +1066,7 @@ async function xlsxPatch(){
     else{c.setAttribute('t','inlineStr');const is=doc.createElementNS(NS,'is'),t=doc.createElementNS(NS,'t');t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');t.textContent=String(val);is.appendChild(t);c.appendChild(is)}
   }
   // 1) 現有列：自動帶入＋手動修改
-  for(const s of FILL.rows){for(const k of ['H','I','J','K','L','M']){
+  for(const s of FILL.rows){for(const k of new Set(['H','I','J','K','L','M',...Object.keys(s.auto),...Object.keys(FILL.edits[s.row]||{})])){
     const changed=FILL.edits[s.row]?.[k]!==undefined||s.auto[k]!==undefined;if(!changed)continue;
     const v=fv(s,k);if(String(v??'')===String(s[k]??''))continue;setCell(s.row,k,v===''?'':Number(v))}}
   // 2) 新增列：複製最後一列的格式
@@ -1049,7 +1076,7 @@ async function xlsxPatch(){
     after.forEach(e=>setRowNum(e,Number(e.getAttribute('r'))+adds.length));
     const tpl=rowEl(last);let ref=tpl;
     adds.forEach((x,i)=>{const n=last+1+i,el=tpl.cloneNode(true);[...el.children].forEach(c=>{[...c.children].forEach(y=>c.removeChild(y));c.removeAttribute('t')});setRowNum(el,n);sd.insertBefore(el,ref.nextSibling);ref=el;
-      const vals={A:x.A,B:x.B,C:x.C,D:x.D,E:'資源教室活動',F:x.F,G:x.G,H:x.n===''?'':Number(x.n),K:x.sat==null||x.sat===''?'':Number(x.sat)/100};
+      const vals={...(x.counts||{}),A:x.A,B:x.B,C:x.C,D:x.D,E:'資源教室活動',F:x.F,G:x.G,H:x.n===''?'':Number(x.n),I:x.fee===''||x.fee==null?'':Number(x.fee),J:x.hours===''||x.hours==null?'':Number(x.hours),K:x.sat==null||x.sat===''?'':Number(x.sat)/100};
       for(const k in vals)setCell(n,k,vals[k]);
       FILL.rows.push({row:n,start:x.start,_new:true})});
   }
@@ -1072,6 +1099,119 @@ async function xlsxPatch(){
   return await zip.generateAsync({type:'uint8array',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 
+/* ---------- 活動填報單：填一次 → 中心活動辦理列表、資教活動總表、table7_4 ---------- */
+const DEPTS=[["醫護學院","護理科","P"],["醫護學院","護理系","X"],["醫護學院","學士後護理","AF"],["醫療健康學院","物治","AN"],["醫療健康學院","營養","AV"],["醫療健康學院","生科","BD"],["醫療健康學院","動保","BL"],["醫療健康學院","語聽","BT"],["醫療健康學院","老福","CB"],["醫療健康學院","健管","CJ"],["民生創新學院","多遊","CR"],["民生創新學院","食科","CZ"],["民生創新學院","餐旅","DH"],["民生創新學院","妝品","DP"],["民生創新學院","美髮","DX"],["民生創新學院","幼保","EF"],["民生創新學院","文創(文設)","EN"],["民生創新學院","運休","EV"],["民生創新學院","應英(溝通 英語)","FD"],["智慧科技學院","環安","FL"],["智慧科技學院","資工(智科)","FT"],["智慧科技學院","醫工(醫材)","GB"]];
+const DEPT_SUB=['學生(日)','學生(夜)','教師','其他人員(含助理)'];
+const EXTRA_GROUPS=[
+ {title:'本校職員工',rows:[['諮輔中心/資源教室','GJ'],['校內其他單位','GL']]},
+ {title:'通識學院（限教職員活動）',rows:[['教師','GN'],['職員工','GP']]},
+ {title:'海青班學生',rows:[['烘焙','GR'],['美髮','GT'],['妝品','GV'],['餐飲廚藝','GX']]},
+ {title:'短研生',rows:[['短研生','GZ']]},
+ {title:'校外人士',ext:true,rows:[['外聘講師','HB'],['家長/其他（他校師生、司機）','HD']]},
+];
+const ci2=s=>s.split('').reduce((a,c)=>a*26+c.charCodeAt(0)-64,0),cl2=n=>{let s='';while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+const shift=(c,k)=>cl2(ci2(c)+k);
+const FUNDS=['資教經費','學輔經費','心促計畫','特色主題','無'],FTAGS=['輔導','會報','招收','配合款','（不加註）'];
+const TARGETS=['學生','教師','教職員工','教職員工生','學生、家長'],TOPICS=['生命','性別','生涯','學習','ISP','會議','聯誼'];
+const WAYS=['新生普測','班級輔導','互動活動','工作坊','週間團體','教師輔導知能研習','主題輔導週','座談會','校外活動','志工訓練','社區關懷活動','社區關懷營隊','會議','ISP會議','講座','職員工訓練','輔導人員增能研習','宣導活動'];
+const OWNERS=['林雨欣','劉曉臻','陳微姍','廖梅青','賴心榆','施望謙','張家銘'];
+let FORMS=store.get('rcForms',[]),FORM_CUR=null;
+const saveForms=()=>store.set('rcForms',FORMS);
+function blankForm(){return {id:'F'+Date.now(),name:'',start:'',end:'',extra:'',loc:'',lecturer:'',owner:'',sessions:1,fund:'資教經費',ftag:'輔導',target:'學生',topic:'',way:'',ind:'',cat:'',cat74:'',targetRC:'',sat:'',fee:'',hours:'',est:'',effect:'',c:{},copied:false,auto:{}}}
+function formSem(f){return f.start?semOf(f.start.split('-').map(Number)):''}
+function formTotals(f){const c=f.c||{},v=k=>num(c[k]);let all=[0,0],ext=[0,0],stu=[0,0];
+  const add=(col,isExt,isStu)=>{const m=v(col),w=v(shift(col,1));all[0]+=m;all[1]+=w;if(isExt){ext[0]+=m;ext[1]+=w}if(isStu){stu[0]+=m;stu[1]+=w}};
+  DEPTS.forEach(([,,s])=>{for(let k=0;k<4;k++)add(shift(s,k*2),false,k<2)});
+  EXTRA_GROUPS.forEach(g=>g.rows.forEach(([,col])=>add(col,!!g.ext,false)));
+  return {total:all[0]+all[1],m:all[0],f:all[1],inM:all[0]-ext[0],inF:all[1]-ext[1],stuM:stu[0],stuF:stu[1],ext:ext[0]+ext[1]}}
+function formAsRow(f){ // 讓其他功能把填報單當成一筆活動
+  const a=f.start?f.start.split('-').map(Number):null,t=formTotals(f);
+  return {id:'F|'+f.id,src:'填報單',sem:formSem(f),經費來源:f.fund,活動對象:f.target,主題類別:f.topic,活動方式:f.way,活動名稱:f.name,場次:num(f.sessions)||1,
+    日期原文:formDateText(f,'/'),start:f.start,活動地點:f.loc,講師:f.lecturer,參與總計:t.total,計算單位:'人次',教師男:0,教師女:0,學生男:0,學生女:0,其他男:0,其他女:0,校外講師:0,校外參加人員:0,短研生男:0,短研生女:0,具體成效:f.effect,滿意度:f.sat,活動經費:num(f.fee),活動時數:num(f.hours),承辦人:f.owner,hasGender:false,hasN:t.total>0,hasSat:f.sat!==''}}
+function formDateText(f,sep){if(!f.start)return '';const W='日一二三四五六',p=s=>{const [y,m,d]=s.split('-').map(Number);return {y,m,d,w:W[new Date(y,m-1,d).getDay()]}};
+  const a=p(f.start);let t=`${a.y-1911}${sep}${pad(a.m)}${sep}${pad(a.d)}(${a.w})`;
+  if(f.end&&f.end!==f.start){const b=p(f.end);t+=`-${pad(b.m)}${sep}${pad(b.d)}(${b.w})`}
+  if(f.extra)t+=(f.end?'':'')+'、'+f.extra;return t}
+function formAuto(f){ // 依填的分類自動推估，使用者可改
+  const r=formAsRow(f);r.活動名稱=f.name;
+  return {ind:indicatorOf(r).v,cat:clsCat(r),cat74:autoCat(r),targetRC:clsTarget(r)}}
+function formField(label,html,wide){return `<label class="ff ${wide?'wide':''}"><span>${label}</span>${html}</label>`}
+const fsel=(k,opts,v)=>`<select data-fk="${k}">${['',...opts].map(o=>`<option ${o===v?'selected':''} value="${esc(o)}">${o||'請選擇'}</option>`).join('')}</select>`;
+const finp=(k,v,type='text',extra='')=>`<input type="${type}" data-fk="${k}" value="${esc(v??'')}" ${extra}>`;
+function renderForm(){
+  const el=$('#formBody');if(!el)return;
+  if(!FORM_CUR){
+    el.innerHTML=`<div class="card"><div class="todo-h"><div><b>活動填報</b><span class="when">每場活動辦完填一張，自動對應：中心活動辦理列表、資教活動總表、table7_4</span></div><div class="btns"><button class="btn" data-form-new>＋ 新增一筆活動</button>${FORMS.length?'<button class="btn ghost" data-form-xlsx>下載全部填報（備份）</button>':''}</div></div></div>
+    ${FORMS.length?`<div class="card"><h2>已填報 ${FORMS.length} 筆</h2><div class="scroll"><table><thead><tr><th>日期</th><th>活動名稱</th><th>承辦</th><th class="n">人次</th><th class="n">本校男</th><th class="n">本校女</th><th>列表</th><th></th></tr></thead><tbody>${FORMS.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||'')).map(f=>{const t=formTotals(f);return `<tr><td>${esc(formDateText(f,'/'))}</td><td>${esc(f.name)}</td><td>${esc(f.owner)}</td><td class="n">${t.total||'—'}</td><td class="n">${t.inM}</td><td class="n">${t.inF}</td><td>${f.copied?'<span class="pill done">已複製</span>':'<span class="pill warn">未複製</span>'}</td><td><button class="btn ghost" data-form-edit="${f.id}">開啟</button></td></tr>`}).join('')}</tbody></table></div></div>`:''}`;
+    return;
+  }
+  const f=FORM_CUR,auto=formAuto(f),t=formTotals(f),val=k=>f[k]||auto[k]||'';
+  const deptBlock=college=>{const ds=DEPTS.filter(d=>d[0]===college);const sub=ds.reduce((a,[,,s])=>{for(let k=0;k<8;k++)a+=num(f.c[shift(s,k)]);return a},0);
+    return `<details class="cnt" ${sub?'open':''}><summary><b>${college}</b><span class="pill ${sub?'done':''}">${sub} 人</span></summary><div class="scroll"><table class="cnttbl"><thead><tr><th>系所</th>${DEPT_SUB.map(x=>`<th colspan="2">${x}</th>`).join('')}</tr><tr><th></th>${DEPT_SUB.map(()=>'<th>男</th><th>女</th>').join('')}</tr></thead><tbody>${ds.map(([,n,s])=>`<tr><td>${esc(n)}</td>${[0,1,2,3,4,5,6,7].map(k=>`<td><input type="number" min="0" data-fc="${shift(s,k)}" value="${f.c[shift(s,k)]??''}"></td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`};
+  const extraBlock=g=>{const sub=g.rows.reduce((a,[,c])=>a+num(f.c[c])+num(f.c[shift(c,1)]),0);
+    return `<details class="cnt" ${sub?'open':''}><summary><b>${g.title}</b><span class="pill ${sub?'done':''}">${sub} 人</span></summary><table class="cnttbl"><thead><tr><th></th><th>男</th><th>女</th></tr></thead><tbody>${g.rows.map(([n,c])=>`<tr><td>${esc(n)}</td><td><input type="number" min="0" data-fc="${c}" value="${f.c[c]??''}"></td><td><input type="number" min="0" data-fc="${shift(c,1)}" value="${f.c[shift(c,1)]??''}"></td></tr>`).join('')}</tbody></table></details>`};
+  const listRow=formListRow(f);
+  el.innerHTML=`<div class="formgrid2">
+  <div>
+    <div class="card"><h2>① 基本資料</h2><div class="ffgrid">
+      ${formField('活動名稱 *',finp('name',f.name,'text','placeholder="例：玻璃遇見茶-職人探索體驗營"'),true)}
+      ${formField('活動日期（起）*',finp('start',f.start,'date'))}${formField('活動日期（迄）',finp('end',f.end,'date'))}
+      ${formField('其他日期',finp('extra',f.extra,'text','placeholder="例：10/14、10/21 或 每週四"'))}${formField('場次',finp('sessions',f.sessions,'number','min="1"'))}
+      ${formField('活動地點',finp('loc',f.loc))}${formField('講師',finp('lecturer',f.lecturer))}
+      ${formField('活動承辦人 *',fsel('owner',OWNERS,f.owner))}${formField('預估參與人數',finp('est',f.est,'number','min="0"'))}
+    </div></div>
+    <div class="card"><h2>② 分類</h2><div class="ffgrid">
+      ${formField('經費來源',fsel('fund',FUNDS,f.fund))}${formField('經費別（資教總表名稱加註）',fsel('ftag',FTAGS,f.ftag))}
+      ${formField('活動對象',fsel('target',TARGETS,f.target))}${formField('主題類別',fsel('topic',TOPICS,f.topic))}
+      ${formField('活動方式',fsel('way',WAYS,f.way),true)}
+    </div><details class="cnt"><summary><b>自動判斷的分類</b><span class="muted" style="font-size:.85rem">依上面的選擇推估，有需要再改</span></summary><div class="ffgrid">
+      ${formField('活動項目（資教總表 B 欄）',fsel('ind',INDS,val('ind')))}${formField('類別（資教總表 C 欄）',fsel('cat',['ISP','會議','活動'],val('cat')))}
+      ${formField('table7_4 活動類別',fsel('cat74',CATS,val('cat74')))}${formField('資教總表活動對象（A 欄）',finp('targetRC',val('targetRC')))}
+    </div></details></div>
+    <div class="card"><h2>③ 參與人數</h2>
+      <div class="stats"><div class="stat"><b>${t.total}</b><span>參與總人次</span></div><div class="stat"><b>${t.inM}／${t.inF}</b><span>本校男／女（7-4 用）</span></div><div class="stat"><b>${t.stuM}／${t.stuF}</b><span>學生男／女</span></div><div class="stat"><b>${t.ext}</b><span>校外人士</span></div></div>
+      <div style="margin-top:12px">${['醫護學院','醫療健康學院','民生創新學院','智慧科技學院'].map(deptBlock).join('')}${EXTRA_GROUPS.map(extraBlock).join('')}</div>
+    </div>
+    <div class="card"><h2>④ 成果</h2><div class="ffgrid">
+      ${formField('滿意度（%）',finp('sat',f.sat,'number','min="0" max="100" step="any"'))}${formField('活動經費（元）',finp('fee',f.fee,'number','min="0"'))}
+      ${formField('活動時數',finp('hours',f.hours,'number','min="0" step="0.5"'))}
+      ${formField('具體成效（300字內，選填）',`<textarea data-fk="effect" maxlength="300">${esc(f.effect)}</textarea>`,true)}
+    </div></div>
+  </div>
+  <div class="formside">
+    <div class="card sticky"><h2>會自動填到</h2>
+      <div class="dest"><b>中心活動辦理列表</b><span>${esc(listRow.slice(0,13).filter(x=>x!=='').length)} 個欄位</span><button class="btn" data-form-copy>複製這一列</button><small class="muted">到 Google 試算表最下面一列的 A 欄貼上</small></div>
+      <div class="dest"><b>資教活動總表（${formSem(f).replace('.','')||'—'} 工作表）</b><span id="fsCells">A～K 欄＋各系男女 ${Object.keys(f.c).filter(k=>f.c[k]!==''&&f.c[k]!=null).length} 格</span><button class="btn secondary" data-goto="fill">到「補填資教總表」寫入</button></div>
+      <div class="dest"><b>table7_4</b><span id="fs74">${isISP(formAsRow(f))||isMeeting(formAsRow(f))?'ISP／會議不需填報':`本校男 ${t.inM}、女 ${t.inF}・${val('cat74')}`}</span><button class="btn secondary" data-goto="t74">到 table7_4</button></div>
+      <div class="btns" style="margin-top:14px"><button class="btn" data-form-save>儲存</button><button class="btn ghost" data-form-back>回清單</button><button class="btn ghost" data-form-del style="color:var(--bad)">刪除</button></div>
+    </div>
+  </div></div>`;
+}
+function formListRow(f){const t=formTotals(f);return [f.fund,f.target,f.topic,f.way,f.name,f.sessions||1,f.start?f.start.replace(/-/g,'/'):'',f.lecturer,t.total||'',f.sat,f.loc,f.owner,f.est]}
+function formSave(quiet){const f=FORM_CUR;if(!f)return;if(!f.name||!f.start){toast('請先填活動名稱和日期');return false}
+  const a=formAuto(f);['ind','cat','cat74','targetRC'].forEach(k=>{if(!f[k])f[k]=a[k]});
+  const i=FORMS.findIndex(x=>x.id===f.id);if(i>=0)FORMS[i]=f;else FORMS.push(f);saveForms();if(!quiet)toast('已儲存');return true}
+function formsForSem(sem){return FORMS.filter(f=>formSem(f)===sem)}
+function formRecFor(r){const k=normFill(r.活動名稱);let best=null;for(const f of formsForSem(r.sem)){let sc=diceFill(k,normFill(f.name));if(r.start&&f.start)sc+=r.start===f.start?.25:-.1;if(!best||sc>best.sc)best={sc,f}}return best&&best.sc>=.6?best.f:null}
+document.addEventListener('input',e=>{const t=e.target;if(!FORM_CUR||!t.closest('#tab-form'))return;
+  if(t.dataset.fk){FORM_CUR[t.dataset.fk]=t.value;if(['fund','target','topic','way','name','start','end'].includes(t.dataset.fk)&&t.tagName==='SELECT')renderForm()}
+  if(t.dataset.fc){FORM_CUR.c[t.dataset.fc]=t.value===''?'':Number(t.value);const s=$('#tab-form .stats');if(s){const x=formTotals(FORM_CUR);s.innerHTML=`<div class="stat"><b>${x.total}</b><span>參與總人次</span></div><div class="stat"><b>${x.inM}／${x.inF}</b><span>本校男／女（7-4 用）</span></div><div class="stat"><b>${x.stuM}／${x.stuF}</b><span>學生男／女</span></div><div class="stat"><b>${x.ext}</b><span>校外人士</span></div>`}
+    {const f=FORM_CUR,x=formTotals(f),a=$('#fsCells'),b=$('#fs74');if(a)a.textContent=`A～K 欄＋各系男女 ${Object.keys(f.c).filter(k=>f.c[k]!==''&&f.c[k]!=null).length} 格`;if(b&&!/ISP/.test(b.textContent))b.textContent=`本校男 ${x.inM}、女 ${x.inF}・${f.cat74||formAuto(f).cat74}`}
+    const d=t.closest('details');if(d){const sum=[...d.querySelectorAll('[data-fc]')].reduce((a,i)=>a+num(i.value),0);const p=d.querySelector('summary .pill');p.textContent=sum+' 人';p.classList.toggle('done',sum>0)}}});
+document.addEventListener('change',e=>{const t=e.target;if(!FORM_CUR||!t.closest('#tab-form')||!t.dataset.fk)return;if(t.tagName==='SELECT'||t.type==='date')renderForm()});
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#tab-form'))return;
+  if(t.closest('[data-form-new]')){FORM_CUR=blankForm();renderForm();window.scrollTo(0,0)}
+  const ed=t.closest('[data-form-edit]');if(ed){FORM_CUR=JSON.parse(JSON.stringify(FORMS.find(f=>f.id===ed.dataset.formEdit)));renderForm();window.scrollTo(0,0)}
+  if(t.closest('[data-form-save]')){if(formSave()){FORM_CUR=null;renderForm()}}
+  if(t.closest('[data-form-back]')){FORM_CUR=null;renderForm()}
+  if(t.closest('[data-form-del]')&&FORM_CUR){FORMS=FORMS.filter(f=>f.id!==FORM_CUR.id);saveForms();FORM_CUR=null;renderForm();toast('已刪除')}
+  if(t.closest('[data-form-copy]')){if(!formSave(true))return;const row=formListRow(FORM_CUR);FORM_CUR.copied=true;formSave(true);
+    copyHTML(`<table><tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr></table>`,row.join('\t'));}
+  if(t.closest('[data-form-xlsx]')){const head=['學期','活動名稱','日期','地點','講師','承辦人','經費來源','經費別','活動對象','主題類別','活動方式','活動項目','類別','7-4類別','總人次','本校男','本校女','學生男','學生女','校外','滿意度','經費','時數'];
+    const aoa=[head,...FORMS.map(f=>{const x=formTotals(f);return [formSem(f),f.name,formDateText(f,'/'),f.loc,f.lecturer,f.owner,f.fund,f.ftag,f.target,f.topic,f.way,f.ind,f.cat,f.cat74,x.total,x.inM,x.inF,x.stuM,x.stuF,x.ext,f.sat,f.fee,f.hours]})];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'活動填報');XLSX.writeFile(wb,'活動填報備份.xlsx')}
+});
+
 /* ---------- 簡易畫面 ---------- */
 let ACTS=[];
 const act=fn=>{ACTS.push(fn);return ACTS.length-1};
@@ -1083,6 +1223,7 @@ function pickSem(s){$('#sem').value=s;store.set('rcSem',s);refresh()}
 /* ---------- 簡易模式：首頁只問「要做什麼」，每件事一頁 ---------- */
 let ADV=store.get('rcAdv',false);
 const TASKS=[
+ {tab:'form',letter:'填',title:'填寫活動資料',when:'每場活動辦完'},
  {tab:'todo',letter:'查',title:'檢查還沒填的資料',when:'隨時'},
  {tab:'fill',letter:'補',title:'補填資教活動總表',when:'每學期'},
  {tab:'meet',letter:'會',title:'準備特推會資料',when:'每學期'},
@@ -1159,7 +1300,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-t74-open]'))fil
 document.addEventListener('change',e=>{if(e.target.matches('[data-pick-more]')&&e.target.value)pickSem(e.target.value)});
 
 /* ---------- 選單／分頁 ---------- */
-const TITLES={meet:['準備特推會資料',''],lifeflow:['生命教育調查',''],winter:['寒暑假整理總表',''],fill:['補填資教活動總表','開啟原檔，自動帶入列表資料，補填空白後存回原檔。'],todo:['待填檢查','依「填寫資料網址」逐項檢查還沒填的資料。'],home:['資源教室資料台','丟進總表，需要的表單直接複製或下載。'],cls:['活動分類','依資源教室「活動分類指標」自動分 7 類與適應生活／生涯轉銜。'],staff:['業務分工','依 115.02.23 業務分工表，自動把活動歸到承辦人。'],src:['匯入資料','活動資料只 key 一次，其他表單自動產出。'],sem:['學期報告','特推會業務報告文字與附件二、附件四。'],t74:['table7_4 活動填報','選學期後下載 xls，上傳填報系統。'],life:['生命教育指標','114 學年度起，依學年度彙整場次與人次。'],conv:['學期末總表','把活動辦理列表轉成活動總表的欄位格式。'],csv:['自選欄位 CSV','依學期與範圍匯出任意欄位。']};
+const TITLES={form:['填寫活動資料',''],meet:['準備特推會資料',''],lifeflow:['生命教育調查',''],winter:['寒暑假整理總表',''],fill:['補填資教活動總表','開啟原檔，自動帶入列表資料，補填空白後存回原檔。'],todo:['待填檢查','依「填寫資料網址」逐項檢查還沒填的資料。'],home:['資源教室資料台','丟進總表，需要的表單直接複製或下載。'],cls:['活動分類','依資源教室「活動分類指標」自動分 7 類與適應生活／生涯轉銜。'],staff:['業務分工','依 115.02.23 業務分工表，自動把活動歸到承辦人。'],src:['匯入資料','活動資料只 key 一次，其他表單自動產出。'],sem:['學期報告','特推會業務報告文字與附件二、附件四。'],t74:['table7_4 活動填報','選學期後下載 xls，上傳填報系統。'],life:['生命教育指標','114 學年度起，依學年度彙整場次與人次。'],conv:['學期末總表','把活動辦理列表轉成活動總表的欄位格式。'],csv:['自選欄位 CSV','依學期與範圍匯出任意欄位。']};
 let TAB=store.get('rcTab','home');
 function setTab(t){if(t==='home'){ADV=false;store.set('rcAdv',false)}TAB=t;document.body.classList.toggle('simple',!ADV);document.body.classList.toggle('adv',ADV);if(!ADV){$('#owner').value='';store.set('rcOwner','');$('#scope').value='rc'}store.set('rcTab',t);markNav();$$('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
   $('#title').textContent=TITLES[t][0];$('#subtitle').textContent=TITLES[t][1];$('#semWrap').style.display=t==='life'||t==='src'?'none':'';$('#yearWrap').style.display=t==='life'?'':'none';$('#ownerWrap').style.display=t==='src'||t==='staff'||t==='home'||$('#scope').value!=='rc'?'none':'';refresh()}
@@ -1169,7 +1310,7 @@ function fillSelectors(){
   const years=[...new Set(sems.map(x=>x.split('.')[0]))],y=$('#year'),cy=y.value||store.get('rcYear','');
   y.innerHTML=years.map(x=>`<option value="${x}">${x} 學年度</option>`).join('')||'<option value="">（尚無資料）</option>';y.value=years.includes(cy)?cy:(years.includes('114')?'114':years[0]||'');
 }
-function refresh(){fillSelectors();renderSrc();if(TAB==='sem')renderSem();if(TAB==='t74')renderT74();if(TAB==='life')renderLife();if(TAB==='conv')renderConv();if(TAB==='staff')renderStaff();if(TAB==='cls')renderCls();if(TAB==='home')renderHome();if(TAB==='todo')renderTodo();if(TAB==='fill')renderFill();if(TAB==='meet')renderMeet();if(TAB==='lifeflow')renderLifeFlow();if(TAB==='winter')renderWinter();renderFlowbar();$('#ownerWrap').style.display=TAB==='src'||TAB==='staff'||TAB==='home'||$('#scope').value!=='rc'?'none':''}
+function refresh(){fillSelectors();renderSrc();if(TAB==='sem')renderSem();if(TAB==='t74')renderT74();if(TAB==='life')renderLife();if(TAB==='conv')renderConv();if(TAB==='staff')renderStaff();if(TAB==='cls')renderCls();if(TAB==='home')renderHome();if(TAB==='todo')renderTodo();if(TAB==='fill')renderFill();if(TAB==='meet')renderMeet();if(TAB==='form')renderForm();if(TAB==='lifeflow')renderLifeFlow();if(TAB==='winter')renderWinter();renderFlowbar();$('#ownerWrap').style.display=TAB==='src'||TAB==='staff'||TAB==='home'||$('#scope').value!=='rc'?'none':''}
 
 function markNav(){const o=$('#owner').value;$$('.nav').forEach(b=>b.classList.toggle('active',b.dataset.tab===TAB&&(TAB!=='staff'||(b.dataset.owner||'')===o)))}
 $$('.nav').forEach(b=>b.onclick=()=>{if(b.dataset.owner!==undefined){$('#owner').value=b.dataset.owner;store.set('rcOwner',b.dataset.owner)}setTab(b.dataset.tab)});
