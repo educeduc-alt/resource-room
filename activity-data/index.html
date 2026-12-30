@@ -67,6 +67,10 @@ tr.off td{opacity:.4}
 .src{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:.82rem;background:#fff}
 .src b{display:block;font-size:.95rem}
 .tab{display:none}.tab.active{display:block}
+.fbtns{margin-left:auto;display:flex;gap:8px}.btn.btnbig{padding:11px 30px;font-size:1.05rem;color:#fff}
+body.simple:has(#tab-form.active) #flowbar{max-width:none}
+.nextdlg{position:fixed;inset:0;background:#102d2a80;z-index:50;display:grid;place-items:center;padding:16px}.nextbox{background:var(--bg);border-radius:18px;padding:24px;max-width:1000px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 25px 80px #102c2960}
+.savedok{display:inline-block;background:#e9f6ec;color:#25653a;font-weight:800;border-radius:999px;padding:6px 14px;margin-bottom:10px}
 table.fgrid.xl{border-collapse:collapse;font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
 table.fgrid.xl th,table.fgrid.xl td{border:1px solid #b9c7c3;padding:0;height:30px;font-size:.82rem}
 table.fgrid.xl thead th{background:#dfe9e6;color:#173531;font-weight:700;padding:3px 6px;text-align:center;position:sticky;z-index:2}
@@ -1372,6 +1376,9 @@ const TASKS=[
  {tab:'winter',letter:'整',title:'寒暑假整理總表',when:'寒暑假'},
 ];
 const FLOW_PICK={meet:'sem',t74:'sem',winter:'sem',lifeflow:'year'};
+function showNext(saved){$('#nextDlg')?.remove();const TS=todoSummary();
+  const items=TASKS.filter(t=>t.tab!=='form').map(t=>{const badge=t.tab==='todo'&&TS&&TS.total?`<span class="pill warn">${TS.total} 筆</span>`:'';return `<button class="bigtask" data-next-go="${t.tab}"><span class="tnum">${t.letter}</span><span class="bt"><b>${t.title}</b><span class="when">${t.when}</span></span>${badge}</button>`}).join('');
+  document.body.insertAdjacentHTML('beforeend',`<div class="nextdlg" id="nextDlg"><div class="nextbox">${saved?'<div class="savedok">✓ 已儲存</div>':''}<h2 class="q" style="margin-top:0">接下來要做什麼？</h2><div class="bigtasks">${items}</div><div class="btns" style="justify-content:center;margin-top:16px"><button class="btn ghost" data-next-close>繼續填寫活動資料</button><button class="btn ghost" data-adv>進階功能</button></div></div></div>`)}
 function renderFlowbar(){
   const el=$('#flowbar');if(!el)return;
   if(ADV||TAB==='home'){el.style.display='none';return}
@@ -1380,7 +1387,7 @@ function renderFlowbar(){
   if(pick==='sem'){const sems=allSems(),cur=$('#sem').value;picker=sems.slice(0,6).map(s=>`<button class="sem sm ${s===cur?'on':''}" data-pick-sem="${s}">${s}</button>`).join('')+(sems.length>6?`<select class="semmore" data-pick-more>${['<option value="">更早…</option>',...sems.slice(6).map(s=>`<option ${s===cur?'selected':''}>${s}</option>`)].join('')}</select>`:'')}
   if(pick==='year'){const ys=[...new Set(allSems().map(s=>s.split('.')[0]))],cur=$('#year').value;picker=ys.slice(0,5).map(y=>`<button class="sem sm ${y===cur?'on':''}" data-pick-year="${y}">${y} 學年度</button>`).join('')}
   el.style.display='';
-  el.innerHTML=`<button class="back" data-go-home>← 回首頁</button><b class="ftitle">${esc(title)}</b>${picker?`<div class="fpick">${picker}</div>`:''}`;
+  el.innerHTML=`${TAB==='form'?'':'<button class="back" data-go-home>← 回填寫活動資料</button>'}<b class="ftitle">${esc(title)}</b>${TAB==='form'?'<div class="fbtns"><button class="btn ghost" data-next>其他功能</button><button class="btn btnbig" data-save-next>儲存</button></div>':''}${picker?`<div class="fpick">${picker}</div>`:''}`;
 }
 function renderHome(){
   const el=$('#homeNew');if(!el)return;ACTS=[];
@@ -1430,8 +1437,12 @@ function renderWinter(){
 }
 document.addEventListener('click',e=>{const t=e.target;
   const f=t.closest('[data-flow]');if(f){setTab(f.dataset.flow);window.scrollTo(0,0);return}
-  if(t.closest('[data-go-home]')){setTab('home');window.scrollTo(0,0);return}
-  if(t.closest('[data-adv]')){ADV=true;store.set('rcAdv',true);setTab('src');return}
+  if(t.closest('[data-go-home]')){setTab('form');window.scrollTo(0,0);return}
+  if(t.closest('[data-save-next]')){saveForms();showNext(true);return}
+  if(t.closest('[data-next]')){showNext(false);return}
+  if(t.closest('[data-next-close]')||t.matches('.nextdlg')){$('#nextDlg')?.remove();return}
+  const nx=t.closest('[data-next-go]');if(nx){$('#nextDlg')?.remove();setTab(nx.dataset.nextGo);window.scrollTo(0,0);return}
+  if(t.closest('[data-adv]')){$('#nextDlg')?.remove();ADV=true;store.set('rcAdv',true);setTab('src');return}
   const ps=t.closest('[data-pick-sem]');if(ps){pickSem(ps.dataset.pickSem);return}
   const py=t.closest('[data-pick-year]');if(py){$('#year').value=py.dataset.pickYear;store.set('rcYear',py.dataset.pickYear);refresh();return}
   const ls=t.closest('[data-life-scope]');if(ls){store.set('rcLifeScope',ls.dataset.lifeScope);renderLifeFlow();return}
@@ -1441,8 +1452,8 @@ document.addEventListener('change',e=>{if(e.target.matches('[data-pick-more]')&&
 
 /* ---------- 選單／分頁 ---------- */
 const TITLES={form:['填寫活動資料',''],meet:['準備特推會資料',''],lifeflow:['生命教育調查',''],winter:['寒暑假整理總表',''],fill:['補填資教活動總表','開啟原檔，自動帶入列表資料，補填空白後存回原檔。'],todo:['待填檢查','依「填寫資料網址」逐項檢查還沒填的資料。'],home:['資源教室資料台','丟進總表，需要的表單直接複製或下載。'],cls:['活動分類','依資源教室「活動分類指標」自動分 7 類與適應生活／生涯轉銜。'],staff:['業務分工','依 115.02.23 業務分工表，自動把活動歸到承辦人。'],src:['匯入資料','活動資料只 key 一次，其他表單自動產出。'],sem:['學期報告','特推會業務報告文字與附件二、附件四。'],t74:['table7_4 活動填報','選學期後下載 xls，上傳填報系統。'],life:['生命教育指標','114 學年度起，依學年度彙整場次與人次。'],conv:['學期末總表','把活動辦理列表轉成活動總表的欄位格式。'],csv:['自選欄位 CSV','依學期與範圍匯出任意欄位。']};
-let TAB=store.get('rcTab','form');if(TAB==='home')TAB='form';
-function setTab(t){if(t==='home'){ADV=false;store.set('rcAdv',false)}TAB=t;document.body.classList.toggle('simple',!ADV);document.body.classList.toggle('adv',ADV);if(!ADV){$('#owner').value='';store.set('rcOwner','');$('#scope').value='rc'}store.set('rcTab',t);markNav();$$('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
+let TAB='form';
+function setTab(t){if(t==='home'){ADV=false;store.set('rcAdv',false);t='form'}TAB=t;document.body.classList.toggle('simple',!ADV);document.body.classList.toggle('adv',ADV);if(!ADV){$('#owner').value='';store.set('rcOwner','');$('#scope').value='rc'}store.set('rcTab',t);markNav();$$('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
   $('#title').textContent=TITLES[t][0];$('#subtitle').textContent=TITLES[t][1];$('#semWrap').style.display=t==='life'||t==='src'?'none':'';$('#yearWrap').style.display=t==='life'?'':'none';$('#ownerWrap').style.display=t==='src'||t==='staff'||t==='home'||$('#scope').value!=='rc'?'none':'';refresh()}
 function fillSelectors(){
   const sems=allSems(),s=$('#sem'),cur=s.value||store.get('rcSem','');
