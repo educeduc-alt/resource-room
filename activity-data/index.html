@@ -73,7 +73,7 @@ tr.off td{opacity:.4}
 .ptile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffdf8;border:1px solid #ece4d6;border-radius:20px;padding:22px 14px 18px;cursor:pointer;font:inherit;color:inherit;transition:.15s}
 .ptile:hover{border-color:#b9a98c;transform:translateY(-2px);box-shadow:0 8px 22px #5a4a2a18}.picon{width:76px;height:76px;border-radius:20px;display:grid;place-items:center;font-size:2.2rem;box-shadow:inset 0 -4px 0 #0002;margin-bottom:6px}
 .ptile b{font-size:1.12rem}.ptile small{color:#7a6e62;font-size:.84rem}.pbadge{position:absolute;top:10px;right:12px;background:#e8f3e9;color:#25653a;border-radius:999px;font-size:.72rem;font-weight:800;padding:2px 9px}.pbadge.warn{background:#fff0d6;color:#8a5a0b}
-.topscroll{overflow-x:scroll;overflow-y:hidden;height:18px;margin:0 0 4px;background:#efe9dd;border-radius:8px}.topscroll::-webkit-scrollbar{height:14px}.topscroll::-webkit-scrollbar-thumb{background:#9c8f7a;border-radius:8px}.topscroll>div{height:1px}
+.gridwrap.xl{contain:paint}.topscroll{overflow-x:scroll;overflow-y:hidden;height:18px;margin:0 0 4px;background:#efe9dd;border-radius:8px}.topscroll::-webkit-scrollbar{height:14px}.topscroll::-webkit-scrollbar-thumb{background:#9c8f7a;border-radius:8px}.topscroll>div{height:1px}
 .xnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px}.xnav .sp{flex:1}
 .hidecol{margin-left:6px;border:0;background:#0000;color:inherit;opacity:.35;cursor:pointer;font-size:.8rem;padding:0 3px;border-radius:4px}th:hover>.hidecol{opacity:1;background:#fff8}.hidecol:hover{background:#c0392b!important;color:#fff}
 .colpanel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.colgrps{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-top:10px}.colgrp{display:flex;flex-wrap:wrap;gap:6px 14px;align-content:flex-start}.colgrp b{width:100%;color:var(--brand)}.colgrp label{font-size:.85rem;white-space:nowrap}
@@ -1295,13 +1295,15 @@ function headHTML(C){ // 4 層表頭，相同的上層合併
     const rs=c.path.length-1===l?D-l:1;const tg=l===0&&c.toggle;
     rows[l].push(`<th colspan="${j-i}" rowspan="${rs}" class="g-${c.g} ${tg?'tog':''}" ${tg?`data-coltog="${esc(c.toggle)}"`:''}>${tg?(OPEN_COL.has(c.toggle)?'▾ ':'▸ '):''}${esc(v)}${(()=>{const sp=C.slice(i,j);if(placed.has(c.vid)||!sp.every(x=>x.vid===c.vid)||C.filter(x=>x.vid===c.vid).length!==sp.length)return '';placed.add(c.vid);return `<button class="hidecol" data-hidecol="${esc(c.vid)}" title="隱藏這欄">✕</button>`})()}</th>`);i=j}}
   return rows.map((r,l)=>`<tr class="h${l}">${l===0?'<th class="fz0" rowspan="4">#</th>'+(HIDE_COL.has('f:name')?'':'<th class="fz1 g-rc" rowspan="4">活動名稱<button class="hidecol" data-hidecol="f:name" title="隱藏這欄">✕</button></th>'):''}${r.join('')}</tr>`).join('')}
-function renderForm(){
-  const el=$('#formBody');if(!el)return;
+let FCACHE=null;
+function renderForm(opt={}){
+  const el=$('#formBody');if(!el)return;const ogw=$('#gridWrap'),keepX=ogw?ogw.scrollLeft:GRID_X,keepY=ogw?ogw.scrollTop:0,anc=opt.anchor&&ogw?{k:opt.anchor,x:(ogw.querySelector(`[data-coltog="${CSS.escape(opt.anchor)}"]`)?.getBoundingClientRect().left??null)}:null;
   const sems=[...new Set([...DB.rows.filter(r=>r.src==='列表').map(r=>r.sem),...Object.keys(DB.clsFull||{}),...FORMS.map(formSem)])].filter(Boolean).sort((a,b)=>Number(b)-Number(a));
   if(!FORM_SEM||!sems.includes(FORM_SEM)){const t=new Date(),now=semOf([t.getFullYear(),t.getMonth()+1,t.getDate()]);FORM_SEM=sems.includes(now)?now:(sems.find(x=>Number(x)<=Number(now))||sems[0]||'')}
-  FITEMS=FORM_SEM?buildItems(FORM_SEM):[];FITEMS.forEach(it=>{if(!it.rec)applyAuto(it.pre)});
+  const fast=opt.fast&&FCACHE&&FCACHE.sem===FORM_SEM;
+  if(!fast){FITEMS=FORM_SEM?buildItems(FORM_SEM):[];FITEMS.forEach(it=>{if(!it.rec)applyAuto(it.pre)})}
   const hasCls=!!(DB.clsFull||{})[FORM_SEM];
-  const needAll=FITEMS.map(it=>rowNeeds(iv2(it))),missRows=needAll.filter(n=>n.length).length,missCells=needAll.reduce((a,n)=>a+n.length,0);
+  const needAll=fast?FCACHE.needAll:FITEMS.map(it=>rowNeeds(iv2(it)));FCACHE={sem:FORM_SEM,needAll};const missRows=needAll.filter(n=>n.length).length,missCells=needAll.reduce((a,n)=>a+n.length,0);
   const top=`<div class="fhead"><div class="steps"><button class="${FORM_PAGE==='fill'?'on':''}" data-fpage="fill"><span>1</span>填寫活動資料</button><button class="${FORM_PAGE==='dest'?'on':''}" data-fpage="dest"><span>2</span>活動會出現在哪裡</button></div>
     <div class="fpick">${sems.slice(0,4).map(s=>`<button class="sem sm ${s===FORM_SEM?'on':''}" data-fsem="${s}">${s}</button>`).join('')}</div></div>
     <div class="srcstrip"><span>☁ 中心活動辦理列表 ${DB.rows.some(r=>r.src==='列表'&&r.sem===FORM_SEM)?'✓':'—'}</span><span>💻 資教活動總表 ${hasCls?`✓（${FORM_SEM.replace('.','')} 工作表）`:'<button class="btn secondary sm" data-t74-open>開啟資教活動總表</button>'}</span><span class="muted" id="formSaved">直接在格子裡填，會自動儲存</span></div>`;
@@ -1314,7 +1316,14 @@ function renderForm(){
       return `<tr data-row="${i}" class="${it.rec?'edited':''}"><td class="fz0">${i+1}${needs.length?`<span class="missn">缺${needs.length}</span>`:''}</td>${NM?`<td class="fz1 ${needs.includes('name')?'need':''}"><input type="text" data-ik="${i}" data-k="name" value="${esc(f.name)}"></td>`:''}${C.map(c=>cellIn(it,i,c,f,needs)).join('')}</tr>`}).join('')}
     </tbody></table></div>`;
   let hy=0;el.querySelectorAll('table.fgrid.xl thead tr').forEach(tr=>{tr.querySelectorAll('th').forEach(th=>{if(!th.classList.contains('fz0')&&!th.classList.contains('fz1'))th.style.top=hy+'px'});hy+=tr.getBoundingClientRect().height});
-  const gw=$('#gridWrap'),ts=$('#topScroll');if(gw&&ts){ts.firstElementChild.style.width=gw.scrollWidth+'px';let lock=false;ts.onscroll=()=>{if(Math.abs(gw.scrollLeft-ts.scrollLeft)>1)gw.scrollLeft=ts.scrollLeft};gw.onscroll=()=>{if(Math.abs(gw.scrollLeft-ts.scrollLeft)>1)ts.scrollLeft=gw.scrollLeft};gw.scrollLeft=GRID_X;ts.scrollLeft=GRID_X;gw.addEventListener('scroll',()=>{GRID_X=gw.scrollLeft})}
+  const gw=$('#gridWrap'),ts=$('#topScroll');if(gw&&ts){
+    const fit=()=>{ts.firstElementChild.style.width=(gw.scrollWidth-gw.clientWidth+ts.clientWidth)+'px'};fit();
+    const sync=(from,to)=>()=>{const v=from.scrollLeft;if(from._exp!=null&&Math.abs(v-from._exp)<1){from._exp=null;return}from._exp=null;if(Math.abs(to.scrollLeft-v)>=1){to._exp=v;to.scrollLeft=v}};
+    ts.addEventListener('scroll',sync(ts,gw),{passive:true});gw.addEventListener('scroll',sync(gw,ts),{passive:true});
+    gw.addEventListener('scroll',()=>{GRID_X=gw.scrollLeft},{passive:true});
+    let x=keepX;if(anc&&anc.x!=null){const th=gw.querySelector(`[data-coltog="${CSS.escape(anc.k)}"]`);if(th)x=gw.scrollLeft+th.getBoundingClientRect().left-anc.x}
+    gw.scrollLeft=x;gw.scrollTop=keepY;ts.scrollLeft=gw.scrollLeft;GRID_X=gw.scrollLeft;
+    if(window.ResizeObserver){new ResizeObserver(fit).observe(gw)}}
 }
 let HIDE_COL=new Set(store.get('rcHideCol',[])),COLPANEL=false,GRID_X=0;
 function colChooser(){
@@ -1363,16 +1372,16 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.closest('#tab-form'
   t.closest('tr')?.classList.add('edited');updateRowCalc(i);saveFormsSoon()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest('#tab-form'))return;
   if(t.matches('[data-onlymiss]')){ONLY_MISS=t.checked;renderForm();return}
-  if(t.dataset.colvis){t.checked?HIDE_COL.delete(t.dataset.colvis):HIDE_COL.add(t.dataset.colvis);store.set('rcHideCol',[...HIDE_COL]);renderForm();return}
+  if(t.dataset.colvis){t.checked?HIDE_COL.delete(t.dataset.colvis):HIDE_COL.add(t.dataset.colvis);store.set('rcHideCol',[...HIDE_COL]);renderForm({fast:true});return}
   const k=t.dataset.k;if(k&&t.dataset.ik!==undefined){const it=FITEMS[Number(t.dataset.ik)];if(it&&it.rec&&['ind','cat','targetRC','name'].includes(k)){applyAuto(it.rec);saveForms();renderForm();return}}
   if(k==='start'||k==='end'||t.dataset.fc){saveForms();if(k)renderForm()}});
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#tab-form'))return;
-  if(t.closest('[data-colpanel]')){COLPANEL=!COLPANEL;renderForm();return}
-  const cp=t.closest('[data-colpreset]');if(cp){const k=cp.dataset.colpreset,C=colModel();HIDE_COL=new Set(k==='all'?[]:C.filter(c=>c.g!==k).map(c=>c.vid));store.set('rcHideCol',[...HIDE_COL]);GRID_X=0;renderForm();return}
+  if(t.closest('[data-colpanel]')){COLPANEL=!COLPANEL;renderForm({fast:true});return}
+  const cp=t.closest('[data-colpreset]');if(cp){const k=cp.dataset.colpreset,C=colModel();HIDE_COL=new Set(k==='all'?[]:C.filter(c=>c.g!==k).map(c=>c.vid));store.set('rcHideCol',[...HIDE_COL]);GRID_X=0;$('#gridWrap')&&($('#gridWrap').scrollLeft=0);renderForm({fast:true});return}
   const jp=t.closest('[data-jump]');if(jp){const gw=$('#gridWrap'),th=gw&&gw.querySelector(`thead tr.h0 th.g-${jp.dataset.jump}`);if(th){const x=gw.scrollLeft+th.getBoundingClientRect().left-gw.getBoundingClientRect().left-320;gw.scrollLeft=Math.max(0,x)}return}
   const jd=t.closest('[data-jumpdir]');if(jd){const gw=$('#gridWrap');gw&&(gw.scrollLeft+=Number(jd.dataset.jumpdir)*Math.round(gw.clientWidth*.7));return}
-  const hc=t.closest('[data-hidecol]');if(hc){e.stopPropagation();HIDE_COL.add(hc.dataset.hidecol);store.set('rcHideCol',[...HIDE_COL]);renderForm();return}
-  const tg=t.closest('[data-coltog]');if(tg){const k=tg.dataset.coltog;OPEN_COL.has(k)?OPEN_COL.delete(k):OPEN_COL.add(k);store.set('rcOpenCol',[...OPEN_COL]);saveForms();renderForm();return}
+  const hc=t.closest('[data-hidecol]');if(hc){e.stopPropagation();HIDE_COL.add(hc.dataset.hidecol);store.set('rcHideCol',[...HIDE_COL]);renderForm({fast:true});return}
+  const tg=t.closest('[data-coltog]');if(tg){const k=tg.dataset.coltog;OPEN_COL.has(k)?OPEN_COL.delete(k):OPEN_COL.add(k);store.set('rcOpenCol',[...OPEN_COL]);tg.innerHTML='⏳ '+esc(k);document.body.style.cursor='progress';requestAnimationFrame(()=>setTimeout(()=>{saveForms();renderForm({fast:true,anchor:k});document.body.style.cursor=''},0));return}
   const p=t.closest('[data-fpage]');if(p){saveForms();FORM_PAGE=p.dataset.fpage;renderForm();return}
   const s=t.closest('[data-fsem]');if(s){saveForms();FORM_SEM=s.dataset.fsem;renderForm();return}
   if(t.closest('[data-copy-list]')){const rows=FITEMS.filter(it=>!it.list.length).map(it=>formListRow(iv2(it)));copyHTML(`<table>${rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`,rows.map(r=>r.join('\t')).join('\n'));return}
