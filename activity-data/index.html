@@ -67,6 +67,17 @@ tr.off td{opacity:.4}
 .src{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:.82rem;background:#fff}
 .src b{display:block;font-size:.95rem}
 .tab{display:none}.tab.active{display:block}
+.nextbox.portal{background:#f6f2ea;max-width:1180px;padding:28px 32px}.phead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}.phead>div{flex:1;min-width:220px}.phead h2{margin:0;font-size:1.55rem}
+.psearch{border:1px solid #e4dccd;border-radius:999px;padding:11px 18px;min-width:280px;background:#fffdf8;font:inherit}
+.pgrp h3{font-size:.95rem;color:#5a5048;margin:20px 0 10px;letter-spacing:.06em}.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.ptile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffdf8;border:1px solid #ece4d6;border-radius:20px;padding:22px 14px 18px;cursor:pointer;font:inherit;color:inherit;transition:.15s}
+.ptile:hover{border-color:#b9a98c;transform:translateY(-2px);box-shadow:0 8px 22px #5a4a2a18}.picon{width:76px;height:76px;border-radius:20px;display:grid;place-items:center;font-size:2.2rem;box-shadow:inset 0 -4px 0 #0002;margin-bottom:6px}
+.ptile b{font-size:1.12rem}.ptile small{color:#7a6e62;font-size:.84rem}.pbadge{position:absolute;top:10px;right:12px;background:#e8f3e9;color:#25653a;border-radius:999px;font-size:.72rem;font-weight:800;padding:2px 9px}.pbadge.warn{background:#fff0d6;color:#8a5a0b}
+.topscroll{overflow-x:scroll;overflow-y:hidden;height:18px;margin:0 0 4px;background:#efe9dd;border-radius:8px}.topscroll::-webkit-scrollbar{height:14px}.topscroll::-webkit-scrollbar-thumb{background:#9c8f7a;border-radius:8px}.topscroll>div{height:1px}
+.xnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px}.xnav .sp{flex:1}
+.colpanel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.colgrps{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-top:10px}.colgrp{display:flex;flex-wrap:wrap;gap:6px 14px;align-content:flex-start}.colgrp b{width:100%;color:var(--brand)}.colgrp label{font-size:.85rem;white-space:nowrap}
+table.fgrid.xl .rowhide{display:none;margin:2px auto 0;border:1px solid var(--line);background:#fff;border-radius:6px;font-size:.66rem;padding:0 4px;cursor:pointer;color:var(--muted)}table.fgrid.xl tr:hover .rowhide{display:block}
+@media(max-width:900px){.colgrps{grid-template-columns:1fr}}
 .fbtns{margin-left:auto;display:flex;gap:8px}.btn.btnbig{padding:11px 30px;font-size:1.05rem;color:#fff}
 body.simple:has(#tab-form.active) #flowbar{max-width:none}
 .nextdlg{position:fixed;inset:0;background:#102d2a80;z-index:50;display:grid;place-items:center;padding:16px}.nextbox{background:var(--bg);border-radius:18px;padding:24px;max-width:1000px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 25px 80px #102c2960}
@@ -1254,6 +1265,7 @@ function colModel(){
   const G=(k,l,t,o,w)=>C.push({k,path:[l],t,o,w,g:'list'});
   G('fund','經費來源','sel',FUNDS,96);G('target','活動對象','sel',TARGETS,96);G('topic','主題類別','sel',TOPICS,74);G('way','活動方式','sel',WAYS,130);G('sessions','場次','num');
   G('loc','活動地點','text',null,110);G('owner','活動承辦人','sel',OWNERS,90);G('est','預估參與人數','num');
+  C.forEach(c=>{c.vid=c.toggle?'g:'+c.toggle:c.k==='_L'||c.k==='_M'?'f:_LM':c.k==='_N'||c.k==='_O'?'f:_NO':'f:'+(c.k||c.fc)});
   return C}
 function calcVal(f,k){const t=formTotals(f),hc=hasCounts(f);
   if(k==='_E')return '資源教室活動';if(k==='_H')return hc?t.total:null;if(k==='_L')return hc?t.m:null;if(k==='_M')return hc?t.f:null;if(k==='_N')return hc?t.stuM:'';if(k==='_O')return hc?t.stuF:'';
@@ -1294,16 +1306,24 @@ function renderForm(){
     <div class="fpick">${sems.slice(0,4).map(s=>`<button class="sem sm ${s===FORM_SEM?'on':''}" data-fsem="${s}">${s}</button>`).join('')}</div></div>
     <div class="srcstrip"><span>☁ 中心活動辦理列表 ${DB.rows.some(r=>r.src==='列表'&&r.sem===FORM_SEM)?'✓':'—'}</span><span>💻 資教活動總表 ${hasCls?`✓（${FORM_SEM.replace('.','')} 工作表）`:'<button class="btn secondary sm" data-t74-open>開啟資教活動總表</button>'}</span><span class="muted" id="formSaved">直接在格子裡填，會自動儲存</span></div>`;
   if(FORM_PAGE==='dest'){el.innerHTML=top+renderDest();return}
-  const C=colModel();
+  const C=colModel().filter(c=>!HIDE_COL.has(c.vid)),hidR=new Set((HIDE_ROW[FORM_SEM]||[])),hidN=FITEMS.filter(it=>hidR.has(it.key)).length;
   const bar=`<div class="missbar ${missCells?'':'ok'}">${missCells?`<b>還有 ${missRows} 個活動、${missCells} 格沒填</b><span>（紅底＝已辦完但還沒填；藍色斜體＝依相似欄位自動帶入，可改）</span>`:'<b>✓ 已辦完的活動都填好了</b>'}
-    <label><input type="checkbox" data-onlymiss ${ONLY_MISS?'checked':''}> 只顯示沒填完的</label><span class="muted">點學院名稱可展開各系</span></div>`;
-  el.innerHTML=top+bar+`<div class="gridwrap xl"><table class="fgrid xl"><thead>${headHTML(C)}</thead><tbody>
-    ${FITEMS.map((it,i)=>{const f=iv2(it),needs=needAll[i];if(ONLY_MISS&&!needs.length)return '';
-      return `<tr data-row="${i}" class="${it.rec?'edited':''}"><td class="fz0">${i+1}${needs.length?`<span class="missn">缺${needs.length}</span>`:''}</td><td class="fz1 ${needs.includes('name')?'need':''}"><input type="text" data-ik="${i}" data-k="name" value="${esc(f.name)}"></td>${C.map(c=>cellIn(it,i,c,f,needs)).join('')}</tr>`}).join('')}
-    <tr class="addrow"><td class="fz0">＋</td><td class="fz1" colspan="3"><input type="text" id="newAct" placeholder="新增活動名稱，按 Enter"> <input type="date" id="newActDate"></td><td colspan="${C.length-2}"></td></tr>
+    <label><input type="checkbox" data-onlymiss ${ONLY_MISS?'checked':''}> 只顯示沒填完的</label><span class="muted">點學院名稱可展開各系</span></div>`+colChooser(hidN);
+  el.innerHTML=top+bar+`<div class="topscroll" id="topScroll"><div></div></div><div class="gridwrap xl" id="gridWrap"><table class="fgrid xl"><thead>${headHTML(C)}</thead><tbody>
+    ${FITEMS.map((it,i)=>{const f=iv2(it),needs=needAll[i];if(ONLY_MISS&&!needs.length)return '';if(hidR.has(it.key))return '';
+      return `<tr data-row="${i}" class="${it.rec?'edited':''}"><td class="fz0">${i+1}${needs.length?`<span class="missn">缺${needs.length}</span>`:''}<button class="rowhide" data-hiderow="${esc(it.key)}" title="隱藏這一列">隱藏</button></td><td class="fz1 ${needs.includes('name')?'need':''}"><input type="text" data-ik="${i}" data-k="name" value="${esc(f.name)}"></td>${C.map(c=>cellIn(it,i,c,f,needs)).join('')}</tr>`}).join('')}
     </tbody></table></div>`;
   let hy=0;el.querySelectorAll('table.fgrid.xl thead tr').forEach(tr=>{tr.querySelectorAll('th').forEach(th=>{if(!th.classList.contains('fz0')&&!th.classList.contains('fz1'))th.style.top=hy+'px'});hy+=tr.getBoundingClientRect().height});
+  const gw=$('#gridWrap'),ts=$('#topScroll');if(gw&&ts){ts.firstElementChild.style.width=gw.scrollWidth+'px';let lock=false;ts.onscroll=()=>{if(Math.abs(gw.scrollLeft-ts.scrollLeft)>1)gw.scrollLeft=ts.scrollLeft};gw.onscroll=()=>{if(Math.abs(gw.scrollLeft-ts.scrollLeft)>1)ts.scrollLeft=gw.scrollLeft};gw.scrollLeft=GRID_X;ts.scrollLeft=GRID_X;gw.addEventListener('scroll',()=>{GRID_X=gw.scrollLeft})}
 }
+let HIDE_COL=new Set(store.get('rcHideCol',[])),HIDE_ROW=store.get('rcHideRow',{}),COLPANEL=false,GRID_X=0;
+function colChooser(hidN){
+  const C=colModel(),seen=new Map();C.forEach(c=>{if(!seen.has(c.vid))seen.set(c.vid,{vid:c.vid,g:c.g,l:c.toggle||(c.vid==='f:_LM'?'總人數 男女':c.vid==='f:_NO'?'學生人數合計':c.path[0])})});
+  const all=[...seen.values()],grp=g=>all.filter(x=>x.g===g);
+  const box=(title,list)=>`<div class="colgrp"><b>${title}</b>${list.map(x=>`<label><input type="checkbox" data-colvis="${esc(x.vid)}" ${HIDE_COL.has(x.vid)?'':'checked'}> ${esc(x.l)}</label>`).join('')}</div>`;
+  return `<div class="xnav"><span class="muted">跳到：</span><button class="btn ghost sm" data-jump="rc">資教活動總表</button><button class="btn ghost sm" data-jump="cnt">各學院人數</button><button class="btn ghost sm" data-jump="list">中心活動辦理列表</button><button class="btn ghost sm" data-jumpdir="-1">◀</button><button class="btn ghost sm" data-jumpdir="1">▶</button>
+    <span class="sp"></span>${hidN?`<span class="pill warn">已隱藏 ${hidN} 列</span><button class="btn ghost sm" data-showrows>全部顯示</button>`:''}<button class="btn ${COLPANEL?'':'ghost'} sm" data-colpanel>顯示欄位 ▾${HIDE_COL.size?`（已隱藏 ${HIDE_COL.size}）`:''}</button></div>
+  ${COLPANEL?`<div class="colpanel"><div class="btns"><button class="btn ghost sm" data-colpreset="all">全部顯示</button><button class="btn ghost sm" data-colpreset="rc">只看資教活動總表</button><button class="btn ghost sm" data-colpreset="cnt">只看人數</button><button class="btn ghost sm" data-colpreset="list">只看中心活動辦理列表</button></div><div class="colgrps">${box('資教活動總表',grp('rc'))}${box('各學院人數',grp('cnt'))}${box('中心活動辦理列表',grp('list'))}</div></div>`:''}`}
 function updateRowCalc(i){const it=FITEMS[i],f=iv2(it),tr=document.querySelector(`#tab-form tr[data-row="${i}"]`);if(!tr)return;
   const MAPK={n:'_H',m:'_L',f:'_M'},hc=hasCounts(f);
   if(hc)tr.querySelectorAll('input[data-k="n"],input[data-k="m"],input[data-k="f"]').forEach(inp=>{const td=inp.closest('td');td.className='calc';td.dataset.calc=MAPK[inp.dataset.k];td.innerHTML=''});
@@ -1343,9 +1363,16 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.closest('#tab-form'
   t.closest('tr')?.classList.add('edited');updateRowCalc(i);saveFormsSoon()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest('#tab-form'))return;
   if(t.matches('[data-onlymiss]')){ONLY_MISS=t.checked;renderForm();return}
+  if(t.dataset.colvis){t.checked?HIDE_COL.delete(t.dataset.colvis):HIDE_COL.add(t.dataset.colvis);store.set('rcHideCol',[...HIDE_COL]);renderForm();return}
   const k=t.dataset.k;if(k&&t.dataset.ik!==undefined){const it=FITEMS[Number(t.dataset.ik)];if(it&&it.rec&&['ind','cat','targetRC','name'].includes(k)){applyAuto(it.rec);saveForms();renderForm();return}}
   if(k==='start'||k==='end'||t.dataset.fc){saveForms();if(k)renderForm()}});
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#tab-form'))return;
+  if(t.closest('[data-colpanel]')){COLPANEL=!COLPANEL;renderForm();return}
+  const cp=t.closest('[data-colpreset]');if(cp){const k=cp.dataset.colpreset,C=colModel();HIDE_COL=new Set(k==='all'?[]:C.filter(c=>c.g!==k).map(c=>c.vid));store.set('rcHideCol',[...HIDE_COL]);GRID_X=0;renderForm();return}
+  const hr=t.closest('[data-hiderow]');if(hr){(HIDE_ROW[FORM_SEM]=HIDE_ROW[FORM_SEM]||[]).push(hr.dataset.hiderow);store.set('rcHideRow',HIDE_ROW);renderForm();return}
+  if(t.closest('[data-showrows]')){HIDE_ROW[FORM_SEM]=[];store.set('rcHideRow',HIDE_ROW);renderForm();return}
+  const jp=t.closest('[data-jump]');if(jp){const gw=$('#gridWrap'),th=gw&&gw.querySelector(`thead tr.h0 th.g-${jp.dataset.jump}`);if(th){const x=gw.scrollLeft+th.getBoundingClientRect().left-gw.getBoundingClientRect().left-320;gw.scrollLeft=Math.max(0,x)}return}
+  const jd=t.closest('[data-jumpdir]');if(jd){const gw=$('#gridWrap');gw&&(gw.scrollLeft+=Number(jd.dataset.jumpdir)*Math.round(gw.clientWidth*.7));return}
   const tg=t.closest('[data-coltog]');if(tg){const k=tg.dataset.coltog;OPEN_COL.has(k)?OPEN_COL.delete(k):OPEN_COL.add(k);store.set('rcOpenCol',[...OPEN_COL]);saveForms();renderForm();return}
   const p=t.closest('[data-fpage]');if(p){saveForms();FORM_PAGE=p.dataset.fpage;renderForm();return}
   const s=t.closest('[data-fsem]');if(s){saveForms();FORM_SEM=s.dataset.fsem;renderForm();return}
@@ -1376,9 +1403,22 @@ const TASKS=[
  {tab:'winter',letter:'整',title:'寒暑假整理總表',when:'寒暑假'},
 ];
 const FLOW_PICK={meet:'sem',t74:'sem',winter:'sem',lifeflow:'year'};
+const PORTAL=[
+ {grp:'每場活動辦完',items:[{tab:'form',ic:'📝',bg:'#8b5a3c',t:'填寫活動資料',d:'直接在表格填・自動儲存'},{tab:'todo',ic:'🔍',bg:'#c8691f',t:'檢查還沒填的資料',d:'列表・會議記錄・生命教育'}]},
+ {grp:'每學期',items:[{tab:'fill',ic:'📊',bg:'#5f7f2e',t:'補填資教活動總表',d:'開啟原檔・自動帶入・存回'},{tab:'meet',ic:'🏛️',bg:'#2f7d4f',t:'準備特推會資料',d:'業務報告・附件二・附件四'},{tab:'t74',ic:'📤',bg:'#4b56a8',t:'上傳 table7_4',d:'男女人數・下載 xls'}]},
+ {grp:'每學年／寒暑假',items:[{tab:'lifeflow',ic:'🌱',bg:'#2b6c8f',t:'生命教育調查',d:'項次 2、3・佐證照片說明'},{tab:'winter',ic:'🗂️',bg:'#3d7ab8',t:'寒暑假整理總表',d:'總表格式・統計表格式'}]},
+ {grp:'進階',items:[{adv:true,ic:'⚙️',bg:'#a34a4a',t:'進階功能',d:'逐筆檢查・活動分類・承辦人分工'}]},
+];
 function showNext(saved){$('#nextDlg')?.remove();const TS=todoSummary();
-  const items=TASKS.filter(t=>t.tab!=='form').map(t=>{const badge=t.tab==='todo'&&TS&&TS.total?`<span class="pill warn">${TS.total} 筆</span>`:'';return `<button class="bigtask" data-next-go="${t.tab}"><span class="tnum">${t.letter}</span><span class="bt"><b>${t.title}</b><span class="when">${t.when}</span></span>${badge}</button>`}).join('');
-  document.body.insertAdjacentHTML('beforeend',`<div class="nextdlg" id="nextDlg"><div class="nextbox">${saved?'<div class="savedok">✓ 已儲存</div>':''}<h2 class="q" style="margin-top:0">接下來要做什麼？</h2><div class="bigtasks">${items}</div><div class="btns" style="justify-content:center;margin-top:16px"><button class="btn ghost" data-next-close>繼續填寫活動資料</button><button class="btn ghost" data-adv>進階功能</button></div></div></div>`)}
+  const card=x=>{const badge=x.tab==='todo'&&TS&&TS.total?`<span class="pbadge warn">${TS.total} 筆</span>`:x.tab===TAB?'<span class="pbadge">目前</span>':'';
+    return `<button class="ptile" ${x.adv?'data-adv':`data-next-go="${x.tab}"`} data-ptxt="${esc(x.t+x.d)}">${badge}<span class="picon" style="background:${x.bg}">${x.ic}</span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></button>`};
+  document.body.insertAdjacentHTML('beforeend',`<div class="nextdlg" id="nextDlg"><div class="nextbox portal">
+    <div class="phead"><div><h2>${saved?'✓ 已儲存，接下來要做什麼？':'資源教室資料台'}</h2><span class="muted">點圖示直接進入</span></div><input type="search" class="psearch" placeholder="🔍 搜尋功能，例如：7-4" data-psearch><button class="btn ghost sm" data-next-close>✕ 關閉</button></div>
+    ${PORTAL.map(g=>`<div class="pgrp"><h3>${g.grp}</h3><div class="pgrid">${g.items.map(card).join('')}</div></div>`).join('')}</div></div>`);
+  setTimeout(()=>$('#nextDlg .psearch')?.focus(),50)}
+document.addEventListener('input',e=>{if(!e.target.matches('[data-psearch]'))return;const q=e.target.value.trim();
+  document.querySelectorAll('#nextDlg .ptile').forEach(b=>b.style.display=!q||b.dataset.ptxt.includes(q.replace(/[-_]/g,''))||b.dataset.ptxt.replace(/[_\s]/g,'').includes(q.replace(/[-_\s]/g,''))?'':'none');
+  document.querySelectorAll('#nextDlg .pgrp').forEach(g=>g.style.display=[...g.querySelectorAll('.ptile')].some(b=>b.style.display!=='none')?'':'none')});
 function renderFlowbar(){
   const el=$('#flowbar');if(!el)return;
   if(ADV||TAB==='home'){el.style.display='none';return}
