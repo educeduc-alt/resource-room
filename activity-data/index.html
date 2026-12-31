@@ -78,7 +78,7 @@ tr.off td{opacity:.4}
 .xnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px}.xnav .sp{flex:1}
 .hidecol{margin-left:6px;border:0;background:#0000;color:inherit;opacity:.35;cursor:pointer;font-size:.8rem;padding:0 3px;border-radius:4px}th:hover>.hidecol{opacity:1;background:#fff8}.hidecol:hover{background:#c0392b!important;color:#fff}
 .cntbtn{cursor:pointer;text-align:center;font-weight:700;color:var(--brand)}.cntbtn:hover{background:#e6f1ee!important;box-shadow:inset 0 0 0 2px var(--brand)}.cntbtn .pen{font-weight:600;font-size:.8rem;color:#a77418}
-.cntbox{max-width:760px}.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.chead h2{margin:0 0 4px}
+.cntbox{max-width:760px}.datebox{max-width:560px}.drow{display:flex;align-items:center;gap:12px;margin:12px 0}.drow.top{align-items:flex-start}.drow>label{width:76px;font-weight:800;flex:none;padding-top:4px}.drow input[type=date]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}.drow>div{flex:1;display:block;text-align:left}#midList{display:block}.mid{display:flex;justify-content:flex-start;gap:6px;align-items:center;margin-bottom:6px}.dprev{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px}.warnline{color:#a77418;margin-top:4px}.datebtn{white-space:nowrap;min-width:120px}.datebtn small{color:var(--muted);font-weight:500}.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.chead h2{margin:0 0 4px}
 .ctot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.ctot>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px}.ctot b{font-size:1.5rem;color:var(--brand)}.ctot span:first-child{font-weight:700}
 .cmanual{background:#fff8e8;border:1px solid #f0dcae;border-radius:12px;padding:10px 14px;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cmanual input{width:70px}
 .cntbox h3{font-size:.95rem;margin:16px 0 8px;color:#5a5048}
@@ -1268,7 +1268,7 @@ function colModel(){
   const C=[];const F=(k,l,t,o,w)=>C.push({k,path:[l],t,o,w,g:'rc'});
   F('targetRC','活動對象','text',null,150);F('ind','活動項目','sel',INDS,130);F('cat','類別','sel',['ISP','會議','活動'],64);F('ftag','經費別','sel',FTAGS,74);
   C.push({k:'_E',path:['活動內容'],t:'calc',g:'rc'});
-  F('start','活動日期（起）','date');F('end','（迄）','date');F('extra','其他日期','text',null,96);F('lecturer','講師','text',null,110);
+  C.push({k:'_D',path:['活動日期（點格子填）'],t:'datedlg',g:'rc'});F('lecturer','講師','text',null,110);
   C.push({k:'_H',path:['人數'],t:'calc',g:'rc'});F('fee','活動經費','num');F('hours','時數','num');F('sat','滿意度(%)','num');
   C.push({k:'_L',path:['總人數（點格子填）','男'],t:'dlg',g:'rc'},{k:'_M',path:['總人數（點格子填）','女'],t:'dlg',g:'rc'},{k:'_N',path:['學生人數合計（點格子填）','男'],t:'dlg',g:'rc'},{k:'_O',path:['學生人數合計（點格子填）','女'],t:'dlg',g:'rc'});
   const G=(k,l,t,o,w)=>C.push({k,path:[l],t,o,w,g:'list'});
@@ -1291,6 +1291,7 @@ function rowNeeds(f){const r=formAsRow(f),meet=isISP(r)||isMeeting(r),past=(f.st
   [['targetRC','活動對象'],['ind','活動項目'],['cat','類別'],['lecturer','講師'],['owner','承辦人'],['fund','經費來源'],['target','列表活動對象'],['topic','主題類別'],['way','活動方式']].forEach(([k,l])=>{if(e(k))miss.push(k)});
   if(!t.total)miss.push('_H');if(!meet&&e('sat'))miss.push('sat');if(!meet&&!(t.inM||t.inF))miss.push('_L');if(!hasCounts(f))miss.push('_cnt');return miss}
 function cellIn(it,i,c,f,needs){
+  if(c.t==='datedlg'){const nd=!f.start&&needs.length?'need':'';return `<td class="cntbtn datebtn ${f.start?'':'need'}" data-datedlg="${i}" title="點一下設定起始日、中間日期、結束日">${f.start?dateSummary(f):'<span class="pen">✎ 設定日期</span>'}</td>`}
   if(c.t==='dlg'){const t=formTotals(f),v={_L:t.m,_M:t.f,_N:hasCounts(f)?t.stuM:'',_O:hasCounts(f)?t.stuF:''}[c.k];const nd=needs.includes('_cnt')||((c.k==='_L'||c.k==='_M')&&needs.includes('_L'));return `<td class="cntbtn ${nd?'need':''}" data-cntdlg="${i}" data-dcalc="${c.k}" title="點一下填寫各系人數">${v||v===0&&hasCounts(f)?esc(v):'<span class="pen">✎ 填寫</span>'}</td>`}
   const need=c.k&&needs.includes(c.k)?'need':'';const auto=(f.autoK||[]).includes(c.k)?'auto':'';
   if(c.t==='calc'){const v=calcVal(f,c.k);
@@ -1341,6 +1342,45 @@ function colChooser(hasCls){
   return `<div class="xnav"><span class="muted">跳到：</span><button class="btn ghost sm" data-jump="rc">資教活動總表</button><button class="btn ghost sm" data-jump="list">中心活動辦理列表</button><button class="btn ghost sm" data-jumpdir="-1">◀</button><button class="btn ghost sm" data-jumpdir="1">▶</button>
     <span class="sp"></span>${hasCls===false?'<button class="btn ghost sm" data-t74-open>開啟資教活動總表</button>':''}<label class="onlymiss"><input type="checkbox" data-onlymiss ${ONLY_MISS?'checked':''}> 只顯示沒填完的</label><button class="btn ${COLPANEL?'':'ghost'} sm" data-colpanel>顯示欄位 ▾${HIDE_COL.size?`（已隱藏 ${HIDE_COL.size}）`:''}</button></div>
   ${COLPANEL?`<div class="colpanel"><div class="btns"><button class="btn ghost sm" data-colpreset="all">全部顯示</button><button class="btn ghost sm" data-colpreset="rc">只看資教活動總表</button><button class="btn ghost sm" data-colpreset="cnt">只看人數</button><button class="btn ghost sm" data-colpreset="list">只看中心活動辦理列表</button></div><div class="colgrps">${box('資教活動總表',grp('rc'))}${box('中心活動辦理列表',grp('list'))}</div></div>`:''}`}
+function extraISO(f){if(!f.extra||!f.start)return [];const [sy,sm]=f.start.split('-').map(Number);
+  return String(f.extra).split(/[、,，\s]+/).map(x=>{const m=x.match(/(?:(\d{3,4})[\/.-])?(\d{1,2})[\/.-](\d{1,2})/);if(!m)return null;let y=m[1]?(+m[1]<1000?+m[1]+1911:+m[1]):sy;if(!m[1]&&+m[2]<sm)y=sy+1;return `${y}-${pad(+m[2])}-${pad(+m[3])}`}).filter(Boolean)}
+function md(iso){const [,m,d]=iso.split('-').map(Number);return `${m}/${d}`}
+function dateSummary(f){const mid=extraISO(f),e=f.end&&f.end!==f.start?f.end:'';
+  if(!mid.length&&!e)return esc(md(f.start));
+  if(!mid.length)return `${esc(md(f.start))} → ${esc(md(e))}`;
+  const all=[f.start,...mid,...(e?[e]:[])];return all.length<=4?esc(all.map(md).join('、')):`${esc(md(f.start))} → ${esc(md(all[all.length-1]))} <small>（共 ${all.length} 天）</small>`}
+let DATE_I=null;
+function openDate(i){const it=FITEMS[i];if(!it)return;DATE_I=i;const f=iv2(it);$('#dateDlg')?.remove();
+  document.body.insertAdjacentHTML('beforeend',`<div class="nextdlg" id="dateDlg"><div class="nextbox datebox">
+    <div class="chead"><div><h2>活動日期</h2><div class="muted">${esc(f.name||'')}</div></div><button class="btn ghost sm" data-date-close>✕</button></div>
+    <div class="drow"><label>起始日</label><input type="date" data-dd="start" value="${f.start||''}"></div>
+    <div class="drow top"><label>中間日期</label><div><div id="midList">${extraISO(f).map(d=>`<div class="mid"><input type="date" data-dd="mid" value="${d}"><button class="btn ghost sm" data-mid-del>✕</button></div>`).join('')}</div>
+      <button class="btn ghost sm" data-mid-add>＋ 新增中間日期</button> <button class="btn ghost sm" data-mid-week title="從起始日開始，每 7 天加一天，直到結束日">＋ 每週同一天自動帶入</button></div></div>
+    <div class="drow"><label>結束日</label><input type="date" data-dd="end" value="${f.end&&f.end!==f.start?f.end:''}"><span class="muted">只有一天就不用填</span></div>
+    <div class="dprev" id="datePrev"></div>
+    <div class="cfoot"><button class="btn btnbig" data-date-close>完成</button></div></div></div>`);
+  dateRefresh()}
+function dateCollect(){const d=$('#dateDlg');const st=d.querySelector('[data-dd="start"]').value,en=d.querySelector('[data-dd="end"]').value;
+  const mids=[...new Set([...d.querySelectorAll('[data-dd="mid"]')].map(x=>x.value).filter(Boolean))].filter(x=>x!==st&&x!==en).sort();return {st,en,mids}}
+function dateSave(){const it=FITEMS[DATE_I];if(!it)return;const {st,en,mids}=dateCollect(),r=ensureRec(it);
+  r.start=st;r.end=en&&en!==st?en:'';const sy=st?Number(st.slice(0,4)):0;r.extra=mids.map(x=>Number(x.slice(0,4))!==sy&&Number(x.slice(5,7))>=Number(st.slice(5,7))?`${Number(x.slice(0,4))-1911}/${md(x)}`:md(x)).join('、');
+  r.autoK=(r.autoK||[]).filter(k=>!['start','end','extra'].includes(k));saveFormsSoon();dateRefresh()}
+function dateRefresh(){const it=FITEMS[DATE_I],el=$('#datePrev');if(!it||!el)return;const f=iv2(it);
+  const {st,en,mids}=dateCollect();const bad=[...mids,...(en?[en]:[])].filter(x=>st&&x<st);
+  el.innerHTML=f.start?`<b>會顯示成：</b>${esc(formDateText(f,'.'))}${bad.length?'<div class="warnline">⚠ 有日期比起始日還早，請確認</div>':''}`:'<span class="muted">請先選起始日</span>'}
+function closeDate(){if(!$('#dateDlg'))return;$('#dateDlg').remove();DATE_I=null;saveForms();renderForm()}
+document.addEventListener('input',e=>{if(e.target.closest('#dateDlg')&&e.target.dataset.dd)dateSave()});
+document.addEventListener('change',e=>{if(e.target.closest('#dateDlg')&&e.target.dataset.dd)dateSave()});
+document.addEventListener('click',e=>{const t=e.target;
+  const dd=t.closest('[data-datedlg]');if(dd&&dd.closest('#tab-form')){openDate(Number(dd.dataset.datedlg));return}
+  if(!t.closest('#dateDlg'))return;
+  if(t.closest('[data-date-close]')||t.id==='dateDlg'){closeDate();return}
+  if(t.closest('[data-mid-add]')){const {st,en,mids}=dateCollect();const last=mids[mids.length-1]||st;let nx='';if(last){const d=new Date(last);d.setDate(d.getDate()+7);nx=d.toISOString().slice(0,10);if(en&&nx>=en)nx=''}
+    $('#midList').insertAdjacentHTML('beforeend',`<div class="mid"><input type="date" data-dd="mid" value="${nx}"><button class="btn ghost sm" data-mid-del>✕</button></div>`);$('#midList .mid:last-child input').focus();dateSave();return}
+  if(t.closest('[data-mid-del]')){t.closest('.mid').remove();dateSave();return}
+  if(t.closest('[data-mid-week]')){const {st,en}=dateCollect();if(!st||!en)return toast('請先填起始日和結束日');const out=[];const d=new Date(st);d.setDate(d.getDate()+7);while(d.toISOString().slice(0,10)<en){out.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+7)}
+    $('#midList').innerHTML=out.map(x=>`<div class="mid"><input type="date" data-dd="mid" value="${x}"><button class="btn ghost sm" data-mid-del>✕</button></div>`).join('');dateSave();toast(`已帶入 ${out.length} 天`);return}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#dateDlg'))closeDate()});
 let CNT_I=null;
 function cntSums(f){const t=formTotals(f),hc=hasCounts(f);return {t,hc,col:Object.fromEntries(COLLEGES.map(col=>[col,[0,1].map(g=>{let s=0;DEPTS.filter(d=>d[0]===col).forEach(([,,st])=>SUBS.forEach(([,o])=>{s+=num(f.c[shift(st,o+g)])}));return s})])),
   dept:Object.fromEntries(DEPTS.map(([,dn,st])=>[dn,[0,1].map(g=>SUBS.reduce((a,[,o])=>a+num(f.c[shift(st,o+g)]),0))])),
