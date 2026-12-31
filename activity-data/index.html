@@ -73,7 +73,7 @@ tr.off td{opacity:.4}
 .ptile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffdf8;border:1px solid #ece4d6;border-radius:20px;padding:22px 14px 18px;cursor:pointer;font:inherit;color:inherit;transition:.15s}
 .ptile:hover{border-color:#b9a98c;transform:translateY(-2px);box-shadow:0 8px 22px #5a4a2a18}.picon{width:76px;height:76px;border-radius:20px;display:grid;place-items:center;font-size:2.2rem;box-shadow:inset 0 -4px 0 #0002;margin-bottom:6px}
 .ptile b{font-size:1.12rem}.ptile small{color:#7a6e62;font-size:.84rem}.pbadge{position:absolute;top:10px;right:12px;background:#e8f3e9;color:#25653a;border-radius:999px;font-size:.72rem;font-weight:800;padding:2px 9px}.pbadge.warn{background:#fff0d6;color:#8a5a0b}
-.gridwrap.xl{contain:paint}.topscroll{overflow-x:scroll;overflow-y:hidden;height:18px;margin:0 0 4px;background:#efe9dd;border-radius:8px}.topscroll::-webkit-scrollbar{height:14px}.topscroll::-webkit-scrollbar-thumb{background:#9c8f7a;border-radius:8px}.topscroll>div{height:1px}
+.gridwrap.xl{contain:paint}.xnav .onlymiss{font-size:.9rem;font-weight:700;margin-right:6px}.topscroll{overflow-x:scroll;overflow-y:hidden;height:18px;margin:0 0 4px;background:#efe9dd;border-radius:8px}.topscroll::-webkit-scrollbar{height:14px}.topscroll::-webkit-scrollbar-thumb{background:#9c8f7a;border-radius:8px}.topscroll>div{height:1px}
 .xnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px}.xnav .sp{flex:1}
 .hidecol{margin-left:6px;border:0;background:#0000;color:inherit;opacity:.35;cursor:pointer;font-size:.8rem;padding:0 3px;border-radius:4px}th:hover>.hidecol{opacity:1;background:#fff8}.hidecol:hover{background:#c0392b!important;color:#fff}
 .colpanel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.colgrps{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-top:10px}.colgrp{display:flex;flex-wrap:wrap;gap:6px 14px;align-content:flex-start}.colgrp b{width:100%;color:var(--brand)}.colgrp label{font-size:.85rem;white-space:nowrap}
@@ -1306,32 +1306,26 @@ function renderForm(opt={}){
   const needAll=fast?FCACHE.needAll:FITEMS.map(it=>rowNeeds(iv2(it)));FCACHE={sem:FORM_SEM,needAll};const missRows=needAll.filter(n=>n.length).length,missCells=needAll.reduce((a,n)=>a+n.length,0);
   const top=`<div class="fhead"><div class="steps"><button class="${FORM_PAGE==='fill'?'on':''}" data-fpage="fill"><span>1</span>填寫活動資料</button><button class="${FORM_PAGE==='dest'?'on':''}" data-fpage="dest"><span>2</span>活動會出現在哪裡</button></div>
     <div class="fpick">${sems.slice(0,4).map(s=>`<button class="sem sm ${s===FORM_SEM?'on':''}" data-fsem="${s}">${s}</button>`).join('')}</div></div>
-    <div class="srcstrip"><span>☁ 中心活動辦理列表 ${DB.rows.some(r=>r.src==='列表'&&r.sem===FORM_SEM)?'✓':'—'}</span><span>💻 資教活動總表 ${hasCls?`✓（${FORM_SEM.replace('.','')} 工作表）`:'<button class="btn secondary sm" data-t74-open>開啟資教活動總表</button>'}</span><span class="muted" id="formSaved">直接在格子裡填，會自動儲存</span></div>`;
+    `;
   if(FORM_PAGE==='dest'){el.innerHTML=top+renderDest();return}
   const C=colModel().filter(c=>!HIDE_COL.has(c.vid)),NM=!HIDE_COL.has('f:name');
-  const bar=`<div class="missbar ${missCells?'':'ok'}">${missCells?`<b>還有 ${missRows} 個活動、${missCells} 格沒填</b><span>（紅底＝已辦完但還沒填；藍色斜體＝依相似欄位自動帶入，可改）</span>`:'<b>✓ 已辦完的活動都填好了</b>'}
-    <label><input type="checkbox" data-onlymiss ${ONLY_MISS?'checked':''}> 只顯示沒填完的</label><span class="muted">點學院名稱可展開各系</span></div>`+colChooser();
-  el.innerHTML=top+bar+`<div class="topscroll" id="topScroll"><div></div></div><div class="gridwrap xl" id="gridWrap"><table class="fgrid xl"><thead>${headHTML(C)}</thead><tbody>
+  const bar=colChooser(hasCls);
+  el.innerHTML=top+bar+`<div class="gridwrap xl" id="gridWrap"><table class="fgrid xl"><thead>${headHTML(C)}</thead><tbody>
     ${FITEMS.map((it,i)=>{const f=iv2(it),needs=needAll[i];if(ONLY_MISS&&!needs.length)return '';
       return `<tr data-row="${i}" class="${it.rec?'edited':''}"><td class="fz0">${i+1}${needs.length?`<span class="missn">缺${needs.length}</span>`:''}</td>${NM?`<td class="fz1 ${needs.includes('name')?'need':''}"><input type="text" data-ik="${i}" data-k="name" value="${esc(f.name)}"></td>`:''}${C.map(c=>cellIn(it,i,c,f,needs)).join('')}</tr>`}).join('')}
     </tbody></table></div>`;
   let hy=0;el.querySelectorAll('table.fgrid.xl thead tr').forEach(tr=>{tr.querySelectorAll('th').forEach(th=>{if(!th.classList.contains('fz0')&&!th.classList.contains('fz1'))th.style.top=hy+'px'});hy+=tr.getBoundingClientRect().height});
-  const gw=$('#gridWrap'),ts=$('#topScroll');if(gw&&ts){
-    const fit=()=>{ts.firstElementChild.style.width=(gw.scrollWidth-gw.clientWidth+ts.clientWidth)+'px'};fit();
-    const sync=(from,to)=>()=>{const v=from.scrollLeft;if(from._exp!=null&&Math.abs(v-from._exp)<1){from._exp=null;return}from._exp=null;if(Math.abs(to.scrollLeft-v)>=1){to._exp=v;to.scrollLeft=v}};
-    ts.addEventListener('scroll',sync(ts,gw),{passive:true});gw.addEventListener('scroll',sync(gw,ts),{passive:true});
-    gw.addEventListener('scroll',()=>{GRID_X=gw.scrollLeft},{passive:true});
+  const gw=$('#gridWrap');if(gw){gw.addEventListener('scroll',()=>{GRID_X=gw.scrollLeft},{passive:true});
     let x=keepX;if(anc&&anc.x!=null){const th=gw.querySelector(`[data-coltog="${CSS.escape(anc.k)}"]`);if(th)x=gw.scrollLeft+th.getBoundingClientRect().left-anc.x}
-    gw.scrollLeft=x;gw.scrollTop=keepY;ts.scrollLeft=gw.scrollLeft;GRID_X=gw.scrollLeft;
-    if(window.ResizeObserver){new ResizeObserver(fit).observe(gw)}}
+    gw.scrollLeft=x;gw.scrollTop=keepY;GRID_X=gw.scrollLeft}
 }
 let HIDE_COL=new Set(store.get('rcHideCol',[])),COLPANEL=false,GRID_X=0;
-function colChooser(){
+function colChooser(hasCls){
   const C=colModel(),seen=new Map();C.forEach(c=>{if(!seen.has(c.vid))seen.set(c.vid,{vid:c.vid,g:c.g,l:c.toggle||(c.vid==='f:_LM'?'總人數 男女':c.vid==='f:_NO'?'學生人數合計':c.path[0])})});
   const all=[{vid:'f:name',g:'rc',l:'活動名稱'},...seen.values()],grp=g=>all.filter(x=>x.g===g);
   const box=(title,list)=>`<div class="colgrp"><b>${title}</b>${list.map(x=>`<label><input type="checkbox" data-colvis="${esc(x.vid)}" ${HIDE_COL.has(x.vid)?'':'checked'}> ${esc(x.l)}</label>`).join('')}</div>`;
   return `<div class="xnav"><span class="muted">跳到：</span><button class="btn ghost sm" data-jump="rc">資教活動總表</button><button class="btn ghost sm" data-jump="list">中心活動辦理列表</button><button class="btn ghost sm" data-jump="cnt">各學院人數</button><button class="btn ghost sm" data-jumpdir="-1">◀</button><button class="btn ghost sm" data-jumpdir="1">▶</button>
-    <span class="sp"></span><button class="btn ${COLPANEL?'':'ghost'} sm" data-colpanel>顯示欄位 ▾${HIDE_COL.size?`（已隱藏 ${HIDE_COL.size}）`:''}</button></div>
+    <span class="sp"></span>${hasCls===false?'<button class="btn ghost sm" data-t74-open>開啟資教活動總表</button>':''}<label class="onlymiss"><input type="checkbox" data-onlymiss ${ONLY_MISS?'checked':''}> 只顯示沒填完的</label><button class="btn ${COLPANEL?'':'ghost'} sm" data-colpanel>顯示欄位 ▾${HIDE_COL.size?`（已隱藏 ${HIDE_COL.size}）`:''}</button></div>
   ${COLPANEL?`<div class="colpanel"><div class="btns"><button class="btn ghost sm" data-colpreset="all">全部顯示</button><button class="btn ghost sm" data-colpreset="rc">只看資教活動總表</button><button class="btn ghost sm" data-colpreset="cnt">只看人數</button><button class="btn ghost sm" data-colpreset="list">只看中心活動辦理列表</button></div><div class="colgrps">${box('資教活動總表',grp('rc'))}${box('中心活動辦理列表',grp('list'))}${box('各學院人數',grp('cnt'))}</div></div>`:''}`}
 function updateRowCalc(i){const it=FITEMS[i],f=iv2(it),tr=document.querySelector(`#tab-form tr[data-row="${i}"]`);if(!tr)return;
   const MAPK={n:'_H',m:'_L',f:'_M'},hc=hasCounts(f);
