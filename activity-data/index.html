@@ -72,11 +72,12 @@ tr.off td{opacity:.4}
 .pgrp h3{font-size:.95rem;color:#5a5048;margin:20px 0 10px;letter-spacing:.06em}.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
 .ptile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffdf8;border:1px solid #ece4d6;border-radius:20px;padding:22px 14px 18px;cursor:pointer;font:inherit;color:inherit;transition:.15s}
 .ptile:hover{border-color:#b9a98c;transform:translateY(-2px);box-shadow:0 8px 22px #5a4a2a18}.picon{width:76px;height:76px;border-radius:20px;display:grid;place-items:center;font-size:2.2rem;box-shadow:inset 0 -4px 0 #0002;margin-bottom:6px}
+.pex{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.exchip{border:1px solid #d8ccb4;background:#f6f0e4;border-radius:999px;padding:4px 10px;font:inherit;font-size:.78rem;font-weight:700;color:#5a4a2a;cursor:pointer}.exchip:hover{background:#1f5a50;border-color:#1f5a50;color:#fff}.exsem{font-weight:700;display:flex;align-items:center;gap:6px}.exsem select{border:1px solid #e4dccd;border-radius:999px;padding:8px 12px;background:#fffdf8;font:inherit}
 .ptile b{font-size:1.12rem}.ptile small{color:#7a6e62;font-size:.84rem}.pbadge{position:absolute;top:10px;right:12px;background:#e8f3e9;color:#25653a;border-radius:999px;font-size:.72rem;font-weight:800;padding:2px 9px}.pbadge.warn{background:#fff0d6;color:#8a5a0b}
 .gridwrap.xl{contain:paint}.xnav .onlymiss{font-size:.9rem;font-weight:700;margin-right:6px}.topscroll{overflow-x:scroll;overflow-y:hidden;height:18px;margin:0 0 4px;background:#efe9dd;border-radius:8px}.topscroll::-webkit-scrollbar{height:14px}.topscroll::-webkit-scrollbar-thumb{background:#9c8f7a;border-radius:8px}.topscroll>div{height:1px}
 .xnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px}.xnav .sp{flex:1}
 .hidecol{margin-left:6px;border:0;background:#0000;color:inherit;opacity:.35;cursor:pointer;font-size:.8rem;padding:0 3px;border-radius:4px}th:hover>.hidecol{opacity:1;background:#fff8}.hidecol:hover{background:#c0392b!important;color:#fff}
-.cntbtn{cursor:pointer;text-align:center;font-weight:700;color:var(--brand)}.cntbtn:hover{background:#e6f1ee!important;box-shadow:inset 0 0 0 2px var(--brand)}.cntbtn .pen{font-weight:600;font-size:.8rem;opacity:.75}
+.cntbtn{cursor:pointer;text-align:center;font-weight:700;color:var(--brand)}.cntbtn:hover{background:#e6f1ee!important;box-shadow:inset 0 0 0 2px var(--brand)}.cntbtn .pen{font-weight:600;font-size:.8rem;color:#a77418}
 .cntbox{max-width:760px}.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.chead h2{margin:0 0 4px}
 .ctot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.ctot>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px}.ctot b{font-size:1.5rem;color:var(--brand)}.ctot span:first-child{font-weight:700}
 .cmanual{background:#fff8e8;border:1px solid #f0dcae;border-radius:12px;padding:10px 14px;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cmanual input{width:70px}
@@ -104,12 +105,12 @@ table.fgrid.xl td input[type=number]{min-width:52px;width:60px;text-align:right}
 table.fgrid.xl td input:focus,table.fgrid.xl td select:focus{outline:2px solid #1d7a4f;outline-offset:-2px;background:#fff}
 table.fgrid.xl td.cnt{background:#f6f9fd}table.fgrid.xl td.cnt input{width:44px;min-width:44px;text-align:center}
 table.fgrid.xl td.calc{background:#f3f6f5;text-align:right;padding:0 8px;color:#173531;font-weight:700}table.fgrid.xl td.calc.sub{background:#eef4fb;text-align:center}
-table.fgrid.xl td.need{background:#ffd9d2!important;box-shadow:inset 0 0 0 2px #d9534f}table.fgrid.xl td.need input,table.fgrid.xl td.need select{background:transparent}
+table.fgrid.xl td.need{background:#fff8e6!important;box-shadow:inset 0 -3px 0 #f0c66b}table.fgrid.xl td.need input,table.fgrid.xl td.need select{background:transparent}
 table.fgrid.xl td.auto input,table.fgrid.xl td.auto select{color:#1d5fb4;font-style:italic}
 table.fgrid.xl .fz0{position:sticky;left:0;z-index:3;background:#dfe9e6!important;min-width:54px;text-align:center;color:#5f7471;font-weight:700}
 table.fgrid.xl .fz1{position:sticky;left:54px;z-index:3;background:#fff;min-width:260px;box-shadow:2px 0 0 #b9c7c3}table.fgrid.xl thead .fz0,table.fgrid.xl thead .fz1{z-index:5;top:0}
-table.fgrid.xl td.fz1 input{font-weight:700}table.fgrid.xl td.fz1.need{background:#ffd9d2!important}
-.missn{display:block;margin:2px auto 0;width:max-content;background:#d9534f;color:#fff;border-radius:8px;font-size:.68rem;padding:0 5px;line-height:1.5}
+table.fgrid.xl td.fz1 input{font-weight:700}table.fgrid.xl td.fz1.need{background:#fff8e6!important}
+.missn{display:block;margin:2px auto 0;width:max-content;background:#fbecc4;color:#8a5a0b;border-radius:8px;font-size:.68rem;padding:0 5px;line-height:1.5}
 .missbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff1ee;border:1px solid #f0b4a8;border-radius:10px;padding:10px 14px;margin-bottom:10px}.missbar b{color:#b4442c;font-size:1.02rem}.missbar.ok{background:#e9f6ec;border-color:#9fd1ad}.missbar.ok b{color:#25653a}.missbar label{margin-left:auto;font-weight:700}
 .gridwrap.xl{max-height:calc(100vh - 250px);border-radius:6px;border-color:#b9c7c3}
 body.simple:has(#tab-form.active) main{max-width:none}
@@ -120,7 +121,7 @@ table.fgrid thead tr:first-child th{top:0;text-align:center;color:#fff;font-size
 .grp-基本資料{background:#194b47!important}.grp-中心活動辦理列表{background:#2a6d67!important}.grp-資教活動總表{background:#6b5b2e!important}.grp-成果{background:#8a5a0b!important}.grp-人數{background:#3d5a80!important}
 table.fgrid input,table.fgrid select{border:1px solid transparent;background:transparent;border-radius:6px;padding:5px 6px;font:inherit;width:110px}table.fgrid input[type=number]{width:72px}table.fgrid input[type=date]{width:132px}
 table.fgrid input:hover,table.fgrid select:hover{border-color:var(--line)}table.fgrid input:focus,table.fgrid select:focus{border-color:var(--brand2);background:#fff;outline:none}
-table.fgrid .need{border-color:#e9a28f!important;background:#fff5f2}table.fgrid tr.edited td{background:#fbfdf9}
+table.fgrid .need{border-color:#f0d49a!important;background:#fffaf0}table.fgrid tr.edited td{background:#fbfdf9}
 .sticky0{position:sticky;left:0;background:#f5f9f8!important;z-index:1;text-align:center;color:var(--muted);font-weight:700}thead .sticky0{z-index:3}
 tr.cntrow>td{background:#f7faf9;padding:8px 12px!important;white-space:normal}.cntwrap{display:grid;gap:6px;max-width:980px}.btn.sm{padding:5px 10px;font-size:.8rem}.nowrap{white-space:nowrap}
 tr.addrow td{background:#fafcfb}.destcards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.destcards .card{margin:0 0 14px}.destcards .big{font-size:1.15rem;font-weight:800;color:var(--brand);margin:6px 0 10px}
@@ -1460,16 +1461,41 @@ const TASKS=[
 ];
 const FLOW_PICK={meet:'sem',t74:'sem',winter:'sem',lifeflow:'year'};
 const PORTAL=[
- {grp:'每場活動辦完',items:[{tab:'form',ic:'📝',bg:'#8b5a3c',t:'填寫活動資料',d:'直接在表格填・自動儲存'},{tab:'todo',ic:'🔍',bg:'#c8691f',t:'檢查還沒填的資料',d:'列表・會議記錄・生命教育'}]},
- {grp:'每學期',items:[{tab:'fill',ic:'📊',bg:'#5f7f2e',t:'補填資教活動總表',d:'開啟原檔・自動帶入・存回'},{tab:'meet',ic:'🏛️',bg:'#2f7d4f',t:'準備特推會資料',d:'業務報告・附件二・附件四'},{tab:'t74',ic:'📤',bg:'#4b56a8',t:'上傳 table7_4',d:'男女人數・下載 xls'}]},
- {grp:'每學年／寒暑假',items:[{tab:'lifeflow',ic:'🌱',bg:'#2b6c8f',t:'生命教育調查',d:'項次 2、3・佐證照片說明'},{tab:'winter',ic:'🗂️',bg:'#3d7ab8',t:'寒暑假整理總表',d:'總表格式・統計表格式'}]},
+ {grp:'每場活動辦完',items:[{tab:'form',ex:['list'],ic:'📝',bg:'#8b5a3c',t:'填寫活動資料',d:'直接在表格填・自動儲存'},{tab:'todo',ex:['miss'],ic:'🔍',bg:'#c8691f',t:'檢查還沒填的資料',d:'列表・會議記錄・生命教育'}]},
+ {grp:'每學期',items:[{tab:'fill',ex:['fill'],ic:'📊',bg:'#5f7f2e',t:'補填資教活動總表',d:'開啟原檔・自動帶入・存回'},{tab:'meet',ex:['report','a2','a4'],ic:'🏛️',bg:'#2f7d4f',t:'準備特推會資料',d:'業務報告・附件二・附件四'},{tab:'t74',ex:['t74'],ic:'📤',bg:'#4b56a8',t:'上傳 table7_4',d:'男女人數・下載 xls'}]},
+ {grp:'每學年／寒暑假',items:[{tab:'lifeflow',ex:['life'],ic:'🌱',bg:'#2b6c8f',t:'生命教育調查',d:'項次 2、3・佐證照片說明'},{tab:'winter',ex:['conv','cls'],ic:'🗂️',bg:'#3d7ab8',t:'寒暑假整理總表',d:'總表格式・統計表格式'}]},
  {grp:'進階',items:[{adv:true,ic:'⚙️',bg:'#a34a4a',t:'進階功能',d:'逐筆檢查・活動分類・承辦人分工'}]},
 ];
+let EX_SEM=null;
+function exSetSem(sem){const o=$('#sem');if(o&&[...o.options].some(x=>x.value===sem)){o.value=sem;o.dispatchEvent(new Event('change'))}
+  const y=$('#year'),yy=sem.split('.')[0];if(y&&[...y.options].some(x=>x.value===yy)){y.value=yy;y.dispatchEvent(new Event('change'))}}
+const NEED_LABEL={name:'活動名稱',_H:'人數',_L:'總人數（男女）',_cnt:'各系人數',target:'列表活動對象'};
+function exNeedLabel(k){if(NEED_LABEL[k])return NEED_LABEL[k];const c=colModel().find(x=>x.k===k);return c?c.path[0]:k}
+const EXF={
+  list:{l:'中心活動辦理列表.xlsx',run:sem=>{const rows=buildItems(sem).map(it=>formListRow(iv2(it)));if(!rows.length)return toast('這個學期沒有活動');
+    const ws=XLSX.utils.aoa_to_sheet([['經費來源','活動對象','主題類別','活動方式','活動名稱','場次','活動日期','講師','參與人次','活動滿意度(%)','活動地點','活動承辦人','預估參與人數'],...rows]);
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,sem.replace('.',''));XLSX.writeFile(wb,`${sem}學期_中心活動辦理列表.xlsx`);toast(`已下載 ${rows.length} 筆`)}},
+  miss:{l:'還沒填的欄位清單.xlsx',run:sem=>{const its=buildItems(sem);its.forEach(it=>{if(!it.rec)applyAuto(it.pre)});
+    const rows=its.map(it=>{const f=iv2(it);return [f.start||'',f.name||'',f.owner||'',rowNeeds(f).map(exNeedLabel).join('、')]}).filter(r=>r[3]);
+    if(!rows.length)return toast('✓ 這個學期都填完了');const ws=XLSX.utils.aoa_to_sheet([['日期','活動名稱','承辦人','還沒填'],...rows]);ws['!cols']=[{wch:12},{wch:34},{wch:10},{wch:50}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'還沒填');XLSX.writeFile(wb,`${sem}學期_還沒填的欄位.xlsx`);toast(`${rows.length} 個活動還沒填完`)}},
+  report:{l:'業務報告.doc',run:sem=>{if(!bySem(effective(),sem).length)return toast('這個學期沒有資料');renderSem();const t=$('#semText')?.textContent||'';downloadDoc(`${sem}學期_業務報告`,`<p>${esc(t).replace(/\n/g,'<br>')}</p>`)}},
+  a2:{l:'附件二.doc',run:()=>a2Export((a,h)=>downloadDoc(a,h))},
+  a4:{l:'附件四.doc',run:()=>a4Export((a,h)=>downloadDoc(a,h))},
+  t74:{l:'table7_4.xls',run:()=>{if(!t74Data().length)return toast('這個學期沒有可填報的活動');makeT74()}},
+  life:{l:'生命教育填表文字.doc',run:sem=>{const LS=store.get('rcLifeScope','rc');withScope(LS,()=>{renderLife();const a=$('#lifeText')?.textContent||'',b=$('#lifeCaps')?.textContent||'';
+    if(!a.trim())return toast('這個學年度沒有資料');downloadDoc(`${sem.split('.')[0]}學年度_生命教育`,`<h3>項次 2、3</h3><p>${esc(a).replace(/\n/g,'<br>')}</p><h3>佐證照片說明</h3><p>${esc(b).replace(/\n/g,'<br>')}</p>`)})}},
+  conv:{l:'活動總表格式.xlsx',run:()=>$('#convMake').click()},
+  fill:{l:'開啟資教活動總表，補好後存回',run:()=>{$('#nextDlg')?.remove();setTab('fill');fillOpen()}},
+  cls:{l:'活動統計表格式.xlsx',run:()=>clsExport()},
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;e.stopPropagation();e.preventDefault();const sem=$('#exSem')?.value||FORM_SEM;EX_SEM=sem;exSetSem(sem);
+  try{EXF[b.dataset.ex].run(sem)}catch(err){toast('匯出失敗：'+err.message)}},true);
 function showNext(saved){$('#nextDlg')?.remove();const TS=todoSummary();
   const card=x=>{const badge=x.tab==='todo'&&TS&&TS.total?`<span class="pbadge warn">${TS.total} 筆</span>`:x.tab===TAB?'<span class="pbadge">目前</span>':'';
-    return `<button class="ptile" ${x.adv?'data-adv':`data-next-go="${x.tab}"`} data-ptxt="${esc(x.t+x.d)}">${badge}<span class="picon" style="background:${x.bg}">${x.ic}</span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></button>`};
+    return `<div class="ptile" role="button" tabindex="0" ${x.adv?'data-adv':`data-next-go="${x.tab}"`} data-ptxt="${esc(x.t+x.d+(x.ex||[]).map(k=>EXF[k].l).join(''))}">${badge}<span class="picon" style="background:${x.bg}">${x.ic}</span><b>${esc(x.t)}</b><small>${esc(x.d)}</small>${x.ex?`<span class="pex">${x.ex.map(k=>`<button class="exchip" data-ex="${k}" title="直接下載">⬇ ${esc(EXF[k].l)}</button>`).join('')}</span>`:''}</div>`};
   document.body.insertAdjacentHTML('beforeend',`<div class="nextdlg" id="nextDlg"><div class="nextbox portal">
-    <div class="phead"><div><h2>${saved?'✓ 已儲存，接下來要做什麼？':'資源教室資料台'}</h2><span class="muted">點圖示直接進入</span></div><input type="search" class="psearch" placeholder="🔍 搜尋功能，例如：7-4" data-psearch><button class="btn ghost sm" data-next-close>✕ 關閉</button></div>
+    <div class="phead"><div><h2>${saved?'✓ 已儲存，接下來要做什麼？':'資源教室資料台'}</h2><span class="muted">點圖示直接進入</span></div><label class="exsem">匯出學期 <select id="exSem">${[...new Set([FORM_SEM,...[...($('#sem')?.options||[])].map(o=>o.value)])].filter(Boolean).map(v=>`<option ${v===(EX_SEM||FORM_SEM)?'selected':''}>${v}</option>`).join('')}</select></label><input type="search" class="psearch" placeholder="🔍 搜尋功能，例如：7-4" data-psearch><button class="btn ghost sm" data-next-close>✕ 關閉</button></div>
     ${PORTAL.map(g=>`<div class="pgrp"><h3>${g.grp}</h3><div class="pgrid">${g.items.map(card).join('')}</div></div>`).join('')}</div></div>`);
   setTimeout(()=>$('#nextDlg .psearch')?.focus(),50)}
 document.addEventListener('input',e=>{if(!e.target.matches('[data-psearch]'))return;const q=e.target.value.trim();
