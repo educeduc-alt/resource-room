@@ -76,6 +76,17 @@ tr.off td{opacity:.4}
 .gridwrap.xl{contain:paint}.xnav .onlymiss{font-size:.9rem;font-weight:700;margin-right:6px}.topscroll{overflow-x:scroll;overflow-y:hidden;height:18px;margin:0 0 4px;background:#efe9dd;border-radius:8px}.topscroll::-webkit-scrollbar{height:14px}.topscroll::-webkit-scrollbar-thumb{background:#9c8f7a;border-radius:8px}.topscroll>div{height:1px}
 .xnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px}.xnav .sp{flex:1}
 .hidecol{margin-left:6px;border:0;background:#0000;color:inherit;opacity:.35;cursor:pointer;font-size:.8rem;padding:0 3px;border-radius:4px}th:hover>.hidecol{opacity:1;background:#fff8}.hidecol:hover{background:#c0392b!important;color:#fff}
+.cntbtn{cursor:pointer;text-align:center;font-weight:700;color:var(--brand)}.cntbtn:hover{background:#e6f1ee!important;box-shadow:inset 0 0 0 2px var(--brand)}.cntbtn .pen{font-weight:600;font-size:.8rem;opacity:.75}
+.cntbox{max-width:760px}.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.chead h2{margin:0 0 4px}
+.ctot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.ctot>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px}.ctot b{font-size:1.5rem;color:var(--brand)}.ctot span:first-child{font-weight:700}
+.cmanual{background:#fff8e8;border:1px solid #f0dcae;border-radius:12px;padding:10px 14px;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cmanual input{width:70px}
+.cntbox h3{font-size:.95rem;margin:16px 0 8px;color:#5a5048}
+.cgrp{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}.cgrp>summary,.dept>summary{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;cursor:pointer;list-style:none}.cgrp>summary::-webkit-details-marker,.dept>summary::-webkit-details-marker{display:none}
+.cgrp>summary .ctitle::before,.dept>summary>span:first-child::before{content:'▸ ';color:var(--muted)}.cgrp[open]>summary .ctitle::before,.dept[open]>summary>span:first-child::before{content:'▾ '}
+.ctitle{font-weight:800}.dlist{padding:0 10px 10px}.dept{border-top:1px dashed var(--line)}.dept>summary{padding:8px 8px}
+.mf{display:inline-flex;gap:6px;align-items:baseline;font-size:.88rem}.mf i{font-style:normal;color:var(--muted)}.mf b{min-width:22px;text-align:right}
+.subt{border-collapse:collapse;margin:0 8px 10px 24px;width:auto!important;min-width:0!important}.subt th{position:static!important;background:none!important;top:auto!important;border:0!important}.subt td{border:0!important;background:none!important}.subt th,.subt td{padding:3px 8px;font-size:.88rem}.subt th{color:var(--muted);font-weight:600}.subt input{width:72px;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+.cfoot{display:flex;justify-content:flex-end;margin-top:14px;position:sticky;bottom:-24px;background:var(--bg);padding:10px 0}
 .colpanel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.colgrps{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-top:10px}.colgrp{display:flex;flex-wrap:wrap;gap:6px 14px;align-content:flex-start}.colgrp b{width:100%;color:var(--brand)}.colgrp label{font-size:.85rem;white-space:nowrap}
 @media(max-width:900px){.colgrps{grid-template-columns:1fr}}
 .fbtns{margin-left:auto;display:flex;gap:8px}.btn.btnbig{padding:11px 30px;font-size:1.05rem;color:#fff}
@@ -1251,19 +1262,20 @@ function listAuto(p){
 const AUTO_KEYS=['fund','topic','way','target','sessions','ind','cat','targetRC'];
 function applyAuto(p,force){const a={...formAuto(p),...listAuto(p)};p.autoK=p.autoK||[];
   AUTO_KEYS.forEach(k=>{if(force||p[k]===''||p[k]==null||p.autoK.includes(k)){if(a[k]!==undefined&&a[k]!==''){p[k]=a[k];if(!p.autoK.includes(k))p.autoK.push(k)}}});p.cat74=a.cat74}
+const SHOW_DEPT_COLS=false;
 function colModel(){
   const C=[];const F=(k,l,t,o,w)=>C.push({k,path:[l],t,o,w,g:'rc'});
   F('targetRC','活動對象','text',null,150);F('ind','活動項目','sel',INDS,130);F('cat','類別','sel',['ISP','會議','活動'],64);F('ftag','經費別','sel',FTAGS,74);
   C.push({k:'_E',path:['活動內容'],t:'calc',g:'rc'});
   F('start','活動日期（起）','date');F('end','（迄）','date');F('extra','其他日期','text',null,96);F('lecturer','講師','text',null,110);
   C.push({k:'_H',path:['人數'],t:'calc',g:'rc'});F('fee','活動經費','num');F('hours','時數','num');F('sat','滿意度(%)','num');
-  C.push({k:'_L',path:['總人數','男'],t:'calc',g:'rc'},{k:'_M',path:['總人數','女'],t:'calc',g:'rc'},{k:'_N',path:['學生人數合計','男'],t:'calc',g:'rc'},{k:'_O',path:['學生人數合計','女'],t:'calc',g:'rc'});
+  C.push({k:'_L',path:['總人數（點格子填）','男'],t:'dlg',g:'rc'},{k:'_M',path:['總人數（點格子填）','女'],t:'dlg',g:'rc'},{k:'_N',path:['學生人數合計（點格子填）','男'],t:'dlg',g:'rc'},{k:'_O',path:['學生人數合計（點格子填）','女'],t:'dlg',g:'rc'});
   const G=(k,l,t,o,w)=>C.push({k,path:[l],t,o,w,g:'list'});
   G('fund','經費來源','sel',FUNDS,96);G('target','活動對象','sel',TARGETS,96);G('topic','主題類別','sel',TOPICS,74);G('way','活動方式','sel',WAYS,130);G('sessions','場次','num');
   G('loc','活動地點','text',null,110);G('owner','活動承辦人','sel',OWNERS,90);G('est','預估參與人數','num');
-  COLLEGES.forEach(col=>{if(!OPEN_COL.has(col)){C.push({k:'_S|'+col+'|0',path:[col,'小計','男'],t:'calc',g:'cnt',toggle:col},{k:'_S|'+col+'|1',path:[col,'小計','女'],t:'calc',g:'cnt',toggle:col});return}
+  if(SHOW_DEPT_COLS)COLLEGES.forEach(col=>{if(!OPEN_COL.has(col)){C.push({k:'_S|'+col+'|0',path:[col,'小計','男'],t:'calc',g:'cnt',toggle:col},{k:'_S|'+col+'|1',path:[col,'小計','女'],t:'calc',g:'cnt',toggle:col});return}
     DEPTS.filter(d=>d[0]===col).forEach(([,dn,s])=>SUBS.forEach(([sn,o])=>{C.push({fc:shift(s,o),path:[col,dn,sn,'男'],t:'cnt',g:'cnt',toggle:col},{fc:shift(s,o+1),path:[col,dn,sn,'女'],t:'cnt',g:'cnt',toggle:col})}))});
-  EXTRA_GROUPS.forEach(gp=>{if(!OPEN_COL.has(gp.title)){C.push({k:'_X|'+gp.title+'|0',path:[gp.title,'小計','男'],t:'calc',g:'cnt',toggle:gp.title},{k:'_X|'+gp.title+'|1',path:[gp.title,'小計','女'],t:'calc',g:'cnt',toggle:gp.title});return}
+  if(SHOW_DEPT_COLS)EXTRA_GROUPS.forEach(gp=>{if(!OPEN_COL.has(gp.title)){C.push({k:'_X|'+gp.title+'|0',path:[gp.title,'小計','男'],t:'calc',g:'cnt',toggle:gp.title},{k:'_X|'+gp.title+'|1',path:[gp.title,'小計','女'],t:'calc',g:'cnt',toggle:gp.title});return}
     gp.rows.forEach(([rn,c])=>{C.push({fc:c,path:[gp.title,rn,'男'],t:'cnt',g:'cnt',toggle:gp.title},{fc:shift(c,1),path:[gp.title,rn,'女'],t:'cnt',g:'cnt',toggle:gp.title})})});
   C.forEach(c=>{c.vid=c.toggle?'g:'+c.toggle:c.k==='_L'||c.k==='_M'?'f:_LM':c.k==='_N'||c.k==='_O'?'f:_NO':'f:'+(c.k||c.fc)});
   return C}
@@ -1278,6 +1290,7 @@ function rowNeeds(f){const r=formAsRow(f),meet=isISP(r)||isMeeting(r),past=(f.st
   [['targetRC','活動對象'],['ind','活動項目'],['cat','類別'],['lecturer','講師'],['owner','承辦人'],['fund','經費來源'],['target','列表活動對象'],['topic','主題類別'],['way','活動方式']].forEach(([k,l])=>{if(e(k))miss.push(k)});
   if(!t.total)miss.push('_H');if(!meet&&e('sat'))miss.push('sat');if(!meet&&!(t.inM||t.inF))miss.push('_L');if(!hasCounts(f))miss.push('_cnt');return miss}
 function cellIn(it,i,c,f,needs){
+  if(c.t==='dlg'){const t=formTotals(f),v={_L:t.m,_M:t.f,_N:hasCounts(f)?t.stuM:'',_O:hasCounts(f)?t.stuF:''}[c.k];const nd=needs.includes('_cnt')||((c.k==='_L'||c.k==='_M')&&needs.includes('_L'));return `<td class="cntbtn ${nd?'need':''}" data-cntdlg="${i}" data-dcalc="${c.k}" title="點一下填寫各系人數">${v||v===0&&hasCounts(f)?esc(v):'<span class="pen">✎ 填寫</span>'}</td>`}
   const need=c.k&&needs.includes(c.k)?'need':'';const auto=(f.autoK||[]).includes(c.k)?'auto':'';
   if(c.t==='calc'){const v=calcVal(f,c.k);
     if(v==null){ // 沒有各系人數時，人數與總人數男女可直接填
@@ -1321,12 +1334,49 @@ function renderForm(opt={}){
 }
 let HIDE_COL=new Set(store.get('rcHideCol',[])),COLPANEL=false,GRID_X=0;
 function colChooser(hasCls){
-  const C=colModel(),seen=new Map();C.forEach(c=>{if(!seen.has(c.vid))seen.set(c.vid,{vid:c.vid,g:c.g,l:c.toggle||(c.vid==='f:_LM'?'總人數 男女':c.vid==='f:_NO'?'學生人數合計':c.path[0])})});
+  const C=colModel(),seen=new Map();C.forEach(c=>{if(!seen.has(c.vid))seen.set(c.vid,{vid:c.vid,g:c.g,l:c.toggle||(c.vid==='f:_LM'?'總人數':c.vid==='f:_NO'?'學生人數合計':c.path[0])})});
   const all=[{vid:'f:name',g:'rc',l:'活動名稱'},...seen.values()],grp=g=>all.filter(x=>x.g===g);
   const box=(title,list)=>`<div class="colgrp"><b>${title}</b>${list.map(x=>`<label><input type="checkbox" data-colvis="${esc(x.vid)}" ${HIDE_COL.has(x.vid)?'':'checked'}> ${esc(x.l)}</label>`).join('')}</div>`;
-  return `<div class="xnav"><span class="muted">跳到：</span><button class="btn ghost sm" data-jump="rc">資教活動總表</button><button class="btn ghost sm" data-jump="list">中心活動辦理列表</button><button class="btn ghost sm" data-jump="cnt">各學院人數</button><button class="btn ghost sm" data-jumpdir="-1">◀</button><button class="btn ghost sm" data-jumpdir="1">▶</button>
+  return `<div class="xnav"><span class="muted">跳到：</span><button class="btn ghost sm" data-jump="rc">資教活動總表</button><button class="btn ghost sm" data-jump="list">中心活動辦理列表</button><button class="btn ghost sm" data-jumpdir="-1">◀</button><button class="btn ghost sm" data-jumpdir="1">▶</button>
     <span class="sp"></span>${hasCls===false?'<button class="btn ghost sm" data-t74-open>開啟資教活動總表</button>':''}<label class="onlymiss"><input type="checkbox" data-onlymiss ${ONLY_MISS?'checked':''}> 只顯示沒填完的</label><button class="btn ${COLPANEL?'':'ghost'} sm" data-colpanel>顯示欄位 ▾${HIDE_COL.size?`（已隱藏 ${HIDE_COL.size}）`:''}</button></div>
-  ${COLPANEL?`<div class="colpanel"><div class="btns"><button class="btn ghost sm" data-colpreset="all">全部顯示</button><button class="btn ghost sm" data-colpreset="rc">只看資教活動總表</button><button class="btn ghost sm" data-colpreset="cnt">只看人數</button><button class="btn ghost sm" data-colpreset="list">只看中心活動辦理列表</button></div><div class="colgrps">${box('資教活動總表',grp('rc'))}${box('中心活動辦理列表',grp('list'))}${box('各學院人數',grp('cnt'))}</div></div>`:''}`}
+  ${COLPANEL?`<div class="colpanel"><div class="btns"><button class="btn ghost sm" data-colpreset="all">全部顯示</button><button class="btn ghost sm" data-colpreset="rc">只看資教活動總表</button><button class="btn ghost sm" data-colpreset="cnt">只看人數</button><button class="btn ghost sm" data-colpreset="list">只看中心活動辦理列表</button></div><div class="colgrps">${box('資教活動總表',grp('rc'))}${box('中心活動辦理列表',grp('list'))}</div></div>`:''}`}
+let CNT_I=null;
+function cntSums(f){const t=formTotals(f),hc=hasCounts(f);return {t,hc,col:Object.fromEntries(COLLEGES.map(col=>[col,[0,1].map(g=>{let s=0;DEPTS.filter(d=>d[0]===col).forEach(([,,st])=>SUBS.forEach(([,o])=>{s+=num(f.c[shift(st,o+g)])}));return s})])),
+  dept:Object.fromEntries(DEPTS.map(([,dn,st])=>[dn,[0,1].map(g=>SUBS.reduce((a,[,o])=>a+num(f.c[shift(st,o+g)]),0))])),
+  ex:Object.fromEntries(EXTRA_GROUPS.map(gp=>[gp.title,[0,1].map(g=>gp.rows.reduce((a,[,c])=>a+num(f.c[shift(c,g)]),0))]))}}
+function openCnt(i){const it=FITEMS[i];if(!it)return;CNT_I=i;const f=iv2(it);$('#cntDlg')?.remove();
+  const inp=(fc)=>`<input type="number" min="0" data-dfc="${fc}" value="${f.c[fc]??''}">`;
+  const mf=(a)=>`<span class="mf"><i>男</i><b>${a[0]||0}</b><i>女</i><b>${a[1]||0}</b></span>`;
+  const S=cntSums(f);
+  const colHTML=COLLEGES.map(col=>{const has=S.col[col][0]+S.col[col][1]>0;
+    return `<details class="cgrp" ${has?'open':''}><summary><span class="ctitle">${esc(col)}</span><span data-sum="c:${esc(col)}">${mf(S.col[col])}</span></summary>
+    <div class="dlist">${DEPTS.filter(d=>d[0]===col).map(([,dn,st])=>{const dh=S.dept[dn][0]+S.dept[dn][1]>0;
+      return `<details class="dept" ${dh?'open':''}><summary><span>${esc(dn)}</span><span data-sum="d:${esc(dn)}">${mf(S.dept[dn])}</span></summary>
+      <table class="subt"><tr><th></th><th>男</th><th>女</th></tr>${SUBS.map(([sn,o])=>`<tr><td>${sn}</td><td>${inp(shift(st,o))}</td><td>${inp(shift(st,o+1))}</td></tr>`).join('')}</table></details>`}).join('')}</div></details>`}).join('');
+  const exHTML=EXTRA_GROUPS.map(gp=>{const has=S.ex[gp.title][0]+S.ex[gp.title][1]>0;
+    return `<details class="cgrp" ${has?'open':''}><summary><span class="ctitle">${esc(gp.title)}</span><span data-sum="x:${esc(gp.title)}">${mf(S.ex[gp.title])}</span></summary>
+    <table class="subt"><tr><th></th><th>男</th><th>女</th></tr>${gp.rows.map(([rn,c])=>`<tr><td>${esc(rn)}</td><td>${inp(c)}</td><td>${inp(shift(c,1))}</td></tr>`).join('')}</table></details>`}).join('');
+  document.body.insertAdjacentHTML('beforeend',`<div class="nextdlg" id="cntDlg"><div class="nextbox cntbox">
+    <div class="chead"><div><h2>填寫參與人數</h2><div class="muted">${esc(f.name||'')}　${esc(f.start||'')}</div></div><button class="btn ghost sm" data-cnt-close>✕</button></div>
+    <div class="ctot" id="cntTot"></div>
+    <div class="cmanual" id="cntManual"><b>還不知道各系人數？</b>先填總人數：男 <input type="number" min="0" data-dk="m" value="${f.m??''}"> 女 <input type="number" min="0" data-dk="f" value="${f.f??''}"><span class="muted">（填了各系人數後會改用各系加總）</span></div>
+    <h3>各學院（點學院展開，再點科系填寫）</h3>${colHTML}
+    <h3>教職員與其他</h3>${exHTML}
+    <div class="cfoot"><button class="btn btnbig" data-cnt-close>完成</button></div></div></div>`);
+  cntRefresh()}
+function cntRefresh(){const it=FITEMS[CNT_I];if(!it)return;const f=iv2(it),S=cntSums(f),d=$('#cntDlg');if(!d)return;
+  const mf=(a)=>`<span class="mf"><i>男</i><b>${a[0]||0}</b><i>女</i><b>${a[1]||0}</b></span>`;
+  d.querySelectorAll('[data-sum]').forEach(el=>{const [k,n]=[el.dataset.sum.slice(0,1),el.dataset.sum.slice(2)];el.innerHTML=mf(k==='c'?S.col[n]:k==='d'?S.dept[n]:S.ex[n])});
+  $('#cntTot').innerHTML=`<div><span>總人數</span><b>${S.t.total||0}</b>${mf([S.t.m,S.t.f])}</div><div><span>學生人數合計</span><b>${S.hc?S.t.stuM+S.t.stuF:0}</b>${mf(S.hc?[S.t.stuM,S.t.stuF]:[0,0])}</div>`;
+  $('#cntManual').style.display=S.hc?'none':''}
+document.addEventListener('input',e=>{const t=e.target;if(!t.closest('#cntDlg'))return;const it=FITEMS[CNT_I];if(!it)return;const r=ensureRec(it);
+  if(t.dataset.dfc){r.c=r.c||{};r.c[t.dataset.dfc]=t.value===''?'':Number(t.value)}
+  if(t.dataset.dk){r[t.dataset.dk]=t.value===''?'':Number(t.value)}
+  cntRefresh();saveFormsSoon()});
+document.addEventListener('click',e=>{const t=e.target;
+  const cd=t.closest('[data-cntdlg]');if(cd&&cd.closest('#tab-form')){openCnt(Number(cd.dataset.cntdlg));return}
+  if(t.closest('[data-cnt-close]')||t.id==='cntDlg'){$('#cntDlg')?.remove();CNT_I=null;saveForms();renderForm();return}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#cntDlg')){$('#cntDlg').remove();CNT_I=null;saveForms();renderForm()}});
 function updateRowCalc(i){const it=FITEMS[i],f=iv2(it),tr=document.querySelector(`#tab-form tr[data-row="${i}"]`);if(!tr)return;
   const MAPK={n:'_H',m:'_L',f:'_M'},hc=hasCounts(f);
   if(hc)tr.querySelectorAll('input[data-k="n"],input[data-k="m"],input[data-k="f"]').forEach(inp=>{const td=inp.closest('td');td.className='calc';td.dataset.calc=MAPK[inp.dataset.k];td.innerHTML=''});
